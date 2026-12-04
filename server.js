@@ -10,8 +10,8 @@ const os = require('os');
 const { spawn } = require('child_process');
 
 const PORT = +(process.env.ROV_STUDIO_PORT || 5600);
-const ROOT = __dirname;                                  // Studio UI prototype
-const PACK = path.resolve(ROOT, '..');                   // 2 program pack
+const ROOT = __dirname;                                  // Studio UI prototype/engin-
+const PACK = path.resolve(process.env.ROV_PACK || path.join(ROOT, '..', '..')); // 2 program pack
 const PROJECT = path.join(ROOT, 'project');
 const LOCAL = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
 const DEFAULT_SNAPSHOT = path.join(LOCAL, 'ROVAnalyzer', 'Live', 'snapshot.json');
