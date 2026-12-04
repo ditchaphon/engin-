@@ -1067,13 +1067,16 @@ async function bootOutput(){document.body.classList.add('output');document.title
  addEventListener('resize',outVis);if(bc)bc.onmessage=ev=>applyProgram(ev.data);addEventListener('storage',ev=>{if(ev.key==='rovStudio.program'&&ev.newValue)try{applyProgram(JSON.parse(ev.newValue));}catch(_){}});
  const fetchProg=async()=>{try{applyProgram(await (await api('/api/program')).json());}catch(e){if(outRev===null){
    try{const p=await (await api('/api/project')).json();applyProgram({rev:'project',cw:p.width,ch:p.height,cfg:p.cfg,roster:p.roster,heroes:p.heroes,items:p.items,page:(p.pages.find(x=>x.id===p.program)||p.pages[0])});}
-   catch(_){try{const l=localStorage.getItem('rovStudio.program');if(l)applyProgram(JSON.parse(l));else applyProgram({rev:'default',cw:S.cw,ch:S.ch,cfg:{source:'mock'},page:S.pages.find(x=>x.id===S.program)});}catch(_){}}}}};
+   catch(_){try{const l=localStorage.getItem('rovStudio.program');if(l)applyProgram(JSON.parse(l));else{const sp=await siteJSON('program');if(sp)applyProgram(sp);else applyProgram({rev:'default',cw:S.cw,ch:S.ch,cfg:{source:'mock'},page:S.pages.find(x=>x.id===S.program)});}}catch(_){}}}}};
  await fetchProg();setInterval(fetchProg,1000);poll();setInterval(outVis,500);}
 // ---------- editor boot ----------
+// Static copy shipped with the site (GitHub Pages): used when the local bridge is not running.
+async function siteJSON(name){try{const r=await fetch('project/'+name+'.json',{cache:'no-store'});return r.ok?await r.json():null;}catch(_){return null;}}
 async function boot(){let o=null,from='';
  try{o=await (await api('/api/project')).json();from='disk';S.bridgeOk=true;}catch(e){S.bridgeOk=/HTTP 404|No project/.test(e.message)?true:false;}
  if(!o){try{o=JSON.parse(localStorage.getItem('rovStudio.project')||'null');if(o)from='browser';}catch(_){}}
- if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?'project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
+ if(!o){o=await siteJSON('project');if(o)from='site';}
+ if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?'project/project.json':from==='site'?'the website copy of project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
  if(S.bridgeOk===false)log('Bridge offline at '+bridge()+'. Run start-studio.bat for live data, saving to disk and OBS output.','warn');
  L.dsig=null;applyData(true);renderAll();setTab('layouts');poll();}
 setInterval(()=>{if(OUT)return;renderPill();if(S.tab==='data')renderDStat();else if(S.tab==='debug')renderGStat();else if(S.tab==='output')renderOStat();},500);
