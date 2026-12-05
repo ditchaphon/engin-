@@ -272,6 +272,38 @@ body.clean .tabs,body.clean .tabp{display:none!important}
 body.clean .showed{display:inline-flex}
 body.clean .stage{box-shadow:none}
 body.clean .cv{background:#000}
+/* layers panel tabs + Detect data panel */
+.ph.ptabs{padding-left:4px;gap:2px}
+.ptabs button{height:24px;padding:0 9px;border-radius:4px 4px 0 0;color:var(--mute);font-weight:600;font-size:11px;background:none;border:0;cursor:pointer}
+.ptabs button[aria-selected=true]{color:var(--ink);background:var(--panel)}
+.ptabs em{margin-left:auto}
+.lay.dmode .lsearch:not([data-dp]),.lay.dmode .tree,.lay.dmode .pf,.lay.dmode #layCount{display:none}
+.lay:not(.dmode) .dpanel{display:none}
+.dpanel{overflow:auto;flex:1;padding-bottom:8px}
+.dptop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px 8px 0}
+.dphint{margin:0 10px 6px;color:var(--mute);font-size:11px;line-height:1.4}
+.dpg{padding:8px 12px 4px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.dpg em{font-style:normal;color:var(--acc);text-transform:none;letter-spacing:0}
+.drow{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 10px 0 14px;border:0;background:none;color:var(--ink);font-size:12px;text-align:left;cursor:grab}
+.drow:hover{background:#ffffff0f}.drow:active{cursor:grabbing}
+.drow span:not(.ki){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drow em{font-style:normal;color:var(--mute);max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+/* grid + safe areas */
+.cgrid{position:absolute;pointer-events:none;background-image:linear-gradient(#ffffff1c 1px,transparent 1px),linear-gradient(90deg,#ffffff1c 1px,transparent 1px)}
+.safe{position:absolute;pointer-events:none;border:1px dashed #00e5ffaa}
+.safe.ttl{border-color:#ffd54faa}
+.safe.cx{border:0;border-left:1px dashed #00e5ff66;width:0}
+.safe.cy{border:0;border-top:1px dashed #00e5ff66;height:0}
+/* animation: timing tucked away */
+details.subd{margin-top:8px}
+details.subd>summary{cursor:pointer;color:var(--mute);font-size:11px;padding:4px 0}
+.loopx{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+/* options bar stays on one line: tighter icons, label drops out when the canvas column is narrow */
+.opts{flex-wrap:nowrap;overflow:hidden}
+.opts .algn{flex-wrap:nowrap}.opts .algn .ib{width:25px}
+.opts .sep{margin:0 4px}
+.ctr{container-type:inline-size}
+@container (max-width:920px){.opts .lbl{display:none}}
 
 .tabs{display:flex;gap:2px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{border:0;background:none;color:var(--mute);font-weight:600;padding:9px 14px;border-bottom:2px solid transparent;white-space:nowrap}
@@ -389,9 +421,10 @@ body.output .app,body.output .showed,body.output .toast{display:none!important}
    </div>
    <div class="rz h" data-rz="split" title="Drag to resize · double-click to reset" role="separator" aria-orientation="horizontal"></div>
    <div class="lay">
-    <div class="ph"><span>Layers</span><em id="layCount"></em></div>
+    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><button role="tab" data-lp="data" aria-selected="false" title="Ready-made layers that show live ROV Detect data">Detect data</button><em id="layCount"></em></div>
     <input class="lsearch" id="laySearch" placeholder="Search layers" aria-label="Search layers" spellcheck="false">
     <div class="tree" id="tree" role="tree"></div>
+    <div class="dpanel" id="dpanel"></div>
     <div class="pf"><button class="ib" id="lGroup" title="Group selected layers (Ctrl+G)"></button><button class="ib" id="lDup" title="Duplicate (Ctrl+J)"></button><button class="ib" id="lDel" title="Delete (Del)"></button></div>
    </div>
   </aside>
@@ -556,8 +589,8 @@ const sec=(id,title,body,meta='')=>`<details class="sec" data-sec="${id}"${S.sec
 function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,k==='custom.'?'Custom JSON field':k)).join('')}</optgroup>`).join('')}</select>`;}
 function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.startsWith('team.'),isC=b.field==='custom.',hero=(b.target==='Asset'||b.target==='Text')&&/^(player\.hero$|banned_heroes)/.test(b.field);
  return `<div class="bcard"><header>Binding ${i+1}<button class="btn ghost" data-cmd="rmb" data-i="${i}" style="height:26px">Remove binding</button></header>
- <div class="f2"><label class="f">Change<select class="in" data-b="${i}" data-bk="target" id="b${i}-target">${TARGETS.map(t=>opt(t,b.target)).join('')}</select></label><label class="f">Condition<select class="in" data-b="${i}" data-bk="rule" id="b${i}-rule">${RULES.map(r=>opt(r,b.rule)).join('')}</select></label></div>
- <label class="f">Using${keySel(b,i)}</label>
+ <div class="f2"><label class="f">Affects<select class="in" data-b="${i}" data-bk="target" id="b${i}-target">${TARGETS.map(t=>opt(t,b.target)).join('')}</select></label><label class="f">Show when<select class="in" data-b="${i}" data-bk="rule" id="b${i}-rule">${RULES.map(r=>opt(r,b.rule)).join('')}</select></label></div>
+ <label class="f">Detect data${keySel(b,i)}</label>
  ${isC?`<label class="f">Custom JSON field<input class="in" data-b="${i}" data-bk="custom" id="b${i}-custom" value="${esc(b.custom)}" spellcheck="false" placeholder="e.g. tournament.name"></label>`:''}
  ${isP?`<label class="f">Player<select class="in" data-b="${i}" data-bk="player" id="b${i}-player">${PLAYERS.map(([v,l])=>opt(v,b.player,l)).join('')}</select></label>`:''}
  ${isT?`<label class="f">Team<select class="in" data-b="${i}" data-bk="team" id="b${i}-team">${opt('blue',b.team,'Blue')}${opt('red',b.team,'Red')}</select></label>`:''}
@@ -568,7 +601,7 @@ function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.sta
  ${b.field==='player.hero'&&b.target==='Text'?'<p class="lv">Hero text uses Hero Assets display name automatically; use player.hero_display for an explicit display-name binding.</p>':''}
  <div class="lv" data-lv="${i}">Live value: ${liveText(e,b)}</div></div>`;}
 // ================= Layouts workspace: Adobe-style editor (tools · layers · properties) =================
-const ICN={move:'<path d="M5 3l13 8-6 1.5L9 19z"/>',rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',text:'<path d="M5 7V4h14v3M12 4v16M9 20h6"/>',
+const ICN={move:'<path d="M5 3l13 8-6 1.5L9 19z"/>',rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',ellipse:'<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',text:'<path d="M5 7V4h14v3M12 4v16M9 20h6"/>',
  image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',bar:'<rect x="3" y="9" width="18" height="6" rx="1"/><path d="M6 12h7"/>',
  video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',cube:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
  hand:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L3 14a1.5 1.5 0 0 1 2.3-2L8 14"/>',
@@ -589,7 +622,7 @@ const ic=(k,s=16)=>sv(ICN[k]||'',s);
 const KI={group:'folder',text:'text',image:'image',panel:'rect',progress:'bar',video:'video',model:'cube'};
 const kic=k=>`<span class="ki ${k}">${ic(KI[k]||'rect',13)}</span>`;
 // ---------- UI state (per viewer, kept in this browser) ----------
-const UIK='rovStudio.ui3';let UI={bg:'game',snap:true,auto:'group',tlmin:false,lw:250,rw:300,ih:30,th:230};
+const UIK='rovStudio.ui3';let UI={bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
 try{UI={...UI,...JSON.parse(localStorage.getItem(UIK)||'{}')};}catch(_){}
 const keepUI=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(_){}};
 Object.assign(S,{tool:'move',hover:null,lockWH:false,clip:null,pasteN:0,focusTL:false,ap:{start:0,dur:.5,stag:.08,dist:120,ease:'out'}});
@@ -625,7 +658,7 @@ function elHTML(e,ox,oy,kidsHTML,out){const R=resolve(e);if(out&&!R.show)return 
  const fit=e.fit||(e.keep?'contain':'fill'),op=R.show?R.op:.25;
  let st=`left:${e.x-ox}px;top:${e.y-oy}px;width:${e.w}px;height:${e.h}px;opacity:${op};--op:${R.op};--pc:${e.pc}s;`;
  if(e.rot||e.sx!==1||e.sy!==1)st+=`transform:rotate(${e.rot}deg) scale(${e.sx},${e.sy});`;
- if(e.rad&&e.kind!=='group')st+=`border-radius:${e.rad}px;`;
+ if(e.shape==='ellipse'&&e.kind!=='group')st+='border-radius:50%;';else if(e.rad&&e.kind!=='group')st+=`border-radius:${e.rad}px;`;
  if(e.sh)st+=`filter:drop-shadow(0 ${+e.shy||0}px ${+e.shb||0}px ${rgba(e.shc||'#000000',e.sha??.5)});`;
  let cls='el',inner='';const col=rgba(e.color,e.ca),stroke=e.sw>0?rgba(e.scol||'#FFFFFF',e.sca??1):'';
  if(e.pulse&&R.show)cls+=' pulse';
@@ -665,6 +698,9 @@ function handlesHTML(g,rot){const H=[['nw',0,0],['n',.5,0],['ne',1,0],['e',1,.5]
   h+=`<div class="rotln" style="left:${cx}px;top:${cy-d}px;height:${d-g.h/2}px;transform-origin:0 ${d}px;transform:rotate(${g.r||0}deg)"></div><div class="hdl rot" data-h="rot" title="Drag to rotate · Shift snaps to 15°" style="left:${kx}px;top:${ky}px"></div>`;}
  return h;}
 function renderOverlay(){const o=$('#ovl');if(!o)return;if(S.clean||S.tab!=='layouts'){o.innerHTML='';return;}const t=tnow(),ss=sels();let h='';
+ if(UI.grid||UI.safe){const a=toS(0,0),W=S.cw*V.z,H=S.ch*V.z;if(UI.grid){const g=60*V.z;h+=`<div class="cgrid" style="left:${a.x}px;top:${a.y}px;width:${W}px;height:${H}px;background-size:${g}px ${g}px"></div>`;}
+  if(UI.safe)[[.035,'act'],[.05,'ttl']].forEach(([m,c])=>h+=`<div class="safe ${c}" style="left:${a.x+W*m}px;top:${a.y+H*m}px;width:${W*(1-2*m)}px;height:${H*(1-2*m)}px"></div>`);
+  if(UI.safe)h+=`<div class="safe cx" style="left:${a.x+W/2}px;top:${a.y}px;height:${H}px"></div><div class="safe cy" style="left:${a.x}px;top:${a.y+H/2}px;width:${W}px"></div>`;}
  if(S.hover&&!ss.includes(S.hover)&&byId(S.hover)&&!G)h+=boxDiv(boxGeom(byId(S.hover),t),'hov');
  if(ss.length===1){const e=byId(ss[0]),g=boxGeom(e,t);h+=boxDiv(g,'box'+(e.parent?' sub':''));if(!locked(e)&&!TE)h+=handlesHTML(g,true);
   if(G&&(G.mode==='resize'||G.mode==='move'))h+=`<div class="szt" style="left:${g.l+g.w/2}px;top:${g.t+g.h+8}px">${G.mode==='move'?`X ${Math.round(e.x)}  Y ${Math.round(e.y)}`:`${Math.round(e.w)} × ${Math.round(e.h)}`}</div>`;}
@@ -738,16 +774,16 @@ function startTransform(ev,h,p){const roots=rootsOf(sels());if(!roots.length)ret
  if(h==='rot'){const e=roots[0],g=boxGeom(e,tnow()),r=cvRect();G={mode:'rotate',e,cx:r.left+g.l+g.w/2,cy:r.top+g.t+g.h/2,r0:g.r,a0:null,moved:false};cap($('#cv'),ev);return;}
  G={mode:'resize',h,p0:p,b0:unionBox(roots.map(e=>({x:e.x,y:e.y,w:e.w,h:e.h}))),items:snapItems(roots),scaleText:roots.length>1||roots[0].kind==='group',moved:false};cap($('#cv'),ev);}
 function finishDraw(shift){const {p0,p1}=G;let x=Math.min(p0.x,p1.x),y=Math.min(p0.y,p1.y),w=Math.abs(p1.x-p0.x),h=Math.abs(p1.y-p0.y);if(shift){const m=Math.max(w,h);w=h=m;}
- const kind={rect:'panel',text:'text',image:'image',bar:'progress'}[S.tool];const def={panel:[300,160],text:[400,60],image:[200,200],progress:[300,10]}[kind];
+ const kind={rect:'panel',ellipse:'panel',text:'text',image:'image',bar:'progress'}[S.tool];const def={panel:[300,160],text:[400,60],image:[200,200],progress:[300,10]}[kind];
  const tiny=w*V.z<6&&h*V.z<6;if(tiny){w=def[0];h=def[1];x=p0.x-(kind==='text'?0:w/2);y=p0.y-h/2;}
- const extra=kind==='text'&&!tiny?{size:Math.max(12,Math.round(h*.8))}:{};const e=addEl(kind,{x,y,w,h},extra);setTool('move');
+ const extra=kind==='text'&&!tiny?{size:Math.max(12,Math.round(h*.8))}:S.tool==='ellipse'?{shape:'ellipse',name:'Ellipse'}:{};const e=addEl(kind,{x,y,w,h},extra);setTool('move');
  if(e&&kind==='text')setTimeout(()=>editText(e),0);if(e&&kind==='image'){fileMode='media';$('#file').accept='image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.mov';$('#file').click();}}
 const cvEl=()=>$('#cv');
 function onCvDown(ev){if(S.clean||ev.target.closest('.tedit'))return;closeMenu();commitText();S.focusTL=false;const p=toW(ev);
  if(ev.button===1||spaceDown||S.tool==='hand'){ev.preventDefault();startPan(ev);return;}if(ev.button!==0)return;
  if(S.tool==='zoom'){const r=cvRect();zoomAt(ev.altKey?1/1.6:1.6,ev.clientX-r.left,ev.clientY-r.top);return;}
  const hd=ev.target.closest('.hdl');if(hd){startTransform(ev,hd.dataset.h,p);return;}
- if(['rect','text','image','bar'].includes(S.tool)){G={mode:'draw',p0:p,p1:p};cap(cvEl(),ev);return;}
+ if(['rect','ellipse','text','image','bar'].includes(S.tool)){G={mode:'draw',p0:p,p1:p};cap(cvEl(),ev);return;}
  const leaf=hitLeaf(ev);
  if(!leaf){if(!ev.shiftKey&&sels().length)selectSet([]);G={mode:'marquee',p0:p,p1:p,base:ev.shiftKey?sels():[]};cap(cvEl(),ev);return;}
  const tg=pickTarget(leaf,ev);
@@ -789,17 +825,17 @@ function editText(e){commitText();if(!e||e.kind!=='text'||locked(e))return;const
  ta.onblur=()=>commitText();}
 function commitText(cancel){if(!TE)return;const {e,ta,orig}=TE;TE=null;ta.remove();if(cancel||e.text===orig){e.text=orig;renderStage();return;}const now=e.text;e.text=orig;mutate(()=>e.text=now);}
 // ---------- tools + options bar + status ----------
-const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['text','Text','T'],['image','Image / video','Ctrl+Shift+P'],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
-const TIC={move:'move',rect:'rect',text:'text',image:'image',bar:'bar',hand:'hand',zoom:'zoom'};
+const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['ellipse','Ellipse','E'],['text','Text','T'],['image','Image / video','Ctrl+Shift+P'],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
+const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',bar:'bar',hand:'hand',zoom:'zoom'};
 function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>':`<button class="tool" data-tool="${k}" aria-pressed="${S.tool===k}" title="${l}${s?` (${s})`:''}" aria-label="${l}">${ic(TIC[k],18)}</button>`).join('');}
-function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','text','image','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
-const HINT={move:'Click selects a group · double-click goes inside · Ctrl+click picks one layer · Alt+drag copies · Shift adds to selection',rect:'Drag to draw a rectangle · Shift = square · click for default size',text:'Click or drag to add text, then type · Enter to finish',
+function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
+const HINT={move:'Click selects a group · double-click goes inside · Ctrl+click picks one layer · Alt+drag copies · Shift adds to selection',rect:'Drag to draw a rectangle · Shift = square · click for default size',ellipse:'Drag to draw an ellipse · Shift = circle · click for default size',text:'Click or drag to add text, then type · Enter to finish',
  image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · bind its Fill to a timer in Properties › Data binding',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
 function renderOpts(){const o=$('#opts');if(!o)return;const n=rootsOf(sels()).length;const A=[['al','l','Align left'],['ac','c','Align horizontal centers'],['ar','r','Align right'],['at','t','Align top'],['am','m','Align vertical centers'],['ab','b','Align bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
  const left=S.tool==='move'?`<span class="lbl">Auto-select</span><div class="seg"><button data-o="auto" data-v="group" aria-pressed="${UI.auto==='group'}" title="Click picks the whole group (like Photoshop Auto-select: Group)">Group</button><button data-o="auto" data-v="layer" aria-pressed="${UI.auto==='layer'}" title="Click picks the single layer under the cursor">Layer</button></div>
   <span class="sep"></span><div class="algn">${A.map(([i,m,t],k)=>`${k===6?'<span class="sep"></span>':''}<button class="ib" data-align="${m}" title="${t}${n===1&&k<6?' (to canvas)':''}"${!n||(k>=6&&n<3)?' disabled':''}>${ic(i,16)}</button>`).join('')}</div>
   <span class="sep"></span><label class="ck" title="Snap to canvas and other layers while moving (Ctrl+U). Hold Ctrl to move freely."><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:`<span class="hintx">${esc(HINT[S.tool]||'')}</span>`;
- o.innerHTML=`${left}<span class="sp"></span><span class="lbl">Background</span><select class="sel" data-o="bg" aria-label="Canvas background">${[['game','Game sample'],['checker','Transparent'],['dark','Dark'],['white','White']].map(([v,l])=>opt(v,UI.bg,l)).join('')}</select>
+ o.innerHTML=`${left}<span class="sp"></span><select class="sel" data-o="bg" aria-label="Canvas background" title="Canvas background (preview only)">${[['game','BG: Game sample'],['checker','BG: Transparent'],['dark','BG: Dark'],['white','BG: White']].map(([v,l])=>opt(v,UI.bg,l)).join('')}</select>
   <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><span class="zm">${Math.round(V.z*100)}%</span><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
 let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(light){const now=performance.now();if(now-stT<50)return;stT=now;}const c=S.cursor;
  s.innerHTML=`<span>${esc(HINT[S.tool]||'')}</span><span class="sp"></span>${c?`<span>X <b>${Math.round(c.x)}</b> Y <b>${Math.round(c.y)}</b></span>`:''}<span>Canvas <b>${S.cw}×${S.ch}</b></span><span>Zoom <b>${Math.round(V.z*100)}%</b></span>`;}
@@ -825,20 +861,19 @@ const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;return 
 function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
-function animSec(n){const a=S.ap;return sec('an','Animation',`<p class="lv">Pick a preset to animate ${n>1?`the ${n} selected layers`:'this layer'} in. TAKE plays it on OBS; CUT shows the last frame.</p>
+function animSec(n,more=''){const a=S.ap;return sec('an','Animation',`<p class="lv">Pick a preset to animate ${n>1?`the ${n} selected layers`:'this layer'} in. TAKE plays it on OBS; CUT shows the last frame.</p>
  <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}">${ic(i,16)}${l}</button>`).join('')}<button data-cmd="unanim" title="Remove all keyframes from the selection">${ic('x',16)}Remove</button></div>
- <div class="f3">${num('ap.start','Start (s)',a.start,{step:.05,min:0})}${num('ap.dur','Length (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
- <div class="f2">${num('ap.dist','Distance (px)',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div>`);}
+ <details class="subd"><summary>Timing</summary><div class="f3">${num('ap.start','Start (s)',a.start,{step:.05,min:0})}${num('ap.dur','Length (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
+ <div class="f2">${num('ap.dist','Distance (px)',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>${more?'<div class="loopx">'+more+'</div>':''}`);}
 function renderIns(){const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
  if(!ss.length){const p=page();box.innerHTML=`<div class="ihd">${kic('panel')}<b style="flex:1;font-size:13px">Page</b></div>`+
   sec('pg','Page',`<label class="f">Name<input class="in" data-pg="name" value="${esc(p.name)}"></label><div class="f2">${num('pg.dur','Animation length (s)',pdur(p),{step:.1,min:.1})}<label class="f">Canvas<input class="in" value="${S.cw} × ${S.ch}" disabled title="Change it in Output / Help"></label></div>
   <div class="f2"><button class="btn" data-cmd="all">Select all</button><button class="btn" data-cmd="setpgm">Make this the On-air page</button></div>`)+
-  sec('qs','Quick start',`<div class="keys"><kbd>U</kbd><span>Rectangle tool: drag on the canvas</span><kbd>T</kbd><span>Text tool: click, then type</span><kbd>Drop</kbd><span>Drag image or video files onto the canvas</span><kbd>Click</kbd><span>Selects a whole group; double-click goes inside</span><kbd>Ctrl</kbd><span>Ctrl+click picks a single layer</span><kbd>Space</kbd><span>Hold and drag to pan · tap to play the animation</span><kbd>F5</kbd><span>TAKE: send this page to OBS and play it</span></div><button class="btn" data-cmd="keys">All keyboard shortcuts…</button>`);return;}
+  sec('qs','Quick start',`<div class="keys"><kbd>U / E</kbd><span>Rectangle / ellipse: drag on the canvas</span><kbd>Data</kbd><span>Layers panel › <b>Detect data</b>: click or drag a ready-made live field onto the canvas</span><kbd>Right-click</kbd><span>Layer menu: copy, group, arrange, hide, lock</span><kbd>T</kbd><span>Text tool: click, then type</span><kbd>Drop</kbd><span>Drag image or video files onto the canvas</span><kbd>Click</kbd><span>Selects a whole group; double-click goes inside</span><kbd>Ctrl</kbd><span>Ctrl+click picks a single layer</span><kbd>Space</kbd><span>Hold and drag to pan · tap to play the animation</span><kbd>F5</kbd><span>TAKE: send this page to OBS and play it</span></div><button class="btn" data-cmd="keys">All keyboard shortcuts…</button>`);return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
   sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div><p class="lv">W / H scale the selection together, like Free Transform.</p>`)+
-  sec('al','Align',alignHTML(roots.length))+animSec(roots.length)+
-  `<div class="acts"><button class="btn" data-cmd="group">Group</button><button class="btn" data-cmd="dup">Duplicate</button><button class="btn dng" data-cmd="del">Delete</button></div>`;return;}
+  animSec(roots.length);return;}
  const e=byId(S.sel),an=hasAnim(e),pos=an?aval(e,'pos',t):[0,0],X=e.x+pos[0],Y=e.y+pos[1],R=(+e.rot||0)+(an?aval(e,'ro',t):0),SC=(e.sx??1)*(an?aval(e,'sc',t):1)*100,OP=e.op*(an?aval(e,'op',t):1)*100;
  let h=`<div class="ihd">${kic(e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
  if(locked(e))h+=`<div class="note"><b>Locked.</b> Unlock it to move or resize on the canvas.</div>`;
@@ -846,11 +881,11 @@ function renderIns(){const box=$('#ins');if(!box)return;const ss=sels(),t=tnow()
  h+=sec('tf','Transform',`<div class="f2">${num('X','X',X,{})}${num('Y','Y',Y,{})}</div>
   <div class="f2">${num('W','W',e.w,{min:1})}${num('H','H',e.h,{min:1,btn:`<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions">${IC.link}</button>`})}</div>
   <div class="f2">${num('R','Rotation °',R,{})}${num('S','Scale %',SC,{min:1})}</div>`,`${Math.round(X)}, ${Math.round(Y)} · ${Math.round(e.w)}×${Math.round(e.h)}`);
- h+=sec('al','Align',alignHTML(1));
  let ap=`<div class="rr" style="display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:end">${num('O','Opacity %',OP,{min:0,max:100})}<input type="range" min="0" max="100" data-k="O" value="${Math.round(OP)}" aria-label="Opacity"></div>`;
  if(!['group','model'].includes(e.kind)&&!(e.kind!=='text'&&e.kind!=='progress'&&e.media!=='solid'))ap+=colorRow(e,'color',e.kind==='text'?'Text color':'Fill');
  if(!['group','model'].includes(e.kind)){const sw=docSwatches();if(sw.length&&(e.kind==='text'||e.kind==='progress'||e.media==='solid'))ap+=`<div class="f">Page colors<div class="docsw">${sw.map(c=>`<button data-sw="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div></div>`;
-  if(e.kind!=='text')ap+=`<div class="f2">${num('rad','Corner radius',e.rad||0,{min:0})}${num('sw','Stroke width',e.sw||0,{min:0})}</div>`;else ap+=`<div class="f2">${num('sw','Outline width',e.sw||0,{min:0})}<span></span></div>`;
+  if(e.kind==='panel'||e.kind==='image'||e.kind==='video')ap+=`<div class="f">Shape<div class="seg"><button data-cmd="shape" data-v="" aria-pressed="${e.shape!=='ellipse'}">Rectangle</button><button data-cmd="shape" data-v="ellipse" aria-pressed="${e.shape==='ellipse'}">Ellipse</button></div></div>`;
+  if(e.kind!=='text')ap+=`<div class="f2">${e.shape==='ellipse'?'<span></span>':num('rad','Corner radius',e.rad||0,{min:0})}${num('sw','Stroke width',e.sw||0,{min:0})}</div>`;else ap+=`<div class="f2">${num('sw','Outline width',e.sw||0,{min:0})}<span></span></div>`;
   if(e.sw>0)ap+=colorRow(e,'scol',e.kind==='text'?'Outline color':'Stroke color');}
  ap+=`<label class="ck"><input type="checkbox" data-k="sh"${e.sh?' checked':''}>Drop shadow</label>`;
  if(e.sh)ap+=colorRow(e,'shc','Shadow color')+`<div class="f2">${num('shb','Blur',e.shb??12,{min:0})}${num('shy','Distance Y',e.shy??4)}</div>`;
@@ -872,9 +907,7 @@ function renderIns(){const box=$('#ins');if(!box)return;const ss=sels(),t=tnow()
  if(e.kind==='progress')h+=sec('pb','Bar',`<label class="f">Fill when no data: ${Math.round(e.ufill*100)}%<input type="range" min="0" max="100" data-k="ufill" data-pct value="${Math.round(e.ufill*100)}"></label>`);
  if(e.kind==='model')h+=sec('mo','3D model (older projects)',`<p class="lv">3D models are not drawn in the web output; this layer shows a placeholder.</p><label class="f">Asset<input class="in" data-k="asset" value="${esc(e.asset)}" spellcheck="false"></label>`);
  h+=sec('db','Data binding',`${e.binds.map((b,i)=>bindCard(e,b,i)).join('')||'<p class="lv">Static layer. Add a binding to show live names, heroes, scores or timers.</p>'}<button class="btn" data-cmd="addb">+ Add binding</button>`,e.binds.length?e.binds.length+' active':'');
- h+=animSec(1);
- h+=sec('lp','Loop effect',`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse opacity</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
- h+=`<div class="acts"><button class="btn" data-cmd="dup">Duplicate</button><button class="btn dng" data-cmd="del">Delete</button></div>`;
+ h+=animSec(1,`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse opacity</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
  const st=box.parentElement.scrollTop;box.innerHTML=h;box.parentElement.scrollTop=st;
  if(e.fontFile&&e.fontUrl&&e.fontOk===undefined){const fam='up'+e.id;new FontFace(fam,`url(${e.fontUrl})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();}).catch(()=>{e.fontOk=false;});}}
 function alignHTML(n){const A=[['al','l','Left'],['ac','c','Horizontal center'],['ar','r','Right'],['at','t','Top'],['am','m','Vertical center'],['ab','b','Bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
@@ -915,14 +948,14 @@ const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],[
  edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Delete','Del','del'],['-'],['Select all','Ctrl+A','all'],['Deselect','Ctrl+D','none']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
  anim:[['Preview animation','Space','play'],['Remove animation from selection','','unanim'],['-'],['TAKE: send to OBS and play','F5','take'],['CUT: send to OBS without animation','','cut2']],
- view:[['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual pixels','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap'],['-'],['Hide editor','F1','hide']],
+ view:[['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual pixels','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap'],['Grid',"Ctrl+'",'grid'],['Safe areas','','safe'],['-'],['Hide editor','F1','hide']],
  help:[['Keyboard shortcuts','?','keys'],['Quick start','','quick']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
  const dis={undo:!S.hist.length,redo:!S.fut.length,cut:!n,copy:!n,dup:!n,del:!n,paste:!S.clip,none:!n,group:!n,ungroup:!sels().some(id=>byId(id).kind==='group'),front:!n,fwd:!n,back:!n,toback:!n,tvis:!n,tlock:!n,unanim:!n,revert:!S.dirty,'':true};
- const chk={snap:UI.snap};
+ const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe};
  m.innerHTML=MENUS[k].map(([l,s,c])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"${dis[c]?' disabled':''}><span>${c in chk?(chk[c]?'✓ ':'   '):''}${esc(l)}</span><kbd>${s}</kbd></button>`).join('');
  const r=btn.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=r.bottom+2+'px';m.style.display='block';m.dataset.k=k;document.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-expanded',b===btn));}
-function popAt(items,x,y){const m=$('#tmenu');m.innerHTML=items.map(([l,c,on])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"><span>${on?'✓ ':'   '}${esc(l)}</span><kbd></kbd></button>`).join('');m.style.left=Math.min(x,innerWidth-250)+'px';m.style.top=Math.min(y,innerHeight-240)+'px';m.style.display='block';m.dataset.k='ctx';}
+function popAt(items,x,y){const m=$('#tmenu');m.innerHTML=items.map(([l,c,on])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"><span>${on?'✓ ':'   '}${esc(l)}</span><kbd></kbd></button>`).join('');m.style.left=Math.min(x,innerWidth-250)+'px';m.style.top=Math.min(y,innerHeight-240)+'px';m.style.display='block';m.dataset.k='ctx';const r=m.getBoundingClientRect();if(r.bottom>innerHeight-4)m.style.top=Math.max(4,innerHeight-4-r.height)+'px';}
 function closeMenu(){$('#tmenu').style.display='none';$('#tmenu').dataset.k='';document.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-expanded',false));}
 function showKeys(quick){const K=quick?[['Draw','U rectangle · T text · drop files to place'],['Select','Click = group · double-click = go inside · Ctrl+click = one layer'],['Move','Drag · arrows nudge 1 px · Shift+arrows 10 px · Alt+drag copies'],['Resize','Drag handles · Shift keeps proportions · Alt from center'],['Animate','Properties › Animation › pick a preset · Space previews'],['Show on OBS','F5 TAKE (plays animation) · CUT (no animation)']]:
  [['V','Move tool'],['U / M','Rectangle tool'],['T','Text tool'],['Ctrl+Shift+P','Place image or video'],['H / hold Space','Hand (pan)'],['Z','Zoom tool'],['Ctrl+0 / Ctrl+1','Fit / 100%'],['Ctrl + / −','Zoom in / out'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+C / X / V','Copy / cut / paste'],['Ctrl+J','Duplicate'],['Del','Delete'],['Ctrl+A / Ctrl+D','Select all / deselect'],['Ctrl+G / Ctrl+Shift+G','Group / ungroup'],['Ctrl+] / Ctrl+[','Forward / backward'],['Ctrl+Shift+] / [','Front / back'],['Arrows','Nudge 1 px (Shift: 10 px)'],['Ctrl+U','Smart guides on / off'],['Space (tap)','Play / pause animation'],['F5','TAKE to OBS'],['F1','Hide editor'],['Ctrl+S','Save']];
@@ -943,6 +976,7 @@ function run(c,el){const e=S.sel&&byId(S.sel);
   case 'play':tlPlay();break;
   case 'unanim':unanim();break;case 'take':take(false);break;case 'cut2':take(true);break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
+  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();break;case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();toast(UI.snap?'Smart guides on':'Smart guides off');break;
   case 'hide':setClean(true);break;
   case 'keys':showKeys(false);break;case 'quick':showKeys(true);break;
@@ -972,7 +1006,7 @@ $('#hideBtn').onclick=()=>setClean(true);$('#showEd').onclick=()=>setClean(false
 $('#tools').onclick=ev=>{const b=ev.target.closest('[data-tool]');if(b)setTool(b.dataset.tool);};
 $('#opts').addEventListener('click',ev=>{const a=ev.target.closest('[data-align]');if(a&&!a.disabled){align(a.dataset.align);return;}const b=ev.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
  if(o==='auto'){UI.auto=b.dataset.v;keepUI();renderOpts();}else if(o==='zin')zoomAt(1.25);else if(o==='zout')zoomAt(1/1.25);else if(o==='fit'){V.fit=true;layoutStage();renderOpts();}});
-$('#opts').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.o==='snap'){UI.snap=t.checked;keepUI();}else if(t.dataset.o==='bg'){UI.bg=t.value;keepUI();layoutStage();}});
+$('#opts').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.o==='snap'){UI.snap=t.checked;keepUI();}else if(t.dataset.o==='grid'||t.dataset.o==='safe'){UI[t.dataset.o]=t.checked;keepUI();renderOverlay();}else if(t.dataset.o==='bg'){UI.bg=t.value;keepUI();layoutStage();}});
 // pages
 ['addPage','copyPage','delPage'].forEach((id,i)=>$('#'+id).innerHTML=ic(['plus','copy','trash'][i],15));
 $('#pages').onclick=e=>{const pg=e.target.closest('[data-page]');if(pg)openPage(pg.dataset.page);};
@@ -1056,12 +1090,12 @@ $('#ins').addEventListener('pointerdown',ev=>{const s=ev.target.closest('span.sc
  const mv=e=>{const d=Math.round((e.clientX-x0)/2);if(!d&&!moved)return;moved=true;let v=v0+d*step*(e.shiftKey?10:1);if(inp.min!=='')v=Math.max(+inp.min,v);if(inp.max!=='')v=Math.min(+inp.max,v);inp.value=r2(v);inp.dispatchEvent(new Event('input',{bubbles:true}));};
  const up=()=>{s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);if(moved)inp.dispatchEvent(new Event('change',{bubbles:true}));else inp.focus();};
  s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);});
-function ctxCmd(){}
+function ctxCmd(c){run(c);}
 // keyboard (Adobe-style shortcuts)
 document.addEventListener('keydown',ev=>{if(OUT||TE||document.querySelector('.modal'))return;const ae=document.activeElement,typing=/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable;const c=ev.ctrlKey||ev.metaKey,k=ev.key,lk=k.toLowerCase();
  if(k==='F5'){ev.preventDefault();take(false);return;}if(k==='F1'){ev.preventDefault();setClean(!S.clean);return;}if(c&&lk==='s'){ev.preventDefault();save();return;}
  if(typing||S.tab!=='layouts')return;
- if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',v:'paste',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock'};
+ if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',v:'paste',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',"'":'grid'};
   if(ev.code==='BracketRight'){ev.preventDefault();zOrder(ev.shiftKey?'front':'fwd');return;}if(ev.code==='BracketLeft'){ev.preventDefault();zOrder(ev.shiftKey?'toback':'back');return;}
   if(ev.code==='Digit0'||ev.code==='Numpad0'){ev.preventDefault();run('fit');return;}if(ev.code==='Digit1'||ev.code==='Numpad1'){ev.preventDefault();run('z100');return;}
   if(k==='='||k==='+'){ev.preventDefault();run('zin');return;}if(k==='-'||k==='_'){ev.preventDefault();run('zout');return;}if(lk==='p'&&ev.shiftKey){ev.preventDefault();run('place');return;}
@@ -1073,7 +1107,7 @@ document.addEventListener('keydown',ev=>{if(OUT||TE||document.querySelector('.mo
  if(k==='Escape'){selectSet([]);return;}
 
  if(k==='?'){showKeys(false);return;}
- const tools={v:'move',u:'rect',m:'rect',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
+ const tools={v:'move',u:'rect',m:'rect',e:'ellipse',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
  
  if(k==='Enter'&&S.sel&&byId(S.sel).kind==='text'){ev.preventDefault();editText(byId(S.sel));}});
 document.addEventListener('keyup',ev=>{if(ev.key!==' ')return;const was=spaceDown;spaceDown=false;$('#cv').classList.remove('pan');if(S.tool==='hand')$('#cv').classList.add('pan');
@@ -1090,6 +1124,57 @@ applyPanels();
   const up=()=>{h.classList.remove('on');document.body.classList.remove('rzing','rzrow','rzcol');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);keepUI();};
   h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);});
  h.addEventListener('dblclick',()=>{if(k==='left')UI.lw=DEF.lw;else if(k==='right')UI.rw=DEF.rw;else if(k==='tl')UI.th=DEF.th;else UI.ih=DEF.ih;applyPanels();keepUI();});});}
+
+// ---------- Detect data panel: ready-made layers that already show live ROV Detect values ----------
+const FLN={'player.name':'Player name','player.hero':'Hero','player.hero_display':'Hero (display name)','player.kda':'K / D / A','player.kda.kills':'Kills (KDA)','player.kda.deaths':'Deaths (KDA)','player.kda.assists':'Assists (KDA)','player.kills':'Kills','player.deaths':'Deaths','player.assists':'Assists','player.gold':'Gold','player.alive':'Is alive','player.respawn_timer':'Respawn timer','player.is_active':'Is picking now','player.is_next':'Picks next','player.pick_state':'Pick state','player.rating':'Rating','player.damage_dealt':'Damage dealt','player.damage_taken':'Damage taken','player.teamfight_participation':'Teamfight %',
+ 'team.name':'Team name','team.score':'Series score','team.kills':'Team kills','team.gold':'Team gold','draft.seconds_remaining':'Draft timer (s)','draft.action':'Draft action (ban / pick)','draft.enabled':'Draft running','draft.timer_estimated':'Timer is estimated','draft.active_players':'Players picking now','draft.next_players':'Players picking next',
+ 'match.time':'Match time','match.duration_seconds':'Match time (s)','scene':'Scene','phase':'Phase','match_id':'Match ID','tournament.name':'Tournament name','match.title':'Match title','custom.':'Custom JSON field'};
+const fl=k=>FLN[k]||(/^player\.items\[(\d)\]$/.test(k)?'Item '+(+k.match(/\d/)[0]+1):/^banned_heroes\[(\d)\]$/.test(k)?'Ban '+(+k.match(/\d/)[0]+1):k);
+// friendlier binding picker (plain names; the raw key stays in the tooltip)
+function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field" title="${esc(b.field)}">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,fl(k))).join('')}</optgroup>`).join('')}</select>`;}
+const DCOMP=[
+ {g:'Player',who:'player',items:[['Player name','text','player.name'],['Hero name','text','player.hero'],['Hero portrait','image','player.hero'],['K / D / A','text','player.kda'],['Kills','text','player.kills'],['Deaths','text','player.deaths'],['Assists','text','player.assists'],['Gold','text','player.gold'],['Respawn timer','text','player.respawn_timer'],['Picking now (show / hide)','show','player.is_active'],...[0,1,2,3,4,5].map(i=>[`Item ${i+1}`,'image',`player.items[${i}]`])]},
+ {g:'Team',who:'team',items:[['Team name','text','team.name'],['Series score','text','team.score'],['Team kills','text','team.kills'],['Team gold','text','team.gold']]},
+ {g:'Match',items:[['Match time','text','match.time'],['Tournament name','text','tournament.name'],['Match title','text','match.title'],['Phase','text','phase']]},
+ {g:'Draft',items:[['Draft timer','text','draft.seconds_remaining'],['Draft timer bar','bar','draft.seconds_remaining'],['Ban / pick label','text','draft.action'],...[0,1,2,3,4,5,6,7].map(i=>[`Ban ${i+1} portrait`,'image',`banned_heroes[${i}]`])]}];
+S.dp={player:'blue1',team:'blue',q:''};
+const DTG={text:'Text',image:'Asset',bar:'Fill',show:'Visible'};
+function dcBind(G,kind,field){const o={player:S.dp.player,team:S.dp.team};if(kind==='show')o.rule='IsTrue';return NB(DTG[kind],field,o);}
+function dcVal(G,it){try{const b=dcBind(G,it[1],it[2]),r=evalB(b);if(!r.has)return '—';if(it[1]==='image'||it[1]==='text'&&/^(player\.hero$|banned)/.test(it[2])){const A=findAsset('heroes',r.raw,'Default');return A&&A.label||r.raw;}return r.raw;}catch(_){return '—';}}
+function setLP(k){UI.lp=k;keepUI();renderLP();}
+function renderLP(){const lay=$('#leftCol .lay');if(!lay)return;const d=UI.lp==='data';lay.classList.toggle('dmode',d);document.querySelectorAll('[data-lp]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lp===UI.lp));if(d)renderDP();}
+function renderDP(){const box=$('#dpanel');if(!box||UI.lp!=='data'||S.tab!=='layouts')return;const q=S.dp.q.toLowerCase();
+ const pl=PLAYERS.find(p=>p[0]===S.dp.player)||PLAYERS[0];
+ let h=`<div class="dptop"><label class="f">Player<select class="in" data-dp="player">${PLAYERS.map(([v,l])=>opt(v,S.dp.player,`${l} · ${dpName(v)}`.replace(/ · $/,''))).join('')}</select></label>
+  <div class="f">Team<div class="seg"><button data-dp="team" data-v="blue" aria-pressed="${S.dp.team==='blue'}">Blue</button><button data-dp="team" data-v="red" aria-pressed="${S.dp.team==='red'}">Red</button></div></div></div>
+  <input class="lsearch" data-dp="q" placeholder="Search data" value="${esc(S.dp.q)}" aria-label="Search data" spellcheck="false">
+  <p class="dphint">Click to add at the centre, or drag onto the canvas. The layer updates live from ROV Detect.</p>`;
+ DCOMP.forEach((G,gi)=>{const rows=G.items.map((it,ii)=>[it,ii]).filter(([it])=>!q||it[0].toLowerCase().includes(q));if(!rows.length)return;
+  h+=`<div class="dpg">${G.g}${G.who==='player'?` <em>${esc(pl[1])}</em>`:G.who==='team'?` <em>${S.dp.team==='blue'?'Blue':'Red'}</em>`:''}</div>`+rows.map(([it,ii])=>`<button class="drow" draggable="true" data-dc="${gi}|${ii}" title="Add “${esc(it[0])}”">${kic({text:'text',image:'image',bar:'progress',show:'group'}[it[1]])}<span>${esc(it[0])}</span><em>${esc(dcVal(G,it))}</em></button>`).join('');});
+ const st=box.scrollTop,f=document.activeElement&&document.activeElement.dataset.dp==='q';box.innerHTML=h;box.scrollTop=st;if(f){const i=box.querySelector('[data-dp="q"]');i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
+function dpName(v){try{const r=evalB(NB('Text','player.name',{player:v}));return r.has?r.raw:'';}catch(_){return '';}}
+function viewCenter(){const r=$('#cv').getBoundingClientRect();const p=toW({clientX:r.left+r.width/2,clientY:r.top+r.height/2});return {x:Math.max(0,Math.min(S.cw,p.x)),y:Math.max(0,Math.min(S.ch,p.y))};}
+function dcAdd(key,pt){const [gi,ii]=key.split('|').map(Number),G=DCOMP[gi],it=G&&G.items[ii];if(!it)return;const [lab,kind,field]=it;
+ const who=G.who==='player'?(PLAYERS.find(p=>p[0]===S.dp.player)||['',''])[1]+' · ':G.who==='team'?(S.dp.team==='blue'?'Blue':'Red')+' · ':'';
+ const k={text:'text',image:'image',bar:'progress',show:'panel'}[kind],sz={text:[360,56],image:[160,160],progress:[400,12],panel:[200,200]}[k],c=pt||viewCenter();
+ const extra={name:who+lab,binds:[dcBind(G,kind,field)]};if(k==='text')Object.assign(extra,{text:lab,size:40,align:'center'});if(kind==='show')Object.assign(extra,{color:'#F5C451',ca:.35});
+ const e=addEl(k,{x:c.x-sz[0]/2,y:c.y-sz[1]/2,w:sz[0],h:sz[1]},extra);if(e){applyData&&applyData(true);renderStage();renderIns();toast(`Added “${extra.name}”. It shows live Detect data.`);}}
+$('#leftCol').addEventListener('click',ev=>{const t=ev.target.closest('[data-lp]');if(t){setLP(t.dataset.lp);return;}
+ const r=ev.target.closest('[data-dc]');if(r){dcAdd(r.dataset.dc);return;}
+ const b=ev.target.closest('button[data-dp="team"]');if(b){S.dp.team=b.dataset.v;renderDP();}});
+$('#leftCol').addEventListener('change',ev=>{if(ev.target.dataset.dp==='player'){S.dp.player=ev.target.value;renderDP();}});
+$('#leftCol').addEventListener('input',ev=>{if(ev.target.dataset.dp==='q'){S.dp.q=ev.target.value;renderDP();}});
+$('#leftCol').addEventListener('dragstart',ev=>{const r=ev.target.closest&&ev.target.closest('[data-dc]');if(!r)return;ev.dataTransfer.setData('text/x-dc',r.dataset.dc);ev.dataTransfer.effectAllowed='copy';});
+$('#cv').addEventListener('dragover',ev=>{if([...ev.dataTransfer.types].includes('text/x-dc')){ev.preventDefault();ev.dataTransfer.dropEffect='copy';}});
+$('#cv').addEventListener('drop',ev=>{const k=ev.dataTransfer.getData('text/x-dc');if(!k)return;ev.preventDefault();dcAdd(k,toW(ev));});
+setInterval(()=>{if(UI.lp==='data'&&!document.hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dpanel select')))renderDP();},1000);
+renderLP();
+// ---------- right-click menus (canvas and layers), like Photoshop / Illustrator ----------
+function ctxItems(on){if(!on)return [['Paste','paste'],['Select all','all'],['-'],['Fit on screen','fit'],['Grid','grid',UI.grid],['Safe areas','safe',UI.safe]];
+ const ss=sels().map(byId);return [['Cut','cut'],['Copy','copy'],['Paste','paste'],['Duplicate','dup'],['-'],['Group','group'],...(ss.some(x=>x.kind==='group')?[['Ungroup','ungroup']]:[]),['-'],['Bring to front','front'],['Bring forward','fwd'],['Send backward','back'],['Send to back','toback'],['-'],[ss.every(x=>x.vis)?'Hide':'Show','tvis'],[ss.every(x=>x.lock)?'Unlock':'Lock','tlock'],['-'],['Delete','del']];}
+$('#cv').addEventListener('contextmenu',ev=>{if(S.clean||ev.target.closest('.tedit'))return;ev.preventDefault();commitText();const leaf=hitLeaf(ev);
+ if(leaf){const t=pickTarget(leaf,ev);if(t&&!sels().includes(t.id))selectSet([t.id]);}popAt(ctxItems(!!leaf&&sels().length>0),ev.clientX,ev.clientY);});
+$('#tree').addEventListener('contextmenu',ev=>{const r=ev.target.closest('[data-id]');if(!r)return;ev.preventDefault();if(!sels().includes(r.dataset.id))selectSet([r.dataset.id]);popAt(ctxItems(true),ev.clientX,ev.clientY);});
 
 // ================= studio services: project, live data, asset catalogs, teams, output =================
 const OUT=new URLSearchParams(location.search).has('output')||/\/output$/.test(location.pathname);
