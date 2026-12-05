@@ -1,0 +1,53 @@
+# การเชื่อม Overlay Designer เข้ากับระบบหลัก
+
+Overlay Designer (`index.html`) มีหน้าที่ **ออกแบบกราฟิกและพรีวิว** ด้วยข้อมูลจาก ROV Detect เท่านั้น
+การขึ้นจอจริง (TAKE/CUT, สตรีม, OBS) และการจัดการข้อมูล (ชื่อทีม, ผู้เล่น, คลังรูป) เป็นหน้าที่ของระบบหลัก
+
+## ไฟล์ที่ระบบหลักใช้
+
+| ไฟล์ | หน้าที่ |
+| --- | --- |
+| `renderer.js` | ตัววาดกราฟิกกลาง ใช้ร่วมกับ Designer ภาพบนจอจึงตรงกับที่ออกแบบทุกพิกเซล |
+| `player.html` | หน้าแสดงผลสำเร็จรูป ใช้ใน OBS Browser Source หรือ iframe ได้ทันที |
+| `project/project.json` หรือ `overlay-layout.json` | ไฟล์ layout จากปุ่ม Save หรือ Export ใน Designer |
+
+## ข้อตกลง 3 ข้อ
+
+1. **ไฟล์ layout**: `{width, height, pages:[{id, name, dur, els:[...]}], heroes, items}`
+   Designer เป็นคนเขียน ระบบหลักเป็นคนอ่าน (`format: "rov-overlay-layout"`, `formatVersion: 1`)
+2. **ข้อมูลจาก Detect**: ส่ง snapshot JSON ตามที่ ROV Detect เขียนออกมาได้เลย renderer จะแปลงเป็นคีย์ เช่น `player.blue1.name`, `team.red.score`, `banned_heroes[0]` เอง
+   ถ้าระบบหลักมีข้อมูลเพิ่ม (เช่น ชื่อผู้เล่นที่พิมพ์เอง) ให้ส่งเป็นคีย์แบบเดียวกันผ่าน `setData`
+3. **ตัววาด**: ใช้ `renderer.js` ไฟล์เดียวกับ Designer ห้ามเขียนตัววาดแยก ไม่อย่างนั้นภาพจะไม่ตรงกัน
+
+## วิธีที่ 1: เปิด `player.html` ผ่าน URL
+
+```
+player.html?layout=project/project.json&page=Bottom%20player%20cards&data=http://127.0.0.1:5600/api/snapshot&poll=250
+```
+
+`layout` = ไฟล์ layout · `page` = id หรือชื่อหน้า · `data` = URL ของ snapshot ที่จะอ่านซ้ำทุก `poll` มิลลิวินาที · `bg` = สีพื้นหลัง (ค่าเริ่มต้นโปร่งใส)
+
+## วิธีที่ 2: คุม `player.html` ใน iframe ด้วย postMessage
+
+```js
+const f = document.querySelector('iframe#overlay').contentWindow;
+f.postMessage({ type: 'layout', layout }, '*');                 // โหลด layout
+f.postMessage({ type: 'snapshot', snapshot: detectJson }, '*'); // ข้อมูลใหม่จาก Detect
+f.postMessage({ type: 'data', data: { 'team.blue.name': 'SSN' } }, '*'); // ข้อมูลที่แปลงเป็นคีย์แล้ว
+f.postMessage({ type: 'show', page: 'Bottom player cards', animate: true }, '*'); // ขึ้นจอพร้อม animation
+f.postMessage({ type: 'hide' }, '*');
+```
+
+player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'shown' | 'error'}`
+
+## วิธีที่ 3: ใช้ `renderer.js` ในหน้าของระบบหลักเอง
+
+```html
+<script src="renderer.js"></script>
+<script>
+  const p = OverlayRenderer.createPlayer(document.getElementById('host'));
+  p.setLayout(layout);
+  p.setSnapshot(detectJson);
+  p.show('Bottom player cards', { animate: true });
+</script>
+```

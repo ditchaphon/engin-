@@ -143,7 +143,7 @@ body.rzing #stage{pointer-events:none}
 .status{display:flex;align-items:center;gap:14px;height:24px;padding:0 10px;background:var(--panel);border-top:1px solid #191919;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden}
 .status b{color:var(--ink);font-weight:500}
 .status .sp{flex:1}
-/* ---- overlay elements (same look as OBS output) ---- */
+/* ---- overlay elements (renderer.js adds the shared base styles) ---- */
 .el{position:absolute;font-family:"Barlow Condensed",sans-serif;font-weight:700;overflow:hidden;transform-origin:50% 50%}
 .el img,.el video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .el.t{display:flex;align-items:center;white-space:nowrap;line-height:1}
@@ -380,6 +380,14 @@ body.output .app,body.output .showed,body.output .toast{display:none!important}
  .lay{max-height:420px}
 }
 
+.dsrc{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:13px;background:var(--panel);flex:none}
+.dsrc select{background:transparent;border:0;color:var(--ink);font:inherit;font-weight:500;height:24px;cursor:pointer;max-width:170px}
+.dsrc select option{background:var(--panel)}
+.dsrc .dot.bad{background:var(--live)}.dsrc .dot.warn{background:var(--warn)}
+.pvbar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:40;display:none;gap:6px;align-items:center;padding:6px;border-radius:10px;background:#1e1e1ee6;border:1px solid #ffffff1f;box-shadow:0 6px 24px #0008}
+.pvbar select{height:28px;border-radius:6px;border:1px solid var(--line);background:var(--dark);color:var(--ink);padding:0 8px;font:inherit}
+body.clean .pvbar{display:flex}
+@media (max-width:900px){.pvbar{flex-wrap:wrap;justify-content:center;width:calc(100% - 24px)}}
 </style>
 </head>
 <body>
@@ -390,28 +398,11 @@ body.output .app,body.output .showed,body.output .toast{display:none!important}
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
+  <label class="dsrc" title="Data shown on the canvas"><span class="dot" id="dataDot"></span><select id="dataSel" aria-label="Preview data"></select></label>
+  <button class="btn" id="pvBtn" title="Preview: see the page as it will look on air (Tab)">Preview <small>Tab</small></button>
+  <button class="btn" id="expBtn" title="Export the layout file for the main system">Export</button>
   <button class="btn" id="saveBtn" title="Save (Ctrl+S)">Save</button>
-  <button class="pill" id="livePill" title="Preview data source · open Data &amp; Bindings"><span class="dot"></span>Mock · receiving</button>
-  <span class="prg" id="prgTxt"></span>
-  <button class="btn" id="hideBtn" title="Hide editor (F1)">Hide <small>F1</small></button>
-  <button class="btn" id="cutBtn" title="Show this page on OBS instantly, without animation">CUT</button>
-  <button class="btn live" id="takeBtn" title="Show this page on OBS and play its animation (F5)">TAKE <small>F5</small></button>
  </header>
- <nav class="tabs" role="tablist" id="tabs">
-  <button role="tab" data-tab="layouts" aria-selected="true">Layouts</button>
-  <button role="tab" data-tab="data" aria-selected="false">Data &amp; Bindings</button>
-  <button role="tab" data-tab="heroes" aria-selected="false">Hero Assets</button>
-  <button role="tab" data-tab="items" aria-selected="false">Item Assets</button>
-  <button role="tab" data-tab="output" aria-selected="false">Output / Help</button>
-  <button role="tab" data-tab="teams" aria-selected="false">Teams / Players</button>
-  <button role="tab" data-tab="debug" aria-selected="false">Debug</button>
- </nav>
- <section class="tabp" id="tab-data" hidden></section>
- <section class="tabp" id="tab-heroes" hidden></section>
- <section class="tabp" id="tab-items" hidden></section>
- <section class="tabp" id="tab-output" hidden></section>
- <section class="tabp" id="tab-teams" hidden></section>
- <section class="tabp" id="tab-debug" hidden></section>
  <main class="main" id="main">
   <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
   <aside class="side left" id="leftCol">
@@ -438,13 +429,17 @@ body.output .app,body.output .showed,body.output .toast{display:none!important}
   <aside class="side right" id="rightCol"><div class="ph"><span>Properties</span></div><div id="ins"></div></aside>
  </main>
 </div>
-<button class="btn showed" id="showEd">Show editor <small>F1</small></button>
+<div class="pvbar" id="pvbar"><select id="pvPage" aria-label="Page"></select><select id="pvData" aria-label="Preview data"></select><button class="btn" id="pvPlay" title="Play the entrance animation again (Space)">Replay</button><button class="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
 <div class="pop" id="tmenu" style="display:none" role="menu"></div>
 <input type="file" id="file" hidden>
 <div class="toast" id="toast" style="opacity:0;pointer-events:none"></div>
 
+<script src="renderer.js"></script>
 <script>
 {
+const OR=window.OverlayRenderer;
+const {keyOf,evalB,fillMax,resolve,FPS,rt,AP,APD,EZ,EZN,kval,kfs,hasAnim,anyAnim,aval,pdur,animCSS,applyAnim,media,elHTML,pageHTML,flatten,findAsset}=OR;
+OR.injectCSS();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sv=(d,s=14)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -462,7 +457,18 @@ bansH.forEach((h,i)=>D[`banned_heroes[${i}]`]=h);
 for(const t of ['blue','red'])for(let i=0;i<5;i++){const p=`player.${t}${i+1}.`;const [k,d,a]=kda[t][i].split('/');Object.assign(D,{[p+'name']:roster[t][i],[p+'hero']:heroes[t][i],[p+'hero_display']:heroes[t][i],[p+'kda']:kda[t][i],[p+'gold']:gold[t][i],[p+'kills']:k,[p+'deaths']:d,[p+'assists']:a,[p+'alive']:'true',[p+'is_active']:t==='red'&&i===3?'true':'false',[p+'is_next']:t==='red'&&i===4?'true':'false'});}
 const TARGETS=['Text','Visible','Fill','Asset','Opacity'];
 const RULES=['Value','IsTrue','IsFalse','Equals','NotEquals','Contains'];
-const MOCK={...D};
+const MOCK={...D};OR.setData(D);
+// sample match states for previewing without the game (Detect keys)
+const SAMPLES=(()=>{const game={...MOCK,phase:'in_game','draft.enabled':'false'};
+ const draft={...MOCK,phase:'draft','draft.enabled':'true','draft.action':'pick','draft.seconds_remaining':'23','match.time':'00:00','team.blue.kills':'0','team.red.kills':'0'};
+ for(const t of ['blue','red'])for(let i=1;i<=5;i++){const p=`player.${t}${i}.`;Object.assign(draft,{[p+'kda']:'0/0/0',[p+'kills']:'0',[p+'deaths']:'0',[p+'assists']:'0',[p+'gold']:''});if(t==='red'&&i>3){delete draft[p+'hero'];delete draft[p+'hero_display'];}}
+ for(let i=4;i<8;i++)delete draft[`banned_heroes[${i}]`];
+ const result={...MOCK,phase:'result','draft.enabled':'false','match.time':'21:37','team.blue.score':'2','team.red.score':'0','team.blue.kills':'27','team.red.kills':'15'};
+ const stress={...MOCK,phase:'in_game','team.blue.name':'ทีมชื่อยาวมากเป็นพิเศษ Esports Club','team.red.name':'','tournament.name':'ROV ALL STAR 2026 · รอบชิงชนะเลิศ ระดับประเทศ','team.blue.kills':'108','team.red.kills':'99'};
+ ['ชื่อผู้เล่นภาษาไทยยาวมาก','xX_VeryLongPlayerName_2026_Xx','','W','ผู้เล่น ห้า'].forEach((n,i)=>{stress[`player.blue${i+1}.name`]=n;});
+ delete stress['player.red2.hero'];delete stress['player.red2.hero_display'];stress['player.red3.kda']='12/10/25';stress['player.red3.gold']='18.4K';
+ return {game,draft,result,stress};})();
+const DATASETS=[['live','Live · ROV Detect'],['draft','Sample · Draft'],['game','Sample · In game'],['result','Sample · Result'],['stress','Sample · Stress test'],['file','Snapshot file']];
 // every field the original app offers, plus the ones ROV Detect sends today
 const FIELDS={Player:['player.name','player.hero','player.hero_display','player.kda','player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.alive','player.respawn_timer','player.is_active','player.is_next','player.pick_state','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation',...[0,1,2,3,4,5].map(i=>`player.items[${i}]`)],
  Team:['team.name','team.score','team.kills','team.gold'],
@@ -570,18 +576,6 @@ const h2=n=>Math.round(n).toString(16).padStart(2,'0').toUpperCase();
 function hsv(h){const n=parseInt(h.slice(1,7),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let H=0;if(d){H=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;H*=60;if(H<0)H+=360;}return [H,mx?d/mx:0,mx];}
 function fromHsv(H,s,v){const f=k=>{const x=(k+H/60)%6;return v-v*s*Math.max(0,Math.min(x,4-x,1));};return '#'+h2(f(5)*255)+h2(f(3)*255)+h2(f(1)*255);}
 // ---------- bindings ----------
-const keyOf=b=>b.field.startsWith('player.')?`player.${b.player}.${b.field.slice(7)}`:b.field.startsWith('team.')?`team.${b.team}.${b.field.slice(5)}`:b.field==='custom.'?b.custom:b.field;
-function evalB(b){const raw=D[keyOf(b)];const has=raw!==undefined&&raw!=='';let pass=has;
- if(b.rule==='IsTrue')pass=raw==='true';else if(b.rule==='IsFalse')pass=raw!=='true';else if(b.rule==='Equals')pass=has&&String(raw)===b.cmp;else if(b.rule==='NotEquals')pass=has&&String(raw)!==b.cmp;else if(b.rule==='Contains')pass=has&&String(raw).toLowerCase().includes(b.cmp.toLowerCase());
- const val=has?b.fmt.split('{0}').join(raw):b.miss;return {raw,has,pass,val:pass?val:b.miss};}
-function fillMax(b){const a=D['draft.action'];return parseFloat(b.field==='draft.seconds_remaining'?(a==='ban'?b.banMax:a==='pick'?b.pickMax:b.fbMax):b.fbMax)||30;}
-function resolve(e,only){let text=e.text,label=null,show=true,pct=e.ufill,op=e.op,akey=null,acat='heroes',aprof='Default';
- for(const b of only||e.binds){const r=evalB(b);
-  if(b.target==='Text'){text=r.val;if(r.pass&&r.has&&/^(player\.hero$|banned_heroes)/.test(b.field)){const A=findAsset('heroes',r.raw,b.profile);if(A&&A.label)text=b.fmt.split('{0}').join(A.label);}}
-  else if(b.target==='Asset'){label=r.val;if(r.pass&&r.has){akey=r.raw;acat=/items/.test(keyOf(b))?'items':'heroes';aprof=b.profile||'Default';const A=findAsset(acat,akey,aprof);if(A&&A.label)label=A.label;}}else if(b.target==='Visible'){if(!r.pass||(b.rule==='Value'&&(r.raw==='false'||r.raw==='0')))show=false;}
-  else if(b.target==='Fill'){if(r.has)pct=Math.max(0,Math.min(1,parseFloat(r.raw)/fillMax(b)));}
-  else if(b.target==='Opacity'){if(r.has){let v=parseFloat(r.raw);if(v>1)v/=100;if(!isNaN(v))op=Math.max(0,Math.min(1,v));}}}
- return {text,label,show,pct,op,akey,acat,aprof};}
 function liveText(e,b){const r=evalB(b),R=resolve(e,[b]);const out=b.target==='Visible'?(R.show?'shown':'hidden'):b.target==='Fill'?Math.round(R.pct*100)+'%':b.target==='Opacity'?Math.round(R.op*100)+'%':r.val;return `<b>${esc(r.has?r.raw:'unavailable')}</b> → ${esc(out)}`;}
 const opt=(v,cur,lab)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(lab??v)}</option>`;
 const r2=v=>Math.round(v*100)/100;
@@ -622,7 +616,7 @@ const ic=(k,s=16)=>sv(ICN[k]||'',s);
 const KI={group:'folder',text:'text',image:'image',panel:'rect',progress:'bar',video:'video',model:'cube'};
 const kic=k=>`<span class="ki ${k}">${ic(KI[k]||'rect',13)}</span>`;
 // ---------- UI state (per viewer, kept in this browser) ----------
-const UIK='rovStudio.ui3';let UI={bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
+const UIK='rovStudio.ui3';let UI={data:'game',bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
 try{UI={...UI,...JSON.parse(localStorage.getItem(UIK)||'{}')};}catch(_){}
 const keepUI=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(_){}};
 Object.assign(S,{tool:'move',hover:null,lockWH:false,clip:null,pasteN:0,focusTL:false,ap:{start:0,dur:.5,stag:.08,dist:120,ease:'out'}});
@@ -632,57 +626,21 @@ let G=null,TE=null,spaceDown=false,spaceUsed=false,pend=false,fileMode='';
 const FONTS2=['(Default)','Barlow Condensed','Inter',...FONTS.slice(1),'Bahnschrift','Impact'];
 const WEIGHTS=[[400,'Regular'],[500,'Medium'],[600,'Semibold'],[700,'Bold'],[800,'Extra bold']];
 // ---------- animation engine (keyframes on Position offset, Scale, Rotation, Opacity) ----------
-const FPS=30,rt=t=>Math.round(t*FPS)/FPS;
-const AP=['pos','sc','ro','op'],APN={pos:'Position',sc:'Scale',ro:'Rotation',op:'Opacity'},APD={pos:[0,0],sc:1,ro:0,op:1};
-const EZ={linear:u=>u,in:u=>u*u*u,out:u=>1-(1-u)**3,inout:u=>u<.5?4*u*u*u:1-((-2*u+2)**3)/2,hold:()=>0};
-const EZN={linear:'Linear',in:'Ease in',out:'Ease out',inout:'Easy ease',hold:'Hold'};
-const lerp=(a,b,u)=>Array.isArray(a)?a.map((x,i)=>x+((b[i]??x)-x)*u):a+(b-a)*u;
-function kval(ks,t){if(!ks||!ks.length)return null;if(t<=ks[0].t)return ks[0].v;
- for(let i=0;i<ks.length-1;i++){const a=ks[i],b=ks[i+1];if(t<b.t){const u=(t-a.t)/((b.t-a.t)||1);return lerp(a.v,b.v,(EZ[a.e]||EZ.linear)(u));}}return ks[ks.length-1].v;}
-const kfs=(e,p)=>e&&e.kf&&Array.isArray(e.kf[p])&&e.kf[p].length?e.kf[p]:null;
-const hasAnim=e=>!!(e&&e.kf&&AP.some(p=>kfs(e,p)));
-const anyAnim=p=>!!(p&&p.els.some(hasAnim));
-function aval(e,p,t){const v=kval(kfs(e,p),t);return v==null?APD[p]:v;}
-const pdur=p=>Math.max(.1,+(p&&p.dur)||2);
+const APN={pos:'Position',sc:'Scale',ro:'Rotation',op:'Opacity'};
 const tnow=()=>{const d=pdur(page());return T.t==null?d:Math.max(0,Math.min(T.t,d));};
 function setKey(e,p,t,v){e.kf=e.kf&&typeof e.kf==='object'?e.kf:{};const a=e.kf[p]=Array.isArray(e.kf[p])?e.kf[p]:[];t=rt(t);
  if(Array.isArray(v))v=v.map(x=>r2(x));else v=Math.round(v*1000)/1000;const k=a.find(k=>Math.abs(k.t-t)<1e-4);if(k)k.v=v;else{a.push({t,v,e:'linear'});a.sort((x,y)=>x.t-y.t);}}
 function dropProp(e,p){if(!e.kf)return;delete e.kf[p];if(!AP.some(q=>kfs(e,q)))e.kf=null;}
-function animCSS(e,t){const [dx,dy]=aval(e,'pos',t),s=aval(e,'sc',t),r=(+e.rot||0)+aval(e,'ro',t);
- return {tf:`translate(${r2(dx)}px,${r2(dy)}px) rotate(${r2(r)}deg) scale(${r2((e.sx??1)*s)},${r2((e.sy??1)*s)})`,op:aval(e,'op',t)};}
-function applyAnim(root,p,t){if(!root||!p)return;for(const e of p.els){if(!hasAnim(e))continue;const n=root.querySelector(`[data-id="${e.id}"]`);if(!n)continue;
- const a=animCSS(e,t);n.style.transform=a.tf;n.style.opacity=Math.round(Math.max(0,(+n.dataset.op||0)*a.op)*1000)/1000;}}
 // ---------- render overlay elements (nested: a group holds its layers, so group animation moves them) ----------
-function media(e,fit){if(!e.src)return null;if(e.media==='image')return `<img src="${esc(e.src)}" alt="" style="object-fit:${fit}">`;if(e.media==='video')return `<video src="${esc(e.src)}" autoplay muted playsinline${e.loop?' loop':''} style="object-fit:${fit}"></video>`;return null;}
-function elHTML(e,ox,oy,kidsHTML,out){const R=resolve(e);if(out&&!R.show)return '';
- const fit=e.fit||(e.keep?'contain':'fill'),op=R.show?R.op:.25;
- let st=`left:${e.x-ox}px;top:${e.y-oy}px;width:${e.w}px;height:${e.h}px;opacity:${op};--op:${R.op};--pc:${e.pc}s;`;
- if(e.rot||e.sx!==1||e.sy!==1)st+=`transform:rotate(${e.rot}deg) scale(${e.sx},${e.sy});`;
- if(e.shape==='ellipse'&&e.kind!=='group')st+='border-radius:50%;';else if(e.rad&&e.kind!=='group')st+=`border-radius:${e.rad}px;`;
- if(e.sh)st+=`filter:drop-shadow(0 ${+e.shy||0}px ${+e.shb||0}px ${rgba(e.shc||'#000000',e.sha??.5)});`;
- let cls='el',inner='';const col=rgba(e.color,e.ca),stroke=e.sw>0?rgba(e.scol||'#FFFFFF',e.sca??1):'';
- if(e.pulse&&R.show)cls+=' pulse';
- if(e.kind==='group'){cls+=' g';inner=kidsHTML||'';}
- else if(e.kind==='text'){cls+=' t';const ff=e.fontUrl?`"up${e.id}"`:e.fontCustom?`"${e.fontCustom}"`:e.font&&e.font!=='(Default)'?`"${e.font}"`:'';
-  st+=`font-size:${e.size}px;color:${col};font-weight:${e.fw??700};letter-spacing:${+e.ls||0}px;justify-content:${{left:'flex-start',center:'center',right:'flex-end'}[e.align]||'center'};${e.up?'text-transform:uppercase;':''}${ff?`font-family:${esc(ff)},"Barlow Condensed",sans-serif;`:''}${stroke?`-webkit-text-stroke:${e.sw}px ${stroke};paint-order:stroke fill;`:''}`;inner=esc(R.text);}
- else if(e.kind==='progress'){st+=`background:#ffffff22;`;inner=`<div style="width:${R.pct*100}%;height:100%;background:${col}"></div>`;}
- else if(e.kind==='model'){cls+=' i';st+=`background:radial-gradient(circle at 50% 40%,${rgba(e.color,e.ca*.7)},#05080f 70%);font-size:20px;`;inner=`3D · ${esc(R.label??(e.asset||'model'))}`;}
- else{const A=R.akey?findAsset(R.acat,R.akey,R.aprof):null;const m=A&&A.video&&e.media==='video'?`<video src="${esc(A.video)}" autoplay muted playsinline loop style="object-fit:${fit}"></video>`:A&&A.src?`<img src="${esc(A.src)}" alt="" style="object-fit:${fit}">`:media(e,fit);
-  if(m)inner=m;else if(e.media==='solid')st+=`background:${col};`;
-  else{cls+=' i';st+=`background:${e.media==='video'?'#000':`linear-gradient(160deg,${rgba(e.color,.4*e.ca)},#0b1220 70%)`};font-size:${Math.max(12,Math.min(26,e.w/5))}px;`;inner=(e.media==='video'?'▶ ':'')+esc(R.label??(e.media==='video'?'Video':'Image'));}}
- if(stroke&&e.kind!=='text'&&e.kind!=='group')st+=`outline:${e.sw}px solid ${stroke};outline-offset:-${e.sw}px;`;
- if(!R.show)cls+=' bh';
- return `<div class="${cls}" data-id="${e.id}" data-op="${op}" style="${st}">${inner}</div>`;}
-function pageHTML(p,out){const m=chMap(p);const walk=(k,ox,oy)=>(m[k]||[]).map(e=>{if(!e.vis)return '';const g=e.kind==='group';const inner=walk(e.id,g?e.x:ox,g?e.y:oy);return g?elHTML(e,ox,oy,inner,out):elHTML(e,ox,oy,'',out)+inner;}).join('');return walk('_',0,0);}
 // ---------- canvas view: zoom and pan ----------
 function fitZoom(){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const pad=S.clean?0:48;V.z=Math.max(.02,Math.min((W-pad)/S.cw,(H-pad)/S.ch));V.x=(W-S.cw*V.z)/2;V.y=(H-S.ch*V.z)/2;V.fit=!S.clean;}
-function layoutStage(){if(S.clean||V.fit)fitZoom();const st=$('#stage');st.style.width=S.cw+'px';st.style.height=S.ch+'px';st.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;st.className='stage bg-'+(S.clean?'none':UI.bg);renderOverlay();renderStatus();}
+function layoutStage(){if(S.clean||V.fit)fitZoom();const st=$('#stage');st.style.width=S.cw+'px';st.style.height=S.ch+'px';st.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;st.className='stage bg-'+UI.bg;renderOverlay();renderStatus();}
 function zoomAt(f,cx,cy){const cv=$('#cv');if(cx==null){cx=cv.clientWidth/2;cy=cv.clientHeight/2;}const z=Math.max(.02,Math.min(8,V.z*f));V.x=cx-(cx-V.x)*z/V.z;V.y=cy-(cy-V.y)*z/V.z;V.z=z;V.fit=false;layoutStage();renderOpts();}
 function zoomTo(z){zoomAt(z/V.z);}
 const cvRect=()=>$('#cv').getBoundingClientRect();
 const toW=ev=>{const r=cvRect();return {x:(ev.clientX-r.left-V.x)/V.z,y:(ev.clientY-r.top-V.y)/V.z};};
 const toS=(x,y)=>({x:V.x+x*V.z,y:V.y+y*V.z});
-function renderStage(){const p=page();$('#stage').innerHTML=pageHTML(p,false);applyAnim($('#stage'),p,tnow());renderOverlay();}
+function renderStage(){const p=page();$('#stage').innerHTML=pageHTML(p,S.clean);applyAnim($('#stage'),p,tnow());renderOverlay();}
 // ---------- geometry helpers ----------
 const unionBox=bs=>{const l=bs.filter(Boolean);if(!l.length)return {x:0,y:0,w:0,h:0};const x1=Math.min(...l.map(b=>b.x)),y1=Math.min(...l.map(b=>b.y)),x2=Math.max(...l.map(b=>b.x+b.w)),y2=Math.max(...l.map(b=>b.y+b.h));return {x:x1,y:y1,w:x2-x1,h:y2-y1};};
 function wbox(e,t){let dx=0,dy=0;for(const c of chain(e)){if(kfs(c,'pos')){const v=aval(c,'pos',t);dx+=v[0];dy+=v[1];}}return {x:e.x+dx,y:e.y+dy,w:e.w,h:e.h};}
@@ -840,7 +798,7 @@ function renderOpts(){const o=$('#opts');if(!o)return;const n=rootsOf(sels()).le
 let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(light){const now=performance.now();if(now-stT<50)return;stT=now;}const c=S.cursor;
  s.innerHTML=`<span>${esc(HINT[S.tool]||'')}</span><span class="sp"></span>${c?`<span>X <b>${Math.round(c.x)}</b> Y <b>${Math.round(c.y)}</b></span>`:''}<span>Canvas <b>${S.cw}×${S.ch}</b></span><span>Zoom <b>${Math.round(V.z*100)}%</b></span>`;}
 // ---------- pages panel ----------
-function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" data-page="${p.id}" title="Double-click to rename"><b>${esc(p.name)}</b>${p.id===S.program?'<span class="pgm" title="On air (Program)">ON AIR</span>':''}<i>${p.els.length}</i></button>`).join('');$('#delPage').disabled=S.pages.length<2;}
+function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" data-page="${p.id}" title="Double-click to rename"><b>${esc(p.name)}</b><i>${p.els.length}</i></button>`).join('');$('#delPage').disabled=S.pages.length<2;}
 function openPage(id){if(id===S.cur)return;commitText();tlStop(true);S.cur=id;S.sel=null;S.extra=[];T.t=null;T.sel.clear();renderAll();}
 // ---------- layers panel (top layer first, like Photoshop) ----------
 let layQ='',lastRow=null;
@@ -861,15 +819,15 @@ const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;return 
 function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
-function animSec(n,more=''){const a=S.ap;return sec('an','Animation',`<p class="lv">Pick a preset to animate ${n>1?`the ${n} selected layers`:'this layer'} in. TAKE plays it on OBS; CUT shows the last frame.</p>
+function animSec(n,more=''){const a=S.ap;return sec('an','Animation',`<p class="lv">Pick a preset to animate ${n>1?`the ${n} selected layers`:'this layer'} in. The main system plays it when the page goes on air; Preview shows it here.</p>
  <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}">${ic(i,16)}${l}</button>`).join('')}<button data-cmd="unanim" title="Remove all keyframes from the selection">${ic('x',16)}Remove</button></div>
  <details class="subd"><summary>Timing</summary><div class="f3">${num('ap.start','Start (s)',a.start,{step:.05,min:0})}${num('ap.dur','Length (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
  <div class="f2">${num('ap.dist','Distance (px)',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>${more?'<div class="loopx">'+more+'</div>':''}`);}
 function renderIns(){const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
  if(!ss.length){const p=page();box.innerHTML=`<div class="ihd">${kic('panel')}<b style="flex:1;font-size:13px">Page</b></div>`+
-  sec('pg','Page',`<label class="f">Name<input class="in" data-pg="name" value="${esc(p.name)}"></label><div class="f2">${num('pg.dur','Animation length (s)',pdur(p),{step:.1,min:.1})}<label class="f">Canvas<input class="in" value="${S.cw} × ${S.ch}" disabled title="Change it in Output / Help"></label></div>
-  <div class="f2"><button class="btn" data-cmd="all">Select all</button><button class="btn" data-cmd="setpgm">Make this the On-air page</button></div>`)+
-  sec('qs','Quick start',`<div class="keys"><kbd>U / E</kbd><span>Rectangle / ellipse: drag on the canvas</span><kbd>Data</kbd><span>Layers panel › <b>Detect data</b>: click or drag a ready-made live field onto the canvas</span><kbd>Right-click</kbd><span>Layer menu: copy, group, arrange, hide, lock</span><kbd>T</kbd><span>Text tool: click, then type</span><kbd>Drop</kbd><span>Drag image or video files onto the canvas</span><kbd>Click</kbd><span>Selects a whole group; double-click goes inside</span><kbd>Ctrl</kbd><span>Ctrl+click picks a single layer</span><kbd>Space</kbd><span>Hold and drag to pan · tap to play the animation</span><kbd>F5</kbd><span>TAKE: send this page to OBS and play it</span></div><button class="btn" data-cmd="keys">All keyboard shortcuts…</button>`);return;}
+  sec('pg','Page',`<label class="f">Name<input class="in" data-pg="name" value="${esc(p.name)}"></label><div class="f2">${num('pg.dur','Animation length (s)',pdur(p),{step:.1,min:.1})}<label class="f">Canvas<button class="btn" data-cmd="canvas" title="Change the canvas size">${S.cw} × ${S.ch}</button></label></div>
+  <button class="btn" data-cmd="all">Select all layers</button>`)+
+  sec('qs','Quick start',`<div class="keys"><kbd>U / E</kbd><span>Rectangle / ellipse: drag on the canvas</span><kbd>Data</kbd><span>Layers panel › <b>Detect data</b>: click or drag a ready-made live field onto the canvas</span><kbd>Right-click</kbd><span>Layer menu: copy, group, arrange, hide, lock</span><kbd>T</kbd><span>Text tool: click, then type</span><kbd>Drop</kbd><span>Drag image or video files onto the canvas</span><kbd>Click</kbd><span>Selects a whole group; double-click goes inside</span><kbd>Ctrl</kbd><span>Ctrl+click picks a single layer</span><kbd>Space</kbd><span>Hold and drag to pan · tap to play the animation</span><kbd>Tab</kbd><span>Preview: see the page as it will look on air</span></div><button class="btn" data-cmd="keys">All keyboard shortcuts…</button>`);return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
   sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div><p class="lv">W / H scale the selection together, like Free Transform.</p>`)+
@@ -877,7 +835,7 @@ function renderIns(){const box=$('#ins');if(!box)return;const ss=sels(),t=tnow()
  const e=byId(S.sel),an=hasAnim(e),pos=an?aval(e,'pos',t):[0,0],X=e.x+pos[0],Y=e.y+pos[1],R=(+e.rot||0)+(an?aval(e,'ro',t):0),SC=(e.sx??1)*(an?aval(e,'sc',t):1)*100,OP=e.op*(an?aval(e,'op',t):1)*100;
  let h=`<div class="ihd">${kic(e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
  if(locked(e))h+=`<div class="note"><b>Locked.</b> Unlock it to move or resize on the canvas.</div>`;
- if(an)h+=`<div class="note">This layer has an entrance animation. TAKE plays it on OBS; tap <kbd>Space</kbd> to preview.</div>`;
+ if(an)h+=`<div class="note">This layer has an entrance animation. Tap <kbd>Space</kbd> or open Preview to see it.</div>`;
  h+=sec('tf','Transform',`<div class="f2">${num('X','X',X,{})}${num('Y','Y',Y,{})}</div>
   <div class="f2">${num('W','W',e.w,{min:1})}${num('H','H',e.h,{min:1,btn:`<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions">${IC.link}</button>`})}</div>
   <div class="f2">${num('R','Rotation °',R,{})}${num('S','Scale %',SC,{min:1})}</div>`,`${Math.round(X)}, ${Math.round(Y)} · ${Math.round(e.w)}×${Math.round(e.h)}`);
@@ -944,11 +902,11 @@ function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAn
  const tick=now=>{if(!T.play)return;let t=T.from+(now-T.start)/1000;if(t>=d){if(T.loop){T.from=0;T.start=now;t=0;}else{T.t=null;tlStop();return;}}T.t=t;frame();T.raf=requestAnimationFrame(tick);};T.raf=requestAnimationFrame(tick);}
 function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);if(was&&!quiet){frame();renderIns();}}
 // ---------- menus ----------
-const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],['Download a copy (.json)','','saveas'],['-'],['Place image or video…','Ctrl+Shift+P','place'],['-'],['Revert to last save','','revert']],
+const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],['Export layout for the main system…','','export'],['-'],['Canvas size…','','canvas'],['Place image or video…','Ctrl+Shift+P','place'],['Load a Detect snapshot (.json)…','','snapfile'],['-'],['Revert to last save','','revert']],
  edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Delete','Del','del'],['-'],['Select all','Ctrl+A','all'],['Deselect','Ctrl+D','none']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
- anim:[['Preview animation','Space','play'],['Remove animation from selection','','unanim'],['-'],['TAKE: send to OBS and play','F5','take'],['CUT: send to OBS without animation','','cut2']],
- view:[['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual pixels','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap'],['Grid',"Ctrl+'",'grid'],['Safe areas','','safe'],['-'],['Hide editor','F1','hide']],
+ anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
+ view:[['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual pixels','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap'],['Grid',"Ctrl+'",'grid'],['Safe areas','','safe'],['-'],['Preview','Tab','hide']],
  help:[['Keyboard shortcuts','?','keys'],['Quick start','','quick']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
  const dis={undo:!S.hist.length,redo:!S.fut.length,cut:!n,copy:!n,dup:!n,del:!n,paste:!S.clip,none:!n,group:!n,ungroup:!sels().some(id=>byId(id).kind==='group'),front:!n,fwd:!n,back:!n,toback:!n,tvis:!n,tlock:!n,unanim:!n,revert:!S.dirty,'':true};
@@ -957,8 +915,8 @@ function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&
  const r=btn.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=r.bottom+2+'px';m.style.display='block';m.dataset.k=k;document.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-expanded',b===btn));}
 function popAt(items,x,y){const m=$('#tmenu');m.innerHTML=items.map(([l,c,on])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"><span>${on?'✓ ':'   '}${esc(l)}</span><kbd></kbd></button>`).join('');m.style.left=Math.min(x,innerWidth-250)+'px';m.style.top=Math.min(y,innerHeight-240)+'px';m.style.display='block';m.dataset.k='ctx';const r=m.getBoundingClientRect();if(r.bottom>innerHeight-4)m.style.top=Math.max(4,innerHeight-4-r.height)+'px';}
 function closeMenu(){$('#tmenu').style.display='none';$('#tmenu').dataset.k='';document.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-expanded',false));}
-function showKeys(quick){const K=quick?[['Draw','U rectangle · T text · drop files to place'],['Select','Click = group · double-click = go inside · Ctrl+click = one layer'],['Move','Drag · arrows nudge 1 px · Shift+arrows 10 px · Alt+drag copies'],['Resize','Drag handles · Shift keeps proportions · Alt from center'],['Animate','Properties › Animation › pick a preset · Space previews'],['Show on OBS','F5 TAKE (plays animation) · CUT (no animation)']]:
- [['V','Move tool'],['U / M','Rectangle tool'],['T','Text tool'],['Ctrl+Shift+P','Place image or video'],['H / hold Space','Hand (pan)'],['Z','Zoom tool'],['Ctrl+0 / Ctrl+1','Fit / 100%'],['Ctrl + / −','Zoom in / out'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+C / X / V','Copy / cut / paste'],['Ctrl+J','Duplicate'],['Del','Delete'],['Ctrl+A / Ctrl+D','Select all / deselect'],['Ctrl+G / Ctrl+Shift+G','Group / ungroup'],['Ctrl+] / Ctrl+[','Forward / backward'],['Ctrl+Shift+] / [','Front / back'],['Arrows','Nudge 1 px (Shift: 10 px)'],['Ctrl+U','Smart guides on / off'],['Space (tap)','Play / pause animation'],['F5','TAKE to OBS'],['F1','Hide editor'],['Ctrl+S','Save']];
+function showKeys(quick){const K=quick?[['Draw','U rectangle · T text · drop files to place'],['Select','Click = group · double-click = go inside · Ctrl+click = one layer'],['Move','Drag · arrows nudge 1 px · Shift+arrows 10 px · Alt+drag copies'],['Resize','Drag handles · Shift keeps proportions · Alt from center'],['Animate','Properties › Animation › pick a preset · Space previews'],['Preview','Tab: see the page as it will look on air · Esc returns']]:
+ [['V','Move tool'],['U / M','Rectangle tool'],['T','Text tool'],['Ctrl+Shift+P','Place image or video'],['H / hold Space','Hand (pan)'],['Z','Zoom tool'],['Ctrl+0 / Ctrl+1','Fit / 100%'],['Ctrl + / −','Zoom in / out'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+C / X / V','Copy / cut / paste'],['Ctrl+J','Duplicate'],['Del','Delete'],['Ctrl+A / Ctrl+D','Select all / deselect'],['Ctrl+G / Ctrl+Shift+G','Group / ungroup'],['Ctrl+] / Ctrl+[','Forward / backward'],['Ctrl+Shift+] / [','Front / back'],['Arrows','Nudge 1 px (Shift: 10 px)'],['Ctrl+U','Smart guides on / off'],['Space (tap)','Play / pause animation'],['Tab / F1','Preview on / off'],['Ctrl+S','Save']];
  const d=document.createElement('div');d.className='modal';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${quick?'Quick start':'Keyboard shortcuts'}"><div style="display:flex;align-items:center"><h2 style="flex:1">${quick?'Quick start':'Keyboard shortcuts'}</h2><button class="ib" data-x title="Close">${ic('x',16)}</button></div><p class="lv">${quick?'Same ideas as Photoshop, Illustrator and After Effects.':'Same keys as Photoshop, Illustrator and After Effects where they exist.'}</p><div class="keys cols3" style="margin-top:12px">${K.map(([k,v])=>`<kbd style="justify-self:start">${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div></div>`;
  d.onclick=ev=>{if(ev.target===d||ev.target.closest('[data-x]'))d.remove();};d.onkeydown=ev=>{if(ev.key==='Escape')d.remove();};document.body.appendChild(d);d.querySelector('[data-x]').focus();}
 // ---------- commands ----------
@@ -974,13 +932,12 @@ function run(c,el){const e=S.sel&&byId(S.sel);
   case 'tvis':{const l=sels().map(byId);const v=!l.every(x=>x.vis);mutate(()=>l.forEach(x=>x.vis=v));break;}
   case 'tlock':{const l=sels().map(byId);const v=!l.every(x=>x.lock);mutate(()=>l.forEach(x=>x.lock=v));break;}
   case 'play':tlPlay();break;
-  case 'unanim':unanim();break;case 'take':take(false);break;case 'cut2':take(true);break;
+  case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
   case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();break;case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();toast(UI.snap?'Smart guides on':'Smart guides off');break;
   case 'hide':setClean(true);break;
   case 'keys':showKeys(false);break;case 'quick':showKeys(true);break;
-  case 'setpgm':S.program=S.cur;renderPages();renderTop();toast('On-air page set. Press TAKE to send it to OBS.');break;
   case 'vis':mutate(()=>e.vis=!e.vis);break;case 'lock':mutate(()=>e.lock=!e.lock);break;
   case 'lockwh':S.lockWH=!S.lockWH;renderIns();break;
   case 'talign':mutate(()=>e.align=el.dataset.v);break;
@@ -991,18 +948,17 @@ function run(c,el){const e=S.sel&&byId(S.sel);
   case 'rmfont':mutate(()=>{e.fontFile='';e.fontUrl='';e.fontOk=undefined;});break;
   case 'addb':mutate(()=>e.binds.push(NB(e.kind==='text'?'Text':e.kind==='progress'?'Fill':['image','video','model'].includes(e.kind)?'Asset':'Visible',e.kind==='text'?'player.name':e.kind==='progress'?'draft.seconds_remaining':'player.hero')));break;
   case 'rmb':mutate(()=>e.binds.splice(+el.dataset.i,1),'Binding removed');break;}}
-function setClean(on){S.clean=on;document.body.classList.toggle('clean',on);commitText();V.fit=true;layoutStage();renderStage();}
+function setClean(on){S.clean=on;document.body.classList.toggle('clean',on);commitText();tlStop(true);T.t=null;V.fit=true;layoutStage();renderStage();if(on){renderPvBar();renderDataSel();setTimeout(pvReplay,80);}}
 // ---------- top bar ----------
 function renderTop(){const dd=S.dirty||S.setDirty;$('#star').textContent=dd?'*':'';$('#savedTxt').innerHTML=dd?'<span class="dot" style="background:var(--warn)"></span>Unsaved changes':'<span class="dot"></span>Saved';
- $('#saveBtn').className='btn'+(dd?' pri':'');renderPill();const pr=S.pages.find(x=>x.id===S.program);$('#prgTxt').innerHTML=`On air: <b>${esc(pr?pr.name:'—')}</b>`;
+ $('#saveBtn').className='btn'+(dd?' pri':'');renderPill();
  $('#docTxt').innerHTML=S.tab==='layouts'?`<b>${esc(page().name)}</b> · ${S.cw}×${S.ch}`:'';}
 function renderAll(){if(S.tab!=='layouts'){renderTop();return;}renderTools();renderOpts();renderPages();renderTree();layoutStage();renderStage();renderIns();renderTop();}
 // ---------- events: top bar, menus, tools, options ----------
 document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();openMenu(b);});
 $('#tmenu').onclick=ev=>{const b=ev.target.closest('[data-cmd]');if(!b||b.disabled)return;const k=$('#tmenu').dataset.k;closeMenu();if(k==='ctx')ctxCmd(b.dataset.cmd);else run(b.dataset.cmd,b);};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tmenu')&&!e.target.closest('[data-tm]'))closeMenu();});
-$('#saveBtn').onclick=save;$('#takeBtn').onclick=()=>take(false);$('#cutBtn').onclick=()=>take(true);
-$('#hideBtn').onclick=()=>setClean(true);$('#showEd').onclick=()=>setClean(false);
+$('#saveBtn').onclick=save;$('#expBtn').onclick=exportLayout;$('#pvBtn').onclick=()=>setClean(true);$('#pvExit').onclick=()=>setClean(false);
 $('#tools').onclick=ev=>{const b=ev.target.closest('[data-tool]');if(b)setTool(b.dataset.tool);};
 $('#opts').addEventListener('click',ev=>{const a=ev.target.closest('[data-align]');if(a&&!a.disabled){align(a.dataset.align);return;}const b=ev.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
  if(o==='auto'){UI.auto=b.dataset.v;keepUI();renderOpts();}else if(o==='zin')zoomAt(1.25);else if(o==='zout')zoomAt(1/1.25);else if(o==='fit'){V.fit=true;layoutStage();renderOpts();}});
@@ -1047,7 +1003,7 @@ async function placeFiles(fs,p){for(let i=0;i<fs.length;i++){const f=fs[i],vid=/
  let u=await uploadFile(f,'assets/media');if(/\.mov$/i.test(f.name)&&u.path){try{u=await convertMov(u.path);}catch(er){log('FFmpeg failed: '+er.message,'error');}}
  const x=byId(e.id);if(x){x.src=u.src;x.asset=u.path||f.name;changed();}if(u.temp)toast('Placed for this session only. Run start-studio.bat to keep files with the project.');}}
 $('#file').onchange=ev=>{const f=ev.target.files[0],e=S.sel&&byId(S.sel);ev.target.value='';if(!f||!e)return;
- if(fileMode==='font'){const url=URL.createObjectURL(f),fam='up'+e.id;new FontFace(fam,`url(${url})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();renderIns();}).catch(()=>{e.fontOk=false;renderIns();toast('That font file could not be read.');});mutate(()=>{e.fontFile=f.name;e.fontUrl=url;e.fontOk=undefined;},'Font applied. Save, then TAKE to update OBS.');return;}
+ if(fileMode==='font'){const url=URL.createObjectURL(f),fam='up'+e.id;new FontFace(fam,`url(${url})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();renderIns();}).catch(()=>{e.fontOk=false;renderIns();toast('That font file could not be read.');});mutate(()=>{e.fontFile=f.name;e.fontUrl=url;e.fontOk=undefined;},'Font applied. Save to keep it.');return;}
  if(fileMode==='model'){mutate(()=>{e.asset=f.name;});return;}
  const vid=/^video\//.test(f.type)||/\.(mov|mp4|webm)$/i.test(f.name);
  uploadFile(f,'assets/media').then(async u=>{let msg=`Placed ${f.name}.`;if(/\.mov$/i.test(f.name)&&u.path){try{u=await convertMov(u.path);msg='MOV converted with transparency.';}catch(er){msg='FFmpeg failed: '+er.message;log(msg,'error');}}
@@ -1093,7 +1049,9 @@ $('#ins').addEventListener('pointerdown',ev=>{const s=ev.target.closest('span.sc
 function ctxCmd(c){run(c);}
 // keyboard (Adobe-style shortcuts)
 document.addEventListener('keydown',ev=>{if(OUT||TE||document.querySelector('.modal'))return;const ae=document.activeElement,typing=/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable;const c=ev.ctrlKey||ev.metaKey,k=ev.key,lk=k.toLowerCase();
- if(k==='F5'){ev.preventDefault();take(false);return;}if(k==='F1'){ev.preventDefault();setClean(!S.clean);return;}if(c&&lk==='s'){ev.preventDefault();save();return;}
+ if(c&&lk==='s'){ev.preventDefault();save();return;}
+ if(S.clean){if(k==='Tab'||k==='Escape'||k==='F1'){ev.preventDefault();setClean(false);}else if(k===' '){ev.preventDefault();pvReplay();}return;}
+ if((k==='Tab'&&!typing)||k==='F1'){ev.preventDefault();setClean(true);return;}
  if(typing||S.tab!=='layouts')return;
  if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',v:'paste',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',"'":'grid'};
   if(ev.code==='BracketRight'){ev.preventDefault();zOrder(ev.shiftKey?'front':'fwd');return;}if(ev.code==='BracketLeft'){ev.preventDefault();zOrder(ev.shiftKey?'toback':'back');return;}
@@ -1177,14 +1135,13 @@ $('#cv').addEventListener('contextmenu',ev=>{if(S.clean||ev.target.closest('.ted
 $('#tree').addEventListener('contextmenu',ev=>{const r=ev.target.closest('[data-id]');if(!r)return;ev.preventDefault();if(!sels().includes(r.dataset.id))selectSet([r.dataset.id]);popAt(ctxItems(true),ev.clientX,ev.clientY);});
 
 // ================= studio services: project, live data, asset catalogs, teams, output =================
-const OUT=new URLSearchParams(location.search).has('output')||/\/output$/.test(location.pathname);
+const OUT=false;
 const nk=s=>String(s??'').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
 const defRoster=()=>({use:true,aBlue:true,tournament:'',title:'',a:{name:'',score:'',players:['','','','','']},b:{name:'',score:'',players:['','','','','']}});
 Object.assign(S,{cfg:{source:'mock',bridge:'',snapPath:'',poll:200,staleSec:5,hideStale:false,bg:'transparent',ffmpeg:''},roster:defRoster(),
  heroes:{profiles:[{id:'Default',name:'Default',entries:[]}]},items:{entries:[]},tab:'layouts',heroProf:'Default',
  catSel:{heroes:null,items:null},catQ:{heroes:'',items:''},catDraft:{},catDir:{heroes:'ASSET\\Overlay asset\\PICK 158.290',items:''},catRep:true,
  setDirty:false,bridgeOk:null,progRev:null,progAt:null,dFilter:''});
-const TABS={layouts:'Layouts',data:'Data & Bindings',heroes:'Hero Assets',items:'Item Assets',output:'Output / Help',teams:'Teams / Players',debug:'Debug'};
 // ---------- bridge (server.js) ----------
 const bridge=()=>(S.cfg.bridge||(location.port==='5600'?location.origin:'http://127.0.0.1:5600')).replace(/\/+$/,'');
 async function api(p,o={}){const r=await fetch(bridge()+p,{cache:'no-store',...o});if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).error||m;}catch(_){}throw new Error(m);}return r;}
@@ -1193,61 +1150,24 @@ const encPath=p=>String(p).split('/').map(encodeURIComponent).join('/');
 async function checkBridge(){try{await api('/api/health');S.bridgeOk=true;}catch(_){S.bridgeOk=false;}}
 // ---------- debug log ----------
 const LOG=[];
-function log(m,lvl='info'){LOG.push({t:new Date(),m:String(m),lvl});if(LOG.length>300)LOG.shift();if(S.tab==='debug'&&!OUT)renderLog();}
+function log(m,lvl='info'){LOG.push({t:new Date(),m:String(m),lvl});if(LOG.length>300)LOG.shift();}
 addEventListener('error',e=>log((e.message||'Script error')+(e.lineno?' (line '+e.lineno+')':''),'error'));
 addEventListener('unhandledrejection',e=>log('Unhandled: '+(e.reason&&e.reason.message||e.reason),'error'));
 // ---------- asset catalogs ----------
-let AIX=null;
-function reindex(){AIX={items:new Map(),prof:{}};const idx=(m,e)=>[e.key,...String(e.aliases||'').split(',')].forEach(k=>{k=nk(k);if(k&&!m.has(k))m.set(k,e);});
- S.heroes.profiles.forEach(p=>{const m=new Map();p.entries.forEach(e=>idx(m,e));AIX.prof[p.id]=m;});S.items.entries.forEach(e=>idx(AIX.items,e));}
-function findAsset(cat,key,prof){if(!AIX)reindex();const k=nk(key);if(!k)return null;if(cat==='items')return AIX.items.get(k)||null;
- return (AIX.prof[prof]&&AIX.prof[prof].get(k))||(AIX.prof.Default&&AIX.prof.Default.get(k))||null;}
-const curProf=()=>S.heroes.profiles.find(p=>p.id===S.heroProf)||S.heroes.profiles[0];
-const catEntries=cat=>cat==='items'?S.items.entries:curProf().entries;
-const catDest=cat=>cat==='items'?'assets/items':'assets/heroes/'+curProf().id;
 // ---------- live data: ROV Detect snapshot -> flat binding keys ----------
 const L={raw:null,json:null,seq:null,mtime:null,lastNew:0,lastOk:0,err:'',paste:'',pasteErr:'',dsig:null};
 let DRAW={};
 const numS=(k,v)=>/(seconds_remaining|respawn_timer)$/.test(k)?String(Math.max(0,Math.ceil(v))):Number.isInteger(v)?String(v):String(+v.toFixed(2));
 const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
-function flatten(j){const o={};if(!j||typeof j!=='object')return o;
- const walk=(v,p)=>{if(v===null||v===undefined)return;
-  if(Array.isArray(v)){if(v.every(x=>x===null||typeof x!=='object'))o[p]=v.filter(x=>x!=null&&x!=='').join(', ');v.forEach((x,i)=>walk(x,`${p}[${i}]`));return;}
-  if(typeof v==='object'){for(const k in v)walk(v[k],p?p+'.'+k:k);return;}
-  o[p]=typeof v==='number'?numS(p,v):String(v);};
- walk(j,'');
- const cnt={blue:0,red:0};
- (Array.isArray(j.players)?j.players:[]).forEach(p=>{if(!p||typeof p!=='object')return;const t=String(p.team||'').toLowerCase();
-  const s=String(p.slot||(cnt[t]!==undefined?t+(++cnt[t]):'')).toLowerCase();if(!s)return;const P='player.'+s+'.';
-  for(const k in p){const v=p[k];if(v===null||v===undefined)continue;
-   if(k==='kda'&&typeof v==='object'){['kills','deaths','assists'].forEach(x=>{if(v[x]!=null){o[P+'kda.'+x]=String(v[x]);o[P+x]=String(v[x]);}});o[P+'kda']=[v.kills,v.deaths,v.assists].map(x=>x??0).join('/');}
-   else if(k==='items'&&Array.isArray(v))v.forEach((it,i)=>{if(it!=null&&it!=='')o[`${P}items[${i}]`]=typeof it==='object'?String(it.name??it.id??''):String(it);});
-   else if(typeof v!=='object')o[P+k]=typeof v==='number'?numS(k,v):String(v);}});
- // draft lists win over the per-player flags when the analyzer sends them
- const dr=j.draft&&typeof j.draft==='object'?j.draft:{};
- const lst=a=>Array.isArray(a)?a.map(x=>String(x).toLowerCase()):null,act=lst(dr.active_players),nxt=lst(dr.next_players);
- PLAYERS.forEach(([s])=>{const id=o[`player.${s}.player_id`];if(act&&act.length)o[`player.${s}.is_active`]=String(act.includes(s)||act.includes(id));if(nxt&&nxt.length)o[`player.${s}.is_next`]=String(nxt.includes(s)||nxt.includes(id));});
- const ts=j.team_summary&&typeof j.team_summary==='object'?j.team_summary:{};
- for(const t of ['blue','red']){if(ts[t]&&typeof ts[t]==='object')for(const k in ts[t]){const v=ts[t][k];if(v!=null&&typeof v!=='object')o[`team.${t}.${k}`]=typeof v==='number'?numS(k,v):String(v);}
-  if(o[`team.${t}.kills`]===undefined){let n=0,any=false;for(let i=1;i<=5;i++){const v=o[`player.${t}${i}.kills`];if(v!==undefined){n+=+v||0;any=true;}}if(any)o[`team.${t}.kills`]=String(n);}}
- if(!Array.isArray(j.banned_heroes)&&Array.isArray(j.bans))j.bans.forEach((b,i)=>{if(b&&b.hero)o[`banned_heroes[${b.slot?b.slot-1:i}]`]=String(b.hero);});
- if(o['match.time']===undefined&&typeof j.duration_seconds==='number')o['match.time']=mmss(j.duration_seconds);
- if(typeof j.duration_seconds==='number')o['match.duration_seconds']=String(Math.floor(j.duration_seconds));
- return o;}
-function overlayRoster(d){const R=S.roster,set=(k,v)=>{if(v!=null&&String(v).trim()!=='')d[k]=String(v).trim();};
- const blue=R.aBlue?R.a:R.b,red=R.aBlue?R.b:R.a;
- [['blue',blue],['red',red]].forEach(([t,T])=>{set(`team.${t}.name`,T.name);set(`team.${t}.score`,T.score);if(R.use)T.players.forEach((n,i)=>set(`player.${t}${i+1}.name`,n));});
- set('tournament.name',R.tournament);set('match.title',R.title);}
-function applyData(force){const base=S.cfg.source==='mock'?{...MOCK}:flatten(L.json);DRAW={...base};overlayRoster(base);
+function applyData(force){const base=UI.data==='live'?flatten(L.json):UI.data==='file'?flatten(L.pasteJson):{...(SAMPLES[UI.data]||SAMPLES.game)};DRAW={...base};
  for(const k in base){const m=k.match(/^player\.(\w+)\.hero$/);if(m){const A=findAsset('heroes',base[k],'Default');base[`player.${m[1]}.hero_display`]=(A&&A.label)||base[k];}}
- const sig=JSON.stringify(base);if(!force&&sig===L.dsig)return;L.dsig=sig;D=base;onData();}
-function onData(){if(OUT){drawOut();return;}
- if(S.tab==='layouts'){renderStage();const e=S.sel&&byId(S.sel);if(e)e.binds.forEach((b,i)=>{const lv=document.querySelector(`[data-lv="${i}"]`);if(lv)lv.innerHTML='Live value: '+liveText(e,b);});}
- else if(S.tab==='data')renderValues();else if(S.tab==='debug')renderRaw();}
-const isStale=()=>S.cfg.source==='live'&&(!L.lastNew||Date.now()-L.lastNew>(+S.cfg.staleSec||5)*1000);
+ const sig=JSON.stringify(base);if(!force&&sig===L.dsig)return;L.dsig=sig;D=base;OR.setData(D);onData();}
+function onData(){
+ if(S.tab==='layouts'){renderStage();const e=S.sel&&byId(S.sel);if(e)e.binds.forEach((b,i)=>{const lv=document.querySelector(`[data-lv="${i}"]`);if(lv)lv.innerHTML='Live value: '+liveText(e,b);});}}
+const isStale=()=>UI.data==='live'&&(!L.lastNew||Date.now()-L.lastNew>(+S.cfg.staleSec||5)*1000);
 let pollT=null;
 async function poll(){clearTimeout(pollT);
- if(S.cfg.source==='live'){try{const q=S.cfg.snapPath?'?path='+encodeURIComponent(S.cfg.snapPath):'';const r=await api('/api/snapshot'+q);const txt=await r.text();const mt=r.headers.get('X-Mtime');L.lastOk=Date.now();
+ if(UI.data==='live'){try{const q=S.cfg.snapPath?'?path='+encodeURIComponent(S.cfg.snapPath):'';const r=await api('/api/snapshot'+q);const txt=await r.text();const mt=r.headers.get('X-Mtime');L.lastOk=Date.now();
    if(txt!==L.raw){if(!txt.trim()||txt.length>8e6)throw new Error('Empty or oversized JSON.');let j;try{j=JSON.parse(txt);}catch(e){throw new Error('Input error: '+e.message);}
     if(j.players!==undefined&&!Array.isArray(j.players))throw new Error('players must be an array.');if(j.draft!==undefined&&(typeof j.draft!=='object'||Array.isArray(j.draft)))throw new Error('draft must be an object.');
     const seq=j.overlay_transport&&j.overlay_transport.sequence;if(L.raw===null||seq!==L.seq||mt!==L.mtime)L.lastNew=Date.now();L.raw=txt;L.json=j;L.seq=seq;L.mtime=mt;
@@ -1255,13 +1175,8 @@ async function poll(){clearTimeout(pollT);
    else L.err='';}
   catch(e){if(L.err!==e.message){L.err=e.message;log('Live JSON: '+e.message,'error');}}}
  pollT=setTimeout(poll,Math.max(100,+S.cfg.poll||200));}
-function setSource(src){S.cfg.source=src;L.raw=null;L.json=src==='paste'?L.pasteJson||null:null;L.lastNew=src==='paste'&&L.pasteJson?Date.now():0;L.err='';L.dsig=null;applyData(true);poll();markDirty();}
-function applyPaste(txt){L.paste=txt;try{if(!txt.trim()||txt.length>8e6)throw new Error('Empty or oversized JSON.');const j=JSON.parse(txt);if(typeof j!=='object'||Array.isArray(j)||!j)throw new Error('Top level must be an object.');
-  if(j.players!==undefined&&!Array.isArray(j.players))throw new Error('players must be an array.');
-  L.pasteJson=j;L.pasteErr='';if(S.cfg.source!=='paste')S.cfg.source='paste';L.json=j;L.lastNew=Date.now();L.dsig=null;applyData(true);toast('JSON applied.');log('Paste: JSON applied ('+Object.keys(flatten(j)).length+' keys).');}
- catch(e){L.pasteErr=e.message;log('Paste: '+e.message,'error');toast('Input error: '+e.message);}renderTab();}
 // ---------- project save / load ----------
-function markDirty(){S.setDirty=true;AIX=null;renderTop();}
+function markDirty(){S.setDirty=true;OR.setAssets(S.heroes,S.items);renderTop();}
 const cfgOut=()=>{const c={...S.cfg};return c;};
 function projectObj(){return {app:'rov-overlay-studio-web',version:2,width:S.cw,height:S.ch,pages:S.pages,program:S.program,cur:S.cur,cfg:cfgOut(),roster:S.roster,heroes:S.heroes,items:S.items,readable:S.readable};}
 function loadProject(o){if(!o||typeof o!=='object')throw new Error('Not a project file.');if(!Array.isArray(o.pages)||!o.pages.length)throw new Error('Project needs a page.');
@@ -1274,20 +1189,12 @@ function loadProject(o){if(!o||typeof o!=='object')throw new Error('Not a projec
  if(o.cfg)S.cfg={...S.cfg,...o.cfg};if(o.roster)S.roster={...defRoster(),...o.roster,a:{...defRoster().a,...(o.roster.a||{})},b:{...defRoster().b,...(o.roster.b||{})}};
  if(o.heroes&&Array.isArray(o.heroes.profiles)&&o.heroes.profiles.length){S.heroes=o.heroes;if(!S.heroes.profiles.some(p=>p.id==='Default'))S.heroes.profiles.unshift({id:'Default',name:'Default',entries:[]});}
  if(o.items&&Array.isArray(o.items.entries))S.items=o.items;if(o.readable!==undefined)S.readable=!!o.readable;
- S.sel=null;S.extra=[];S.pin=false;S.hist=[];S.fut=[];S.saved=JSON.stringify(S.pages);S.dirty=false;S.setDirty=false;AIX=null;L.dsig=null;}
+ S.sel=null;S.extra=[];S.pin=false;S.hist=[];S.fut=[];S.saved=JSON.stringify(S.pages);S.dirty=false;S.setDirty=false;OR.setAssets(S.heroes,S.items);L.dsig=null;}
 async function save(){S.saved=JSON.stringify(S.pages);S.dirty=false;S.setDirty=false;renderTop();const o=projectObj(),txt=JSON.stringify(o);
  try{localStorage.setItem('rovStudio.project',txt);}catch(_){}
- try{await putJSON('/api/project',o);S.bridgeOk=true;toast('Saved to project/project.json. Press TAKE to update Program.');log('Project saved.');}
- catch(e){S.bridgeOk=false;toast('Saved in this browser only. Run start-studio.bat to save to disk.');log('Save to disk failed: '+e.message,'warn');}}
+ try{await putJSON('/api/project',o);S.bridgeOk=true;toast('Saved to project/project.json.');log('Project saved.');}
+ catch(e){S.bridgeOk=false;toast('Saved in this browser only. Run start-studio.bat to save to disk, or use Export.');log('Save to disk failed: '+e.message,'warn');}}
 function download(name,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
-// ---------- program (TAKE / CUT) ----------
-let bc=null;try{bc=new BroadcastChannel('rov-overlay');}catch(_){}
-function programObj(cut){const p=S.pages.find(x=>x.id===S.program)||page();
- return {rev:Date.now(),fade:!cut,cw:S.cw,ch:S.ch,cfg:cfgOut(),roster:S.roster,heroes:S.heroes,items:S.items,page:JSON.parse(JSON.stringify(p)),paste:S.cfg.source==='paste'?L.pasteJson||null:null};}
-async function take(cut){S.program=S.cur;renderTop();const o=programObj(cut);S.progRev=o.rev;S.progAt=new Date();
- try{bc&&bc.postMessage(o);}catch(_){}try{localStorage.setItem('rovStudio.program',JSON.stringify(o));}catch(_){}
- toast(cut?`CUT: “${page().name}” is on Program`:`TAKE: “${page().name}” fading to Program`);
- try{await putJSON('/api/program',o);S.bridgeOk=true;log(`Program revision ${o.rev}: ${page().name}`);}catch(e){S.bridgeOk=false;log('Program not sent to OBS (bridge offline): '+e.message,'warn');}}
 // ---------- files ----------
 function pickFiles(accept,{multiple=false,dir=false}={}){return new Promise(ok=>{const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;i.multiple=multiple;if(dir)i.webkitdirectory=true;i.onchange=()=>ok([...i.files]);i.click();});}
 async function uploadFile(f,dest){try{const r=await api('/api/asset?path='+encodeURIComponent(dest+'/'+f.name),{method:'PUT',body:f});const j=await r.json();S.bridgeOk=true;return {path:j.path,src:encPath(j.path)+'?v='+Date.now()};}
@@ -1295,204 +1202,6 @@ async function uploadFile(f,dest){try{const r=await api('/api/asset?path='+encod
 async function convertMov(projPath){toast('Starting MOV conversion...');log('Starting MOV conversion: '+projPath);
  const r=await api('/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({src:projPath,ffmpeg:S.cfg.ffmpeg||''})});const j=await r.json();log('MOV converted with alpha: '+j.path);return {path:j.path,src:encPath(j.path)+'?v='+Date.now()};}
 const IMGOK=/\.(png|jpe?g|webp)$/i;
-function mergeFiles(cat,files,replace){const list=catEntries(cat);let add=0,upd=0;
- files.forEach(f=>{const key=f.name.replace(/\.[^.]+$/,'');const ex=list.find(e=>nk(e.key)===nk(key));
-  if(ex){if(replace||!ex.src){ex.src=f.src;upd++;}}else{list.push({key,aliases:'',label:'',src:f.src,video:'',model:''});add++;}});
- list.sort((a,b)=>a.key.localeCompare(b.key));markDirty();L.dsig=null;applyData();renderTab();
- toast(`Imported ${files.length} image${files.length===1?'':'s'}: ${add} new, ${upd} replaced. Save the project and press Take.`);log(`${cat}: imported ${files.length} (${add} new, ${upd} replaced).`);}
-// ---------- tabs ----------
-function setTab(t){S.tab=t;document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
- $('#main').hidden=t!=='layouts';document.querySelectorAll('.tabp').forEach(s=>s.hidden=s.id!=='tab-'+t);
- $('.brand span').textContent='/ '+TABS[t];document.title='Overlay Studio '+TABS[t];
- $('#saveBtn').textContent=t==='layouts'?'Save':'Save project';if(t!=='layouts'){tlStop(true);commitText();}
- if(t==='layouts')renderAll();else renderTab();}
-function renderTab(){({data:renderData,heroes:()=>renderCat('heroes'),items:()=>renderCat('items'),output:renderOutput,teams:renderTeams,debug:renderDebug})[S.tab]?.();}
-// ----- Data & Bindings -----
-function statusLine(){if(S.cfg.source==='mock')return ['ok','Mock data · receiving (sample match, nothing to connect)'];
- if(S.cfg.source==='paste')return L.pasteErr?['bad','Input error: '+L.pasteErr]:L.pasteJson?['ok','Pasted JSON applied']:['warn','Paste a snapshot and press Apply JSON'];
- if(!L.json)return ['bad',L.err?L.err:'Waiting for the live file…'];
- const ago=L.lastNew?((Date.now()-L.lastNew)/1000).toFixed(1):'never';return isStale()?['warn',`STALE · last new snapshot ${ago} seconds ago`]:['ok',`receiving · last new snapshot ${ago} seconds ago`];}
-function draftLine(){const j=L.json&&S.cfg.source!=='mock'?L.json.draft:null,v=k=>D[k]!==undefined&&D[k]!==''?D[k]:'missing';
- return `Draft bindings: enabled=${esc(v('draft.enabled'))} · action=${esc(v('draft.action'))} · active=${esc(j&&Array.isArray(j.active_players)&&j.active_players.length?j.active_players.join(', '):'fallback to player flags')} · next=${esc(j&&Array.isArray(j.next_players)&&j.next_players.length?j.next_players.join(', '):'fallback to player flags')}`;}
-function renderDStat(){const b=$('#dStat');if(!b)return;const [c,t]=statusLine();
- b.innerHTML=`<div class="stat"><span class="dot ${c==='ok'?'':c}"></span>Status: ${esc(t)}</div><p class="lv">${draftLine()}</p>${S.cfg.source==='live'?`<p class="lv">Sequence <b>${esc(L.seq??'—')}</b> · bridge ${S.bridgeOk===false?'<b class="bad">offline — run start-studio.bat</b>':S.bridgeOk?'<b class="ok">online</b>':'checking…'}</p>`:''}`;}
-function renderData(){const c=S.cfg,box=$('#tab-data');
- box.innerHTML=`<div class="wrap"><div class="cols">
- <div class="card"><h2>INPUT</h2>
-  <div class="seg">${[['mock','Mock'],['live','Live file'],['paste','Paste']].map(([k,l])=>`<button data-c="src" data-v="${k}" aria-pressed="${c.source===k}">${l}</button>`).join('')}</div>
-  ${c.source==='live'?`<label class="f">Live JSON (blank = ROV Detect default: %LOCALAPPDATA%\\ROVAnalyzer\\Live\\snapshot.json)<input class="in mono" data-cfg="snapPath" value="${esc(c.snapPath)}" placeholder="C:\\Users\\…\\AppData\\Local\\ROVAnalyzer\\Live\\snapshot.json" spellcheck="false"></label>
-  <div class="f2"><label class="f">Polling interval (ms)<input class="in" type="number" min="100" step="50" data-cfg="poll" value="${esc(c.poll)}"></label><label class="f">STALE after (seconds without a new snapshot)<input class="in" type="number" min="1" step="1" data-cfg="staleSec" value="${esc(c.staleSec)}"></label></div>
-  <p class="lv">The updated analyzer writes here automatically after JSON updates. In ROV Detect tick <b>Publish to OverlayApp</b> and start capture. Polling interval: ${esc(c.poll)} ms.</p>`:''}
-  ${c.source==='paste'?`<textarea class="in mono" id="dPaste" spellcheck="false" placeholder='{"players":[{"slot":"blue1","name":"…","hero":"…"}],"draft":{…}}'>${esc(L.paste)}</textarea><div class="row2"><button class="btn pri" data-c="applyjson">Apply JSON</button><button class="btn" data-c="pastecur">Paste current snapshot</button></div>`:''}
-  ${c.source==='mock'?`<p class="lv">Mock shows a sample match so you can design without the game. Switch to <b>Live file</b> to use ROV Detect.</p>`:''}
-  <div id="dStat"></div>
- </div>
- <div class="card"><h2>HOW TO BIND</h2>
-  <ol class="steps"><li>Open <b>Layouts</b> and select an element.</li><li>In <b>DATA BINDINGS</b> press <b>+ Binding</b>.</li><li><b>Change</b>: Text, Visible, Fill, Asset or Opacity.</li><li><b>Using</b>: a field below, then pick the Player or Team.</li><li>Check <b>Live value</b>, Save, then <b>TAKE</b>.</li></ol>
-  <div class="ex"><span><b>Text › player.name</b> — the player's name (Teams / Players overrides it)</span><span><b>Asset › player.hero</b> — hero picture from Hero Assets</span><span><b>Visible › player.is_active · IsTrue</b> — highlight the picking player</span><span><b>Fill › draft.seconds_remaining</b> — timer bar (Ban/Pick max)</span><span><b>Asset › banned_heroes[0]</b> — ban picture</span><span><b>Text › team.kills / match.time</b> — scoreboard</span></div>
-  <p class="lv">Hero text uses Hero Assets display name automatically; use player.hero_display for an explicit display-name binding.</p></div>
- </div>
- <div class="card"><div class="row2"><h2 style="flex:1">CURRENT VALUES · what bindings see now</h2><input class="in" id="dFilter" placeholder="Filter, e.g. blue1 or draft" value="${esc(S.dFilter)}" style="max-width:280px"></div>
-  <div class="tblwrap"><table class="kv"><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody id="dVals"></tbody></table></div></div></div>`;
- renderDStat();renderValues();}
-function renderValues(){const tb=$('#dVals');if(!tb)return;const q=S.dFilter.toLowerCase();
- const keys=Object.keys(D).filter(k=>!/^players\[|^bans\[|^detector\.|^overlay_transport\./.test(k)&&(!q||k.toLowerCase().includes(q)||String(D[k]).toLowerCase().includes(q))).sort();
- tb.innerHTML=keys.map(k=>`<tr><td>${esc(k)}</td><td>${esc(D[k])}</td></tr>`).join('')||'<tr><td colspan="2">No values.</td></tr>';}
-// ----- Hero / Item assets -----
-function missingKeys(cat){const out=new Set();for(const k in D){if(cat==='heroes'?/^player\.\w+\.hero$|^banned_heroes\[\d+\]$/.test(k):/^player\.\w+\.items\[\d\]$/.test(k)){const v=D[k];if(v&&!/^(blue|red|none|unknown)$/i.test(v)){const A=findAsset(cat,v,S.heroProf);if(!A||!A.src)out.add(v);}}}return [...out].sort();}
-const tileHTML=(cat,e)=>`<button class="tile${S.catSel[cat]===e.key?' on':''}" data-c="sel" data-k="${esc(e.key)}" title="${esc(e.key)}"><span class="th">${e.src?`<img src="${esc(e.src)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">`:'no image'}</span><b>${esc(e.label||e.key)}</b><i>${esc(e.key)}${e.aliases?' · '+esc(e.aliases):''}</i></button>`;
-function catShown(cat){const q=nk(S.catQ[cat]);return catEntries(cat).filter(e=>!q||nk(e.key).includes(q)||nk(e.label).includes(q)||nk(e.aliases).includes(q));}
-function renderCat(cat){const box=$('#tab-'+cat),H=cat==='heroes',list=catEntries(cat),sel=list.find(e=>e.key===S.catSel[cat]),f=sel||S.catDraft[cat]||{key:'',aliases:'',label:'',src:'',video:'',model:''},miss=missingKeys(cat),pr=curProf();
- box.innerHTML=`<div class="wrap">
- ${H?`<div class="card"><h2>HERO ASSET PROFILE</h2><div class="row2"><select class="in" id="cProf" aria-label="Hero asset profile" style="max-width:260px">${S.heroes.profiles.map(p=>opt(p.id,pr.id,`${p.name} · ${p.entries.length}`)).join('')}</select><input class="in" id="cProfName" placeholder="Profile name (for Create / Rename)" style="max-width:260px"><button class="btn" data-c="pcreate">Create profile</button><button class="btn" data-c="pdup">Duplicate profile</button><button class="btn" data-c="prename">Rename</button><button class="btn dng" data-c="pdel"${pr.id==='Default'?' disabled':''}>Delete / use Default</button></div>
-  <p class="lv">Import images into this profile, then choose it in each element's data binding. Existing bindings use Default. Enter a unique profile name, such as Ban, Gameplay or Summary. Keys missing from a profile fall back to Default.</p></div>`:''}
- <div class="card"><h2>IMPORT ${H?'HERO':'ITEM'} IMAGES${H?' INTO “'+esc(pr.name)+'”':''}</h2>
-  <label class="f">Folder on this computer (relative to the program pack, or a full path inside it or Downloads)<div class="urlbox"><input class="in" id="cDir" value="${esc(S.catDir[cat])}" spellcheck="false" placeholder="ASSET\\Overlay asset\\PICK 158.290"><button class="btn pri" data-c="ifolder">Import folder</button></div></label>
-  <div class="row2"><button class="btn" data-c="ipick">Choose folder…</button><button class="btn" data-c="ifiles">Choose images…</button><label class="ck"><input type="checkbox" id="cRep"${S.catRep?' checked':''}>Replace same filename</label></div>
-  <p class="lv">Folder import accepts PNG / JPG / JPEG / WebP. Filenames become keys; matching keys replace images. Top-level files only. Images are copied into <span class="mono">project/${esc(catDest(cat))}</span>.</p>
-  ${miss.length?`<div class="banner"><b>Detected but missing (${miss.length})</b> — click a name to add an entry for it, or type it as an alias of an existing entry.<div class="miss" style="margin-top:8px">${miss.map(m=>`<button class="btn" data-c="addmiss" data-k="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:list.length&&Object.keys(D).length?`<div class="banner okb">Every ${H?'hero':'item'} in the current data has an image.</div>`:''}
- </div>
- <div class="cat">
-  <div class="card"><div class="row2"><h2 style="flex:1">CATALOG · ${list.length} entries | ${list.filter(e=>e.src).length} with images</h2><input class="in" id="cQ" placeholder="Search key or label" value="${esc(S.catQ[cat])}" style="max-width:240px"><button class="btn" data-c="new">+ Add entry</button></div>
-   <div class="grid" id="cGrid">${catShown(cat).map(e=>tileHTML(cat,e)).join('')||'<p class="lv">No entries yet. Import a folder above.</p>'}</div></div>
-  <div class="card"><h2>${sel?'EDIT ENTRY':'ADD ENTRY'}</h2>
-   <div id="cPrev">${f.src?`<img class="prev" src="${esc(f.src)}" alt="">`:'<div class="prev" style="height:120px;display:grid;place-items:center;color:var(--mute)">No image</div>'}</div>
-   <label class="f">${H?'Detected hero name / alias':'Detected item name / ID'}<input class="in" id="cKey" value="${esc(f.key)}" spellcheck="false"></label>
-   <label class="f">More aliases (comma separated, e.g. Wonder Wuman, WonderWoman)<input class="in" id="cAli" value="${esc(f.aliases||'')}" spellcheck="false"></label>
-   <label class="f">Display label<input class="in" id="cLab" value="${esc(f.label||'')}" placeholder="Shown by player.hero_display"></label>
-   <label class="f">Image path<div class="urlbox"><input class="in" id="cSrc" value="${esc(f.src||'')}" spellcheck="false"><button class="btn" data-c="eimg">Choose image (PNG / JPG)…</button></div></label>
-   ${H?`<label class="f">Video path<div class="urlbox"><input class="in" id="cVid" value="${esc(f.video||'')}" spellcheck="false"><button class="btn" data-c="evid">Import MP4 / MOV / WebM…</button></div></label>
-   <label class="f">Model bundle path<input class="in" id="cMod" value="${esc(f.model||'')}" spellcheck="false" placeholder="Optional"></label>`:''}
-   <div class="row2">${sel?`<button class="btn pri" data-c="apply">Apply changes</button><button class="btn dng" data-c="remove">Remove entry</button>`:`<button class="btn pri" data-c="add">Add entry</button>`}<button class="btn" data-c="save">Save project</button></div>
-   <p class="lv">Bind an Image: Asset &gt; ${H?'player.hero':'player.items[0]'}, then choose the player. Keys match without case sensitivity, spaces or punctuation.</p>
-   <p class="lv">Apply commits form edits. Save keeps the catalog with this project. Take sends it to Program. These catalogs do not edit the detector's recognition database.</p>
-  </div></div></div>`;}
-const formEntry=()=>({key:$('#cKey').value.trim(),aliases:$('#cAli').value.trim(),label:$('#cLab').value.trim(),src:$('#cSrc').value.trim(),video:$('#cVid')?$('#cVid').value.trim():'',model:$('#cMod')?$('#cMod').value.trim():''});
-async function catCmd(cat,c,el){const list=catEntries(cat);
- switch(c){
-  case 'sel':S.catSel[cat]=el.dataset.k;renderCat(cat);break;
-  case 'new':S.catSel[cat]=null;S.catDraft[cat]=null;renderCat(cat);$('#cKey').focus();break;
-  case 'addmiss':S.catSel[cat]=null;S.catDraft[cat]={key:el.dataset.k,aliases:'',label:'',src:'',video:'',model:''};renderCat(cat);$('#cSrc').focus();break;
-  case 'add':{const f=formEntry();if(!f.key){toast('Enter a detected name or ID.');return;}if(list.some(e=>nk(e.key)===nk(f.key))){toast('That key already exists. Select it in the list to edit it.');return;}
-   list.push(f);list.sort((a,b)=>a.key.localeCompare(b.key));S.catSel[cat]=f.key;S.catDraft[cat]=null;markDirty();applyData(true);renderCat(cat);toast('Catalog updated. Save the project and press Take.');break;}
-  case 'apply':{const e=list.find(x=>x.key===S.catSel[cat]),f=formEntry();if(!e)return;if(!f.key){toast('Enter a detected name or ID.');return;}if(list.some(x=>x!==e&&nk(x.key)===nk(f.key))){toast('That key already exists. Select it in the list to edit it.');return;}
-   Object.assign(e,f);S.catSel[cat]=e.key;markDirty();applyData(true);renderCat(cat);toast('Catalog updated. Save the project and press Take.');break;}
-  case 'remove':{const i=list.findIndex(x=>x.key===S.catSel[cat]);if(i<0)return;const [gone]=list.splice(i,1);S.catSel[cat]=null;markDirty();applyData(true);renderCat(cat);toast(`Removed ${gone.key}.`,()=>{list.push(gone);list.sort((a,b)=>a.key.localeCompare(b.key));markDirty();applyData(true);renderCat(cat);});break;}
-  case 'eimg':{const [f]=await pickFiles('image/png,image/jpeg,image/webp');if(!f)return;if(f.size>32*1024*1024){toast('Image exceeds 32 MB.');return;}
-   const u=await uploadFile(f,catDest(cat));$('#cSrc').value=u.src;$('#cPrev').innerHTML=`<img class="prev" src="${esc(u.src)}" alt="">`;if(!$('#cKey').value.trim())$('#cKey').value=f.name.replace(/\.[^.]+$/,'');toast('Image loaded. Press '+(S.catSel[cat]?'Apply changes':'Add entry')+'.');break;}
-  case 'evid':{const [f]=await pickFiles('video/mp4,video/webm,video/quicktime,.mov');if(!f)return;let u=await uploadFile(f,'assets/media');
-   if(/\.mov$/i.test(f.name)&&u.path){try{u=await convertMov(u.path);toast('MOV converted with alpha. Press Apply, Save, then TAKE.');}catch(e){toast('FFmpeg failed: '+e.message);log('FFmpeg failed: '+e.message,'error');}}
-   $('#cVid').value=u.src;break;}
-  case 'ifolder':{const dir=$('#cDir').value.trim();if(!dir){toast('Enter a folder.');return;}S.catDir[cat]=dir;
-   try{const r=await api('/api/import-folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dir,dest:catDest(cat),replace:S.catRep})});const j=await r.json();
-    const files=j.files.filter(x=>IMGOK.test(x.name)).map(x=>({name:x.path.split('/').pop(),src:encPath(x.path)+'?v='+Date.now()}));if(!files.length){toast('No PNG / JPG images in that folder.');return;}mergeFiles(cat,files,S.catRep);}
-   catch(e){toast('Import failed: '+e.message);log('Folder import: '+e.message,'error');}break;}
-  case 'ipick':case 'ifiles':{let fs=await pickFiles('image/png,image/jpeg,image/webp',{multiple:true,dir:c==='ipick'});fs=fs.filter(f=>IMGOK.test(f.name)&&(!f.webkitRelativePath||f.webkitRelativePath.split('/').length===2));if(!fs.length)return;
-   const big=fs.filter(f=>f.size>32*1024*1024);if(big.length)toast(`Skipped ${big.length} image(s) over 32 MB.`);fs=fs.filter(f=>f.size<=32*1024*1024);
-   const out=[];let temp=false;for(let i=0;i<fs.length;i++){toast(`Importing ${i+1} / ${fs.length}…`);const u=await uploadFile(fs[i],catDest(cat));temp=temp||u.temp;out.push({name:u.path?u.path.split('/').pop():fs[i].name,src:u.src});}
-   mergeFiles(cat,out,S.catRep);if(temp)toast('Bridge offline: images will be lost on reload. Run start-studio.bat and import again.');break;}
-  case 'save':save();break;
-  case 'pcreate':case 'pdup':case 'prename':{const nm=$('#cProfName').value.trim()||(c==='pdup'?curProf().name+' copy':'');if(!nm||S.heroes.profiles.some(p=>p.name.toLowerCase()===nm.toLowerCase()&&!(c==='prename'&&p===curProf()))){toast(c==='prename'?'Enter a unique profile name.':'Enter a unique profile name, such as Ban, Gameplay or Summary.');return;}
-   if(c==='prename'){curProf().name=nm;}else{const p={id:'P'+Date.now().toString(36),name:nm,entries:c==='pdup'?JSON.parse(JSON.stringify(curProf().entries)):[]};S.heroes.profiles.push(p);S.heroProf=p.id;}
-   markDirty();renderCat(cat);toast(c==='pdup'?`Duplicated as ${nm}. Save project when ready.`:c==='prename'?'Profile renamed.':`Created profile ${nm}.`);break;}
-  case 'pdel':{const p=curProf();if(p.id==='Default')return;S.heroes.profiles=S.heroes.profiles.filter(x=>x!==p);let n=0;S.pages.forEach(pg=>pg.els.forEach(e=>e.binds.forEach(b=>{if(b.profile===p.id){b.profile='Default';n++;}})));
-   S.heroProf='Default';markDirty();applyData(true);renderCat(cat);toast(`Deleted ${p.name}; ${n} binding${n===1?'':'s'} now use Default.`);break;}}}
-// ----- Teams / Players -----
-function renderTeams(){const R=S.roster,box=$('#tab-teams');
- const team=(k,lab)=>{const T=R[k],blue=(k==='a')===R.aBlue,t=blue?'blue':'red';return `<div class="card team"><div class="row2"><h2 style="flex:1">${lab.toUpperCase()}</h2><span class="tag ${t}">Currently ${t.toUpperCase()}</span></div>
-  <div class="f2"><label class="f">${lab} name<input class="in" data-ros="${k}.name" value="${esc(T.name)}" placeholder="${esc(DRAW[`team.${t}.name`]||'Team name')}"></label><label class="f">Match score<input class="in" data-ros="${k}.score" value="${esc(T.score)}" placeholder="${esc(DRAW[`team.${t}.score`]||'0')}"></label></div>
-  ${T.players.map((n,i)=>`<label class="f">Player ${i+1} · ${t}${i+1}${DRAW[`player.${t}${i+1}.hero`]?' · '+esc(DRAW[`player.${t}${i+1}.hero`]):''}<input class="in" data-ros="${k}.players.${i}" value="${esc(n)}" placeholder="${esc(DRAW[`player.${t}${i+1}.name`]||'(detected name)')}"></label>`).join('')}</div>`;};
- box.innerHTML=`<div class="wrap">
- <div class="card"><h2>MATCH</h2><div class="f2"><label class="f">Tournament name (tournament.name)<input class="in" data-ros="tournament" value="${esc(R.tournament)}" placeholder="${esc(DRAW['tournament.name']||'LEAGUE')}"></label><label class="f">Match title (match.title)<input class="in" data-ros="title" value="${esc(R.title)}" placeholder="${esc(DRAW['match.title']||'Grand Final · Game 1')}"></label></div>
-  <label class="ck"><input type="checkbox" data-ros="use"${R.use?' checked':''}>Use these names instead of detected names (blank uses detection)</label>
-  <div class="row2"><button class="btn" data-c="swap">Swap Blue / Red</button><button class="btn" data-c="bindnames">Bind team-name labels in the three template pages</button><button class="btn pri" data-c="save">Save project</button></div>
-  <p class="lv">Names apply to Preview at once. Save, then TAKE to update Program. ROV Detect does not send player names, so type them here.</p></div>
- <div class="cols">${team('a','Team A')}${team('b','Team B')}</div></div>`;}
-function teamCmd(c){if(c==='swap'){S.roster.aBlue=!S.roster.aBlue;markDirty();applyData(true);renderTeams();toast('Blue and Red swapped. Save, then TAKE.');}
- else if(c==='bindnames'){let n=0;snap();S.pages.forEach(p=>p.els.forEach(e=>{const m=e.kind==='text'&&e.name.match(/^(Blue|Red) team( name)? - edit$/i);if(!m)return;const t=m[1].toLowerCase();
-   const b=e.binds.find(x=>x.target==='Text');if(b){b.field='team.name';b.team=t;}else e.binds.push(NB('Text','team.name',{team:t}));n++;}));
-  S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();toast(n?`Bound ${n} team-name label${n===1?'':'s'} to team.name. Save, then TAKE.`:'No “Blue team - edit” / “Red team - edit” labels found.',n?undo:null);}
- else if(c==='save')save();}
-// ----- Output / Help -----
-const outURL=()=>bridge()+'/?output';
-function renderOStat(){const b=$('#oStat');if(!b)return;const pr=S.pages.find(x=>x.id===S.program);
- b.innerHTML=`<div class="stat"><span class="dot ${S.bridgeOk?'':S.bridgeOk===false?'bad':'off'}"></span>Bridge: ${S.bridgeOk?'online — OBS can load the output page':S.bridgeOk===false?'offline — double-click start-studio.bat':'checking…'}</div>
- <p class="lv">Packet revision: <b>${esc(S.progRev||'none')}</b> · page: <b>${esc(pr?pr.name:'—')}</b>${S.progAt?' · sent '+S.progAt.toLocaleTimeString():''} · Output hidden on stale: <b>${S.cfg.hideStale&&isStale()?'yes':'no'}</b></p>`;}
-function renderOutput(){const c=S.cfg,box=$('#tab-output');
- box.innerHTML=`<div class="wrap"><div class="cols">
- <div class="card"><h2>OBS OUTPUT (BROWSER SOURCE)</h2>
-  <div class="urlbox"><input class="in" id="oUrl" value="${esc(outURL())}" readonly aria-label="Output URL"><button class="btn" data-c="copy">Copy</button><button class="btn" data-c="openout">Open output window</button></div>
-  <div id="oStat"></div>
-  <ol class="steps"><li>Double-click <b>start-studio.bat</b> (keep its window open).</li><li>OBS › Sources › <b>+</b> › <b>Browser</b>. Untick <i>Local file</i>.</li><li>URL: the address above. Width <b>${S.cw}</b>, Height <b>${S.ch}</b>.</li><li>Put the source above your game capture.</li><li>Press <b>TAKE</b> here; OBS updates within a second.</li></ol>
- </div>
- <div class="card"><h2>OUTPUT BACKGROUND</h2>
-  <label class="f">Background<select class="in" data-cfg="bg">${[['transparent','Transparent alpha (OBS Browser Source)'],['magenta','Magenta key #FF00FF'],['green','Green key #00FF00'],['black','Black']].map(([v,l])=>opt(v,c.bg,l)).join('')}</select></label>
-  <p class="lv">Browser Source keeps real per-pixel alpha, so soft edges and shadows stay clean. Use a key colour only for capture tools without alpha; a colour key also removes matching artwork.</p>
-  <label class="ck"><input type="checkbox" data-cfg="hideStale"${c.hideStale?' checked':''}>Hide Program on stale input (otherwise hold last valid state)</label>
-  <p class="lv">Changes here go to OBS on the next TAKE.</p></div>
- <div class="card"><h2>CANVAS DIMENSIONS</h2><p class="lv">Canvas dimensions (save, then Take to update Program). Element positions are not scaled.</p>
-  <div class="f2"><label class="f">Canvas width<input class="in" type="number" id="oW" min="320" max="4096" value="${S.cw}"></label><label class="f">Canvas height<input class="in" type="number" id="oH" min="180" max="2160" value="${S.ch}"></label></div>
-  <div class="row2"><button class="btn pri" data-c="canvas">Apply size</button>${[[1920,1080],[2048,1152],[1280,720],[3840,2160]].map(([w,h])=>`<button class="btn ghost" data-c="preset" data-w="${w}" data-h="${h}">${w}×${h}</button>`).join('')}</div></div>
- <div class="card"><h2>MOV → TRANSPARENT WEBM (FFMPEG)</h2>
-  <label class="f">ffmpeg.exe (blank = the portable copy in Overlays Studio\\…\\FFMPEG\\bin, then PATH)<input class="in mono" data-cfg="ffmpeg" value="${esc(c.ffmpeg)}" spellcheck="false" placeholder="C:\\…\\ffmpeg.exe"></label>
-  <div class="row2"><button class="btn" data-c="fftest">Check FFmpeg</button><span class="lv" id="ffOut"></span></div>
-  <p class="lv">MOV uploads convert automatically to VP8 WebM with alpha (muted). Converted files go to project/assets/media/converted.</p></div>
- </div>
- <div class="card"><h2>SHORTCUTS</h2><div class="keys" style="margin:0"><kbd>F1</kbd><span>Hide / show all editor controls</span><kbd>F5</kbd><span>Take Preview to Program (with fade)</span><kbd>Ctrl+S</kbd><span>Save project</span><kbd>Ctrl+Z / Y</kbd><span>Undo / redo</span><kbd>Space</kbd><span>Play the page animation (Layouts)</span><kbd>?</kbd><span>All keyboard shortcuts (Layouts)</span></div>
-  <p class="lv">Project: <span class="mono">engin-\\project\\project.json</span> · Live JSON: <span class="mono">${esc(c.snapPath||'%LOCALAPPDATA%\\ROVAnalyzer\\Live\\snapshot.json')}</span></p></div></div>`;
- renderOStat();}
-async function outCmd(c,el){
- if(c==='copy'){try{await navigator.clipboard.writeText(outURL());toast('Output URL copied.');}catch(_){$('#oUrl').select();toast('Press Ctrl+C to copy.');}}
- else if(c==='openout')window.open(outURL(),'rovOutput',`width=${Math.round(S.cw/2)},height=${Math.round(S.ch/2)}`);
- else if(c==='canvas'||c==='preset'){const w=c==='preset'?+el.dataset.w:+$('#oW').value,h=c==='preset'?+el.dataset.h:+$('#oH').value;if(!(w>=320&&w<=4096&&h>=180&&h<=2160)){toast('Canvas must be 320–4096 by 180–2160.');return;}S.cw=w;S.ch=h;markDirty();renderOutput();toast(`Canvas ${w}×${h}. Save, then TAKE to update Program.`);}
- else if(c==='fftest'){const o=$('#ffOut');o.textContent='Checking…';try{const j=await (await api('/api/ffmpeg?path='+encodeURIComponent(S.cfg.ffmpeg||''))).json();o.innerHTML=j.ok?`<b class="ok">Ready</b> · ${esc(j.path)}`:`<b class="bad">FFmpeg not found.</b> Place it in Overlays Studio\\…\\FFMPEG\\bin or choose ffmpeg.exe.`;}catch(e){o.innerHTML=`<b class="bad">${esc(e.message)}</b>`;}}}
-// ----- Debug -----
-function renderGStat(){const b=$('#gStat');if(!b)return;const pr=S.pages.find(x=>x.id===S.program),j=L.json||{},ot=j.overlay_transport||{};
- const rows=[['Input mode',{mock:'Mock',live:'Live file',paste:'Paste'}[S.cfg.source]],['Status',statusLine()[1]],['Bridge',bridge()+(S.bridgeOk?' (online)':S.bridgeOk===false?' (offline)':'')],['Snapshot file',S.cfg.snapPath||'%LOCALAPPDATA%\\ROVAnalyzer\\Live\\snapshot.json'],
-  ['Sequence',ot.sequence??'—'],['Session',ot.session_id??'—'],['Published at (UTC)',ot.published_at_utc??'—'],['Scene / phase',`${j.scene??'—'} / ${j.phase??'—'}`],['Match',j.match_id??'—'],
-  ['Packet revision',S.progRev||'none'],['Program page',pr?pr.name:'—'],['Output hidden on stale',S.cfg.hideStale&&isStale()?'yes':'no'],['Elements on this page',`${page().els.length} / 400`],['Binding keys',Object.keys(D).length]];
- b.innerHTML=rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');}
-function renderLog(){const b=$('#gLog');if(!b)return;b.innerHTML=LOG.length?LOG.slice().reverse().map(l=>`<div class="${l.lvl==='error'?'bad':l.lvl==='warn'?'warnc':''}">${l.t.toTimeString().slice(0,8)}.${String(l.t.getMilliseconds()).padStart(3,'0')}  [${l.lvl}] ${esc(l.m)}</div>`).join(''):'No errors captured yet.';}
-function renderRaw(){const b=$('#gRaw');if(!b)return;const txt=S.cfg.source==='mock'?JSON.stringify(MOCK,null,2):L.json?JSON.stringify(L.json,null,2):'(no snapshot yet)';b.textContent=txt.length>200000?txt.slice(0,200000)+'\n(truncated)':txt;}
-function renderDebug(){$('#tab-debug').innerHTML=`<div class="wrap"><div class="cols">
- <div class="card"><h2>RUNTIME DEBUG</h2><div class="tblwrap"><table class="kv"><tbody id="gStat"></tbody></table></div><div class="row2"><button class="btn" data-c="refresh">Re-read live file</button><button class="btn" data-c="bridge">Check bridge</button></div></div>
- <div class="card"><div class="row2"><h2 style="flex:1">LOG</h2><button class="btn" data-c="copylog">Copy</button><button class="btn" data-c="clearlog">Clear</button></div><pre class="mono" id="gLog" style="max-height:360px"></pre><p class="lv">Errors are captured from this page. The bridge window (start-studio.bat) shows its own messages.</p></div></div>
- <div class="card"><h2>CURRENT SNAPSHOT (RAW JSON)</h2><pre class="mono" id="gRaw"></pre></div></div>`;renderGStat();renderLog();renderRaw();}
-async function dbgCmd(c){if(c==='refresh'){L.raw=null;poll();toast('Reading the live file again.');}else if(c==='bridge'){await checkBridge();renderGStat();toast(S.bridgeOk?'Bridge online.':'Bridge offline. Run start-studio.bat.');}
- else if(c==='clearlog'){LOG.length=0;renderLog();}else if(c==='copylog'){try{await navigator.clipboard.writeText(LOG.map(l=>`${l.t.toISOString()} [${l.lvl}] ${l.m}`).join('\n'));toast('Log copied.');}catch(_){toast('Copy failed.');}}}
-// ----- tab events -----
-function dataCmd(c,el){if(c==='src'){setSource(el.dataset.v);renderData();}else if(c==='applyjson')applyPaste($('#dPaste').value);else if(c==='pastecur'){$('#dPaste').value=L.raw||JSON.stringify(L.json||{},null,2);}}
-document.querySelectorAll('.tabp').forEach(sec=>{const tab=sec.id.slice(4);
- sec.addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b||b.disabled)return;const c=b.dataset.c;
-  if(tab==='data')dataCmd(c,b);else if(tab==='heroes'||tab==='items')catCmd(tab,c,b);else if(tab==='teams')teamCmd(c);else if(tab==='output')outCmd(c,b);else if(tab==='debug')dbgCmd(c);});
- sec.addEventListener('input',ev=>{const t=ev.target;
-  if(t.dataset.cfg){const k=t.dataset.cfg;S.cfg[k]=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value;markDirty();if(k==='snapPath'){L.raw=null;L.json=null;L.lastNew=0;}if(k==='staleSec'||k==='poll')renderDStat();return;}
-  if(t.dataset.ros){const ks=t.dataset.ros.split('.');let o=S.roster;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=t.type==='checkbox'?t.checked:t.value;markDirty();applyData();return;}
-  if(t.id==='cQ'){S.catQ[tab]=t.value;$('#cGrid').innerHTML=catShown(tab).map(e=>tileHTML(tab,e)).join('')||'<p class="lv">No matches.</p>';return;}
-  if(t.id==='cDir'){S.catDir[tab]=t.value;return;}
-  if(t.id==='dFilter'){S.dFilter=t.value;renderValues();return;}
-  if(t.id==='cRep'){S.catRep=t.checked;return;}});
- sec.addEventListener('change',ev=>{const t=ev.target;if(t.id==='cProf'){S.heroProf=t.value;S.catSel.heroes=null;renderCat('heroes');}if(t.dataset.cfg==='bg'||t.dataset.cfg==='hideStale')toast('Output setting changed. Save, then TAKE to send it to OBS.');});});
-$('#tabs').onclick=ev=>{const b=ev.target.closest('[data-tab]');if(b)setTab(b.dataset.tab);};
-$('#livePill').onclick=()=>setTab('data');
-// ---------- OBS output page (?output) ----------
-let outPage=null,outRev=null;
-const OA={t:0,play:false,start:0};
-function drawOut(){const st=$('#outStage');if(!st||!outPage)return;st.innerHTML=pageHTML(outPage,true);applyAnim(st,outPage,OA.t);outVis();}
-function outPlay(){OA.play=true;OA.start=performance.now();const tick=now=>{if(!OA.play)return;const d=pdur(outPage);OA.t=Math.min(d,(now-OA.start)/1000);applyAnim($('#outStage'),outPage,OA.t);if(OA.t<d)requestAnimationFrame(tick);else OA.play=false;};requestAnimationFrame(tick);}
-function outVis(){const st=$('#outStage');if(!st)return;const sc=Math.min(innerWidth/S.cw,innerHeight/S.ch);st.style.width=S.cw+'px';st.style.height=S.ch+'px';st.style.transform=`scale(${sc})`;
- st.style.left=Math.max(0,(innerWidth-S.cw*sc)/2)+'px';st.style.top=Math.max(0,(innerHeight-S.ch*sc)/2)+'px';st.style.visibility=S.cfg.hideStale&&isStale()?'hidden':'visible';}
-function applyProgram(o){if(!o||!o.page||o.rev===outRev)return;const first=outRev===null;outRev=o.rev;
- S.cw=o.cw||1920;S.ch=o.ch||1080;const oldSrc=S.cfg.source,oldPath=S.cfg.snapPath;S.cfg={...S.cfg,...(o.cfg||{})};if(o.roster)S.roster=o.roster;if(o.heroes)S.heroes=o.heroes;if(o.items)S.items=o.items;AIX=null;outPage=o.page;const anim=anyAnim(outPage);OA.play=false;OA.t=(!first&&o.fade&&anim)?0:pdur(outPage);
- document.body.style.background={magenta:'#FF00FF',green:'#00FF00',black:'#000'}[S.cfg.bg]||'transparent';
- if(S.cfg.source==='paste'&&o.paste){L.json=o.paste;L.lastNew=Date.now();}if(S.cfg.source!==oldSrc||S.cfg.snapPath!==oldPath){L.raw=null;if(S.cfg.source!=='paste')L.json=null;}
- L.dsig=null;applyData(true);const st=$('#outStage');if(!first&&o.fade){if(anim)outPlay();else{st.classList.remove('fade');void st.offsetWidth;st.classList.add('fade');}}}
-async function bootOutput(){document.body.classList.add('output');document.title='ROV Overlay Output';const st=document.createElement('div');st.id='outStage';document.body.appendChild(st);
- addEventListener('resize',outVis);if(bc)bc.onmessage=ev=>applyProgram(ev.data);addEventListener('storage',ev=>{if(ev.key==='rovStudio.program'&&ev.newValue)try{applyProgram(JSON.parse(ev.newValue));}catch(_){}});
- const fetchProg=async()=>{try{applyProgram(await (await api('/api/program')).json());}catch(e){if(outRev===null){
-   try{const p=await (await api('/api/project')).json();applyProgram({rev:'project',cw:p.width,ch:p.height,cfg:p.cfg,roster:p.roster,heroes:p.heroes,items:p.items,page:(p.pages.find(x=>x.id===p.program)||p.pages[0])});}
-   catch(_){try{const l=localStorage.getItem('rovStudio.program');if(l)applyProgram(JSON.parse(l));else{const sp=await siteJSON('program');if(sp)applyProgram(sp);else applyProgram({rev:'default',cw:S.cw,ch:S.ch,cfg:{source:'mock'},page:S.pages.find(x=>x.id===S.program)});}}catch(_){}}}}};
- await fetchProg();setInterval(fetchProg,1000);poll();setInterval(outVis,500);}
 // ---------- editor boot ----------
 // Static copy shipped with the site (GitHub Pages): used when the local bridge is not running.
 async function siteJSON(name){try{const r=await fetch('project/'+name+'.json',{cache:'no-store'});return r.ok?await r.json():null;}catch(_){return null;}}
@@ -1501,16 +1210,37 @@ async function boot(){let o=null,from='';
  if(!o){try{o=JSON.parse(localStorage.getItem('rovStudio.project')||'null');if(o)from='browser';}catch(_){}}
  if(!o){o=await siteJSON('project');if(o)from='site';}
  if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?'project/project.json':from==='site'?'the website copy of project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
- if(S.bridgeOk===false)log('Bridge offline at '+bridge()+'. Run start-studio.bat for live data, saving to disk and OBS output.','warn');
- L.dsig=null;applyData(true);renderAll();setTab('layouts');poll();}
-setInterval(()=>{if(OUT)return;renderPill();if(S.tab==='data')renderDStat();else if(S.tab==='debug')renderGStat();else if(S.tab==='output')renderOStat();},500);
+ if(S.bridgeOk===false)log('Bridge offline at '+bridge()+'. Run start-studio.bat for live Detect data and saving to disk.','warn');
+ L.dsig=null;applyData(true);renderAll();renderDataSel();poll();}
+setInterval(renderPill,500);
 setInterval(()=>{if(!OUT)checkBridge();},5000);
-function renderPill(){const p=$('#livePill');if(!p)return;let cls='',txt;
- if(S.cfg.source==='mock')txt='Mock · receiving';else if(S.cfg.source==='paste'){txt=L.pasteErr?'Paste · input error':L.pasteJson?'Paste · applied':'Paste · waiting';cls=L.pasteErr?'bad':L.pasteJson?'':'warn';}
- else if(!L.json){cls='bad';txt='Live file · no data';}else if(isStale()){cls='warn';txt='Live file · STALE';}else txt='Live file · receiving';
- const h=`<span class="dot ${cls}"></span>${txt}`;if(p.innerHTML!==h)p.innerHTML=h;}
+function renderPill(){const d=$('#dataDot');if(!d)return;let cls='',tip;
+ if(UI.data==='live'){if(!L.json){cls='bad';tip=L.err||'Waiting for ROV Detect (run start-studio.bat)';}else if(isStale()){cls='warn';tip='Detect data is stale';}else tip='Receiving ROV Detect';}
+ else if(UI.data==='file'){tip=L.pasteJson?'Snapshot file':'No snapshot file loaded';cls=L.pasteJson?'':'warn';}else tip='Sample data';
+ d.className='dot '+cls;d.parentElement.title=tip;}
+function renderDataSel(){const o=DATASETS.filter(([k])=>k!=='file'||L.pasteJson).map(([k,l])=>opt(k,UI.data,l)).join('');['#dataSel','#pvData'].forEach(id=>{const e=$(id);if(e)e.innerHTML=o;});renderPill();}
+function setData(k){UI.data=k;keepUI();L.raw=null;L.dsig=null;if(k==='live')L.json=null;applyData(true);renderDataSel();poll();}
+async function loadSnapFile(){const [f]=await pickFiles('.json,application/json');if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('Top level must be an object.');L.pasteJson=j;setData('file');toast('Previewing '+f.name);}catch(e){toast('Cannot read the snapshot: '+e.message);}}
+['#dataSel','#pvData'].forEach(id=>$(id).addEventListener('change',ev=>setData(ev.target.value)));
+// ---------- preview (how the page looks on air) ----------
+function pvReplay(){if(anyAnim(page())){tlStop(true);tlPlay(0);}}
+function renderPvBar(){$('#pvPage').innerHTML=S.pages.map(p=>opt(p.id,S.cur,p.name)).join('');}
+$('#pvPage').addEventListener('change',ev=>{openPage(ev.target.value);setTimeout(pvReplay,50);});
+$('#pvPlay').onclick=pvReplay;
+// ---------- export for the main system ----------
+function layoutObj(){return {format:'rov-overlay-layout',formatVersion:1,renderer:OR.VERSION,exportedAt:new Date().toISOString(),width:S.cw,height:S.ch,pages:S.pages,heroes:S.heroes,items:S.items};}
+function exportLayout(){download('overlay-layout.json',JSON.stringify(layoutObj(),null,1));toast('Exported overlay-layout.json. Load it in the main system with renderer.js or player.html.');}
+// ---------- canvas size ----------
+function setCanvas(w,h){w=Math.round(+w);h=Math.round(+h);if(!(w>=320&&w<=4096&&h>=180&&h<=2160)){toast('Canvas must be 320–4096 by 180–2160.');return;}if(w===S.cw&&h===S.ch)return;S.cw=w;S.ch=h;markDirty();V.fit=true;renderAll();toast(`Canvas is now ${w}×${h}. Save to keep it.`);}
+function canvasDialog(){const d=document.createElement('div');d.className='modal';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Canvas size"><div style="display:flex;align-items:center;margin-bottom:12px"><b style="flex:1;font-size:14px">Canvas size</b><button class="ib" data-x aria-label="Close">${ic('x',14)}</button></div>
+ <div class="f2"><label class="f">Width<input class="in" type="number" id="cvW" value="${S.cw}"></label><label class="f">Height<input class="in" type="number" id="cvH" value="${S.ch}"></label></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[[1920,1080],[1280,720],[2560,1440],[3840,2160],[1080,1920]].map(([w,h])=>`<button class="btn" data-w="${w}" data-h="${h}">${w}×${h}</button>`).join('')}</div>
+ <p class="lv">Layers keep their pixel positions. Use the same size as the stream output in the main system.</p>
+ <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:12px"><button class="btn" data-x>Cancel</button><button class="btn pri" id="cvOk">Apply</button></div></div>`;
+ d.onclick=ev=>{const p=ev.target.closest('[data-w]');if(p){d.querySelector('#cvW').value=p.dataset.w;d.querySelector('#cvH').value=p.dataset.h;return;}if(ev.target===d||ev.target.closest('[data-x]'))d.remove();if(ev.target.id==='cvOk'){setCanvas(d.querySelector('#cvW').value,d.querySelector('#cvH').value);d.remove();}};
+ d.onkeydown=ev=>{if(ev.key==='Escape')d.remove();};document.body.appendChild(d);d.querySelector('#cvW').focus();}
 
-if(OUT)bootOutput();else boot();
+boot();
 }
 </script>
 </body>

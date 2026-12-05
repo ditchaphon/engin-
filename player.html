@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+#host{position:fixed;inset:0}
+</style>
+</head>
+<body>
+<div id="host"></div>
+<script src="renderer.js"></script>
+<script>
+/* Overlay player — the on-air side of the overlay designer. It draws pages exactly like the designer.
+ *
+ * Use it from the main system in either way:
+ *
+ * 1) URL (OBS browser source / iframe):
+ *      player.html?layout=project/project.json&page=Bottom%20player%20cards&data=http://127.0.0.1:5600/api/snapshot&poll=250
+ *      layout  layout file (default project/project.json)
+ *      page    page id or name to show (default: the first page)
+ *      data    URL of the ROV Detect snapshot JSON to poll (optional)
+ *      poll    poll interval in ms (default 250)
+ *      bg      background colour, e.g. %2300FF00 (default transparent)
+ *
+ * 2) postMessage from the parent window (iframe):
+ *      {type:'layout', layout:{...}}            load or replace the layout
+ *      {type:'snapshot', snapshot:{...}}        new ROV Detect snapshot
+ *      {type:'data', data:{'player.blue1.name':'...'}}   already-flat data
+ *      {type:'show', page:'Bottom player cards', animate:true}
+ *      {type:'hide'}
+ *    The player answers {type:'overlay-player', event:'ready'|'shown'|'error', ...} to the parent.
+ */
+(() => {
+  const q = new URLSearchParams(location.search);
+  const P = OverlayRenderer.createPlayer(document.getElementById('host'));
+  const tell = msg => { try { parent !== window && parent.postMessage({ type: 'overlay-player', ...msg }, '*'); } catch (_) {} };
+  if (q.get('bg')) document.body.style.background = q.get('bg');
+  let want = q.get('page'), loaded = false;
+
+  async function loadLayout(url) {
+    try { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); P.setLayout(await r.json()); loaded = true; P.show(want || P.pages()[0]?.id, { animate: true }); }
+    catch (e) { tell({ event: 'error', error: 'Layout: ' + e.message }); }
+  }
+  let last = '';
+  async function pollData(url, ms) {
+    try { const r = await fetch(url, { cache: 'no-store' }); if (r.ok) { const txt = await r.text(); if (txt !== last) { last = txt; P.setSnapshot(JSON.parse(txt)); } } }
+    catch (e) { /* keep the last good frame */ }
+    setTimeout(() => pollData(url, ms), ms);
+  }
+
+  addEventListener('message', ev => {
+    const m = ev.data; if (!m || typeof m !== 'object') return;
+    try {
+      if (m.type === 'layout') { P.setLayout(m.layout); loaded = true; if (want) P.show(want, { animate: false }); }
+      else if (m.type === 'snapshot') P.setSnapshot(m.snapshot);
+      else if (m.type === 'data') P.setData(m.data);
+      else if (m.type === 'show') { want = m.page; const ok = P.show(m.page, { animate: m.animate !== false }); tell({ event: ok ? 'shown' : 'error', page: m.page, error: ok ? undefined : 'No such page' }); }
+      else if (m.type === 'hide') P.hide();
+    } catch (e) { tell({ event: 'error', error: e.message }); }
+  });
+
+  if (q.get('layout') !== 'none') loadLayout(q.get('layout') || 'project/project.json');
+  if (q.get('data')) pollData(q.get('data'), Math.max(100, +q.get('poll') || 250));
+  tell({ event: 'ready', version: OverlayRenderer.VERSION });
+})();
+</script>
+</body>
+</html>

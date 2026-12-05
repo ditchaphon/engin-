@@ -1,6 +1,6 @@
 // ROV Overlay Studio (web) bridge.
 // Serves the studio page, reads the ROV Detect live snapshot, and saves the
-// project, program and asset files to disk so OBS can load the output page.
+// project and asset files to disk. player.html (the on-air renderer) can read the same files.
 // Listens on 127.0.0.1 only. Start with start-studio.bat or: node server.js
 'use strict';
 const http = require('http');
@@ -126,7 +126,8 @@ async function api(req, res, url) {
 
 function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
-  if (rel === '/' || rel === '/output') rel = '/index.html';
+  if (rel === '/') rel = '/index.html';
+  if (rel === '/output' || rel === '/player') rel = '/player.html';
   const file = path.resolve(ROOT, '.' + rel);
   if (!(file === ROOT || inside(ROOT, file))) return send(res, 403, 'Forbidden', 'text/plain');
   fs.stat(file, (err, st) => {
@@ -150,6 +151,6 @@ http.createServer(async (req, res) => {
   catch (e) { json(res, 500, { error: e.message }); }
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`ROV Overlay Studio: http://127.0.0.1:${PORT}/`);
-  console.log(`OBS Browser Source: http://127.0.0.1:${PORT}/?output`);
+  console.log(`Player (for the main system): http://127.0.0.1:${PORT}/player.html?data=/api/snapshot`);
   console.log(`Reading ROV Detect live file: ${DEFAULT_SNAPSHOT}`);
 });
