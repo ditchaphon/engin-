@@ -44,7 +44,7 @@ button{cursor:pointer}
 .prg{color:var(--mute);font-size:11px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .prg b{color:var(--ink);font-weight:600}
 /* ---- workspace grid ---- */
-.main{--lw:250px;--rw:300px;--th:230px;--ih:30%;display:grid;grid-template-columns:42px var(--lw) 4px minmax(0,1fr) 4px var(--rw);grid-template-rows:minmax(0,1fr);min-height:0;background:var(--app)}
+.main{--rw:300px;--pp:56%;display:grid;grid-template-columns:42px minmax(0,1fr) 4px var(--rw);grid-template-rows:minmax(0,1fr);min-height:0;background:var(--app)}
 .tools{grid-row:1/2;grid-column:1;background:var(--panel);border-right:1px solid #191919;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0}
 .tool{width:32px;height:32px;border-radius:4px;border:0;background:none;color:var(--ink);display:grid;place-items:center;position:relative}
 .tool:hover{background:var(--hov)}
@@ -53,11 +53,11 @@ button{cursor:pointer}
 .tools hr{width:22px;border:0;border-top:1px solid var(--line);margin:5px 0}
 .side{background:var(--panel);display:flex;flex-direction:column;min-height:0}
 .left{grid-column:2;grid-row:1}
-.right{grid-column:6;grid-row:1;overflow:auto;border-left:1px solid #191919}
+.right{grid-column:4;grid-row:1;border-left:1px solid #191919}
 .rz{background:#191919;position:relative;z-index:3;touch-action:none;transition:background .12s}
 .rz.v{cursor:col-resize;grid-row:1}
 .rz.h{cursor:row-resize;height:4px;flex:none}
-.main>.rz[data-rz=left]{grid-column:3}.main>.rz[data-rz=right]{grid-column:5}
+.main>.rz[data-rz=right]{grid-column:3}
 .tlrz{grid-column:1/-1;grid-row:2}
 .rz:hover,.rz.on{background:var(--acc)}
 body.rzing{user-select:none}body.rzcol{cursor:col-resize}body.rzrow{cursor:row-resize}
@@ -101,7 +101,7 @@ body.rzing #stage{pointer-events:none}
 .row.d-before{border-top-color:var(--acc)}.row.d-after{border-bottom-color:var(--acc)}.row.d-into{background:var(--accs);box-shadow:inset 0 0 0 1px var(--acc)}
 .pf{display:flex;justify-content:flex-end;gap:2px;padding:3px 6px;border-top:1px solid #191919;background:var(--dark);flex:none}
 /* ---- canvas column ---- */
-.ctr{grid-column:4;grid-row:1;display:flex;flex-direction:column;min-height:0}
+.ctr{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-height:0}
 .opts{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:36px;padding:3px 8px;background:var(--panel);border-bottom:1px solid #191919}
 .opts .lbl{color:var(--mute);margin:0 4px 0 2px;white-space:nowrap}
 .opts .sep{width:1px;height:20px;background:var(--line);margin:0 6px}
@@ -388,45 +388,88 @@ body.output .app,body.output .showed,body.output .toast{display:none!important}
 .pvbar select{height:28px;border-radius:6px;border:1px solid var(--line);background:var(--dark);color:var(--ink);padding:0 8px;font:inherit}
 body.clean .pvbar{display:flex}
 @media (max-width:900px){.pvbar{flex-wrap:wrap;justify-content:center;width:calc(100% - 24px)}}
+/* ---- Photoshop / Illustrator workspace ---- */
+.top,.opts,.tools,.dtabbar,.cvw,.status,.tree,.ptabs,.pf,.lopts span,.ph{-webkit-user-select:none;user-select:none}
+.brand i{width:26px;height:26px;border-radius:4px;background:#0f2a4a;border:1.5px solid #4aa8ff;color:#4aa8ff;font:700 12px Inter}
+.doc{display:none}
+.opts{border-bottom:1px solid #111;background:var(--panel)}
+.dock{display:flex;flex-direction:column;min-height:0}
+.dock .pane.props{height:var(--pp);min-height:120px;display:flex;flex-direction:column;flex:none}
+.dock #ins{flex:1;overflow:auto}
+.dock .lpw{flex:1;min-height:120px;display:flex;flex-direction:column}
+.dtabbar{display:flex;align-items:flex-end;height:30px;background:var(--dark);border-bottom:1px solid #111;padding:0 4px;gap:2px;flex:none;overflow:hidden}
+.dtabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.dtabs .pg{width:auto;flex:none;height:27px;border-radius:4px 4px 0 0;padding:0 14px;background:#2a2a2a;color:var(--mute);gap:6px;border:1px solid #1a1a1a;border-bottom:0}
+.dtabs .pg:hover{background:#333;color:var(--ink)}
+.dtabs .pg.on{background:var(--panel);color:var(--ink)}
+.dtabs .pg b{font-weight:500}.dtabs .pg i{display:none}.dtabs .pg .tz{color:var(--mute);font-weight:400}
+.dtabs .pg input{width:160px}
+.dtabbar #addPage{margin:0 0 3px 2px}
+.cvw{flex:1;min-height:0;display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-rows:18px minmax(0,1fr)}
+.cvw.norul{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minmax(0,1fr)}
+.rcorner{grid-column:1;grid-row:1;background:#2a2a2a;border-right:1px solid #1a1a1a;border-bottom:1px solid #1a1a1a}
+.rul{display:block;width:100%;height:100%;background:#2a2a2a}
+.rul.h{grid-column:2;grid-row:1;cursor:s-resize;border-bottom:1px solid #1a1a1a}
+.rul.v{grid-column:1;grid-row:2;cursor:e-resize;border-right:1px solid #1a1a1a}
+.cvw .cv{grid-column:2;grid-row:2;min-height:0}
+.ugd{position:absolute;pointer-events:auto;z-index:2}
+.ugd.v{width:7px;margin-left:-3px;cursor:ew-resize;background:linear-gradient(90deg,transparent 3px,#00c8ff 3px,#00c8ff 4px,transparent 4px)}
+.ugd.h{height:7px;margin-top:-3px;cursor:ns-resize;background:linear-gradient(transparent 3px,#00c8ff 3px,#00c8ff 4px,transparent 4px)}
+.ugd.tmp{pointer-events:none}
+body.noguides .ugd{display:none}
+.lopts{display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid #222;color:var(--mute);font-size:11px}
+.lopts input{width:52px;height:22px;border-radius:3px;border:1px solid var(--line);background:var(--dark);padding:0 4px;text-align:right}
+.lopts .ib{width:22px;height:22px}
+.lopts .ib[aria-pressed=true]{color:var(--warn)}
+.lay.dmode .lopts{display:none}
+.fsw{position:relative;width:34px;height:34px;margin-top:auto;margin-bottom:6px}
+.fsw button{position:absolute;width:20px;height:20px;border:1px solid #888;border-radius:2px;padding:0;overflow:hidden}
+.fsw .fsf{left:2px;top:2px;z-index:2}
+.fsw .fss{right:2px;bottom:2px;background:transparent!important;box-shadow:inset 0 0 0 4px var(--c,#fff),inset 0 0 0 5px #000}
+.fsw .fss.none{box-shadow:inset 0 0 0 1px #000;background:linear-gradient(to top right,transparent 45%,#e34850 45%,#e34850 55%,transparent 55%)!important}
+.fsw input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.status{gap:14px}
+.status .zf{width:56px;height:20px;border-radius:3px;border:1px solid var(--line);background:var(--dark);padding:0 4px;font-size:11px}
+body.clean .dtabbar,body.clean .rul,body.clean .rcorner,body.clean .ugd{display:none!important}
+body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minmax(0,1fr)}
+@media (max-width:900px){.dock .pane.props{height:auto;max-height:none}.dock #ins{overflow:visible}.dock .lpw{min-height:0}.cvw{min-height:56vw}}
 </style>
 </head>
 <body>
 <div class="app">
  <header class="top">
-  <span class="brand"><i>OS</i>Overlay Studio <span>/ Layouts</span></span>
-  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="object" aria-haspopup="menu">Layer</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="view" aria-haspopup="menu">View</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
+  <span class="brand" title="Overlay Studio"><i>Ov</i></span>
+  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="object" aria-haspopup="menu">Layer</button><button class="btn ghost" data-tm="select" aria-haspopup="menu">Select</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="view" aria-haspopup="menu">View</button><button class="btn ghost" data-tm="window" aria-haspopup="menu">Window</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
-  <label class="dsrc" title="Data shown on the canvas"><span class="dot" id="dataDot"></span><select id="dataSel" aria-label="Preview data"></select></label>
-  <button class="btn" id="pvBtn" title="Preview: see the page as it will look on air (Tab)">Preview <small>Tab</small></button>
-  <button class="btn" id="expBtn" title="Export the layout file for the main system">Export</button>
+  <label class="dsrc" title="Preview data"><span class="dot" id="dataDot"></span><select id="dataSel" aria-label="Preview data"></select></label>
+  <button class="btn" id="pvBtn" title="Preview (Tab)">Preview</button>
+  <button class="btn" id="expBtn" title="Export layout">Export</button>
   <button class="btn" id="saveBtn" title="Save (Ctrl+S)">Save</button>
  </header>
+ <div class="opts" id="opts"></div>
  <main class="main" id="main">
   <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
-  <aside class="side left" id="leftCol">
-   <div class="pgbox">
-    <div class="ph"><span>Pages</span><button class="ib" id="addPage" title="New page"></button><button class="ib" id="copyPage" title="Duplicate page"></button><button class="ib" id="delPage" title="Delete page"></button></div>
-    <div class="pages" id="pages"></div>
-   </div>
-   <div class="rz h" data-rz="split" title="Drag to resize · double-click to reset" role="separator" aria-orientation="horizontal"></div>
-   <div class="lay">
-    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><button role="tab" data-lp="data" aria-selected="false" title="Ready-made layers that show live ROV Detect data">Detect data</button><em id="layCount"></em></div>
-    <input class="lsearch" id="laySearch" placeholder="Search layers" aria-label="Search layers" spellcheck="false">
-    <div class="tree" id="tree" role="tree"></div>
-    <div class="dpanel" id="dpanel"></div>
-    <div class="pf"><button class="ib" id="lGroup" title="Group selected layers (Ctrl+G)"></button><button class="ib" id="lDup" title="Duplicate (Ctrl+J)"></button><button class="ib" id="lDel" title="Delete (Del)"></button></div>
-   </div>
-  </aside>
-  <div class="rz v" data-rz="left" title="Drag to resize · double-click to reset" role="separator" aria-orientation="vertical"></div>
   <section class="ctr">
-   <div class="opts" id="opts"></div>
-   <div class="cv" id="cv"><div class="stage" id="stage"></div><div class="ovl" id="ovl"></div></div>
+   <div class="dtabbar"><div class="dtabs" id="pages" role="tablist"></div><button class="ib" id="addPage" title="New page"></button><button id="copyPage" hidden></button><button id="delPage" hidden></button></div>
+   <div class="cvw" id="cvw"><div class="rcorner" title="Rulers (Ctrl+R)"></div><canvas class="rul h" id="rulH" title="Drag down to add a guide"></canvas><canvas class="rul v" id="rulV" title="Drag right to add a guide"></canvas>
+    <div class="cv" id="cv"><div class="stage" id="stage"></div><div class="ovl" id="ovl"></div></div></div>
    <div class="status" id="status"></div>
   </section>
-  <div class="rz v" data-rz="right" title="Drag to resize · double-click to reset" role="separator" aria-orientation="vertical"></div>
-  <aside class="side right" id="rightCol"><div class="ph"><span>Properties</span></div><div id="ins"></div></aside>
+  <div class="rz v" data-rz="right" title="Drag to resize" role="separator" aria-orientation="vertical"></div>
+  <aside class="side right dock" id="rightCol">
+   <div class="pane props"><div class="ph"><span>Properties</span></div><div id="ins"></div></div>
+   <div class="rz h" data-rz="split" title="Drag to resize" role="separator" aria-orientation="horizontal"></div>
+   <div class="lpw" id="leftCol"><div class="lay">
+    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><button role="tab" data-lp="data" aria-selected="false">Detect data</button><em id="layCount"></em></div>
+    <div class="lopts" id="lopts"></div>
+    <input class="lsearch" id="laySearch" placeholder="Search" aria-label="Search layers" spellcheck="false">
+    <div class="tree" id="tree" role="tree"></div>
+    <div class="dpanel" id="dpanel"></div>
+    <div class="pf"><button class="ib" id="lGroup" title="New group (Ctrl+G)"></button><button class="ib" id="lDup" title="Duplicate layer (Ctrl+J)"></button><button class="ib" id="lDel" title="Delete layer"></button></div>
+   </div></div>
+  </aside>
  </main>
 </div>
 <div class="pvbar" id="pvbar"><select id="pvPage" aria-label="Page"></select><select id="pvData" aria-label="Preview data"></select><button class="btn" id="pvPlay" title="Play the entrance animation again (Space)">Replay</button><button class="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
@@ -591,8 +634,8 @@ function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.sta
  ${hero?`<label class="f">Hero asset profile<select class="in" data-b="${i}" data-bk="profile">${S.heroes.profiles.map(p=>opt(p.id,b.profile,p.name)).join('')}</select></label>`:''}
  ${['Equals','NotEquals','Contains'].includes(b.rule)?`<label class="f">Compare to<input class="in" data-b="${i}" data-bk="cmp" id="b${i}-cmp" value="${esc(b.cmp)}"></label>`:''}
  ${b.target==='Text'||b.target==='Asset'?`<div class="f2"><label class="f">Format<input class="in" data-b="${i}" data-bk="fmt" id="b${i}-fmt" value="${esc(b.fmt)}" spellcheck="false"></label><label class="f">If missing<input class="in" data-b="${i}" data-bk="miss" id="b${i}-miss" value="${esc(b.miss)}"></label></div>`:''}
- ${b.target==='Fill'?`<div class="f3"><label class="f">Fallback max (s)<input class="in" type="number" data-b="${i}" data-bk="fbMax" value="${esc(b.fbMax)}"></label><label class="f">Ban max (s)<input class="in" type="number" data-b="${i}" data-bk="banMax" value="${esc(b.banMax)}"></label><label class="f">Pick max (s)<input class="in" type="number" data-b="${i}" data-bk="pickMax" value="${esc(b.pickMax)}"></label></div><p class="lv">The bar uses Ban max while action=ban and Pick max while action=pick.</p>`:''}
- ${b.field==='player.hero'&&b.target==='Text'?'<p class="lv">Hero text uses Hero Assets display name automatically; use player.hero_display for an explicit display-name binding.</p>':''}
+ ${b.target==='Fill'?`<div class="f3"><label class="f">Fallback max (s)<input class="in" type="number" data-b="${i}" data-bk="fbMax" value="${esc(b.fbMax)}"></label><label class="f">Ban max (s)<input class="in" type="number" data-b="${i}" data-bk="banMax" value="${esc(b.banMax)}"></label><label class="f">Pick max (s)<input class="in" type="number" data-b="${i}" data-bk="pickMax" value="${esc(b.pickMax)}"></label></div>`:''}
+ 
  <div class="lv" data-lv="${i}">Live value: ${liveText(e,b)}</div></div>`;}
 // ================= Layouts workspace: Adobe-style editor (tools · layers · properties) =================
 const ICN={move:'<path d="M5 3l13 8-6 1.5L9 19z"/>',rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',ellipse:'<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',text:'<path d="M5 7V4h14v3M12 4v16M9 20h6"/>',
@@ -616,7 +659,7 @@ const ic=(k,s=16)=>sv(ICN[k]||'',s);
 const KI={group:'folder',text:'text',image:'image',panel:'rect',progress:'bar',video:'video',model:'cube'};
 const kic=k=>`<span class="ki ${k}">${ic(KI[k]||'rect',13)}</span>`;
 // ---------- UI state (per viewer, kept in this browser) ----------
-const UIK='rovStudio.ui3';let UI={data:'game',bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
+const UIK='rovStudio.ui3';let UI={rulers:true,guides:true,pp:56,data:'game',bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
 try{UI={...UI,...JSON.parse(localStorage.getItem(UIK)||'{}')};}catch(_){}
 const keepUI=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(_){}};
 Object.assign(S,{tool:'move',hover:null,lockWH:false,clip:null,pasteN:0,focusTL:false,ap:{start:0,dur:.5,stag:.08,dist:120,ease:'out'}});
@@ -634,7 +677,7 @@ function dropProp(e,p){if(!e.kf)return;delete e.kf[p];if(!AP.some(q=>kfs(e,q)))e
 // ---------- render overlay elements (nested: a group holds its layers, so group animation moves them) ----------
 // ---------- canvas view: zoom and pan ----------
 function fitZoom(){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const pad=S.clean?0:48;V.z=Math.max(.02,Math.min((W-pad)/S.cw,(H-pad)/S.ch));V.x=(W-S.cw*V.z)/2;V.y=(H-S.ch*V.z)/2;V.fit=!S.clean;}
-function layoutStage(){if(S.clean||V.fit)fitZoom();const st=$('#stage');st.style.width=S.cw+'px';st.style.height=S.ch+'px';st.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;st.className='stage bg-'+UI.bg;renderOverlay();renderStatus();}
+function layoutStage(){if(S.clean||V.fit)fitZoom();const st=$('#stage');st.style.width=S.cw+'px';st.style.height=S.ch+'px';st.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;st.className='stage bg-'+UI.bg;renderOverlay();renderStatus();drawRulers();}
 function zoomAt(f,cx,cy){const cv=$('#cv');if(cx==null){cx=cv.clientWidth/2;cy=cv.clientHeight/2;}const z=Math.max(.02,Math.min(8,V.z*f));V.x=cx-(cx-V.x)*z/V.z;V.y=cy-(cy-V.y)*z/V.z;V.z=z;V.fit=false;layoutStage();renderOpts();}
 function zoomTo(z){zoomAt(z/V.z);}
 const cvRect=()=>$('#cv').getBoundingClientRect();
@@ -655,7 +698,7 @@ function handlesHTML(g,rot){const H=[['nw',0,0],['n',.5,0],['ne',1,0],['e',1,.5]
  if(rot){const cx=g.l+g.w/2,cy=g.t+g.h/2,a=(g.r||0)*Math.PI/180,d=g.h/2+22;const kx=cx+Math.sin(a)*d,ky=cy-Math.cos(a)*d;
   h+=`<div class="rotln" style="left:${cx}px;top:${cy-d}px;height:${d-g.h/2}px;transform-origin:0 ${d}px;transform:rotate(${g.r||0}deg)"></div><div class="hdl rot" data-h="rot" title="Drag to rotate · Shift snaps to 15°" style="left:${kx}px;top:${ky}px"></div>`;}
  return h;}
-function renderOverlay(){const o=$('#ovl');if(!o)return;if(S.clean||S.tab!=='layouts'){o.innerHTML='';return;}const t=tnow(),ss=sels();let h='';
+function renderOverlay(){const o=$('#ovl');if(!o)return;if(S.clean||S.tab!=='layouts'){o.innerHTML='';return;}const t=tnow(),ss=sels();let h=guidesHTML();
  if(UI.grid||UI.safe){const a=toS(0,0),W=S.cw*V.z,H=S.ch*V.z;if(UI.grid){const g=60*V.z;h+=`<div class="cgrid" style="left:${a.x}px;top:${a.y}px;width:${W}px;height:${H}px;background-size:${g}px ${g}px"></div>`;}
   if(UI.safe)[[.035,'act'],[.05,'ttl']].forEach(([m,c])=>h+=`<div class="safe ${c}" style="left:${a.x+W*m}px;top:${a.y+H*m}px;width:${W*(1-2*m)}px;height:${H*(1-2*m)}px"></div>`);
   if(UI.safe)h+=`<div class="safe cx" style="left:${a.x+W/2}px;top:${a.y}px;height:${H}px"></div><div class="safe cy" style="left:${a.x}px;top:${a.y+H/2}px;width:${W}px"></div>`;}
@@ -714,7 +757,7 @@ function scaleSet(items,b0,nb,scaleText){const kx=b0.w?nb.w/b0.w:1,ky=b0.h?nb.h/
 const snapItems=roots=>{const p=page(),set=new Set();roots.forEach(e=>{set.add(e);desc(p.els,e.id).forEach(d=>set.add(d));});return [...set].map(e=>({e,o:{x:e.x,y:e.y,w:e.w,h:e.h,size:e.size}}));};
 // ---------- smart guides ----------
 function guideTargets(moving){const t=tnow(),skip=new Set();moving.forEach(e=>{skip.add(e.id);desc(page().els,e.id).forEach(d=>skip.add(d.id));chain(e).forEach(c=>skip.add(c.id));});
- const xs=[0,S.cw/2,S.cw],ys=[0,S.ch/2,S.ch];page().els.forEach(e=>{if(skip.has(e.id)||!e.vis)return;const b=wbox(e,t);xs.push(b.x,b.x+b.w/2,b.x+b.w);ys.push(b.y,b.y+b.h/2,b.y+b.h);});return {xs,ys};}
+ const xs=[0,S.cw/2,S.cw],ys=[0,S.ch/2,S.ch];if(UI.guides){const g=gds();xs.push(...g.v);ys.push(...g.h);}page().els.forEach(e=>{if(skip.has(e.id)||!e.vis)return;const b=wbox(e,t);xs.push(b.x,b.x+b.w/2,b.x+b.w);ys.push(b.y,b.y+b.h/2,b.y+b.h);});return {xs,ys};}
 function snapMove(b,dx,dy,tg){const th=6/V.z;let bx=null,by=null;const cx=[b.x+dx,b.x+dx+b.w/2,b.x+dx+b.w],cy=[b.y+dy,b.y+dy+b.h/2,b.y+dy+b.h];
  for(const L of tg.xs)for(const v of cx){const d=L-v;if(Math.abs(d)<th&&(bx==null||Math.abs(d)<Math.abs(bx)))bx=d;}
  for(const L of tg.ys)for(const v of cy){const d=L-v;if(Math.abs(d)<th&&(by==null||Math.abs(d)<Math.abs(by)))by=d;}
@@ -785,20 +828,21 @@ function commitText(cancel){if(!TE)return;const {e,ta,orig}=TE;TE=null;ta.remove
 // ---------- tools + options bar + status ----------
 const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['ellipse','Ellipse','E'],['text','Text','T'],['image','Image / video','Ctrl+Shift+P'],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
 const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',bar:'bar',hand:'hand',zoom:'zoom'};
-function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>':`<button class="tool" data-tool="${k}" aria-pressed="${S.tool===k}" title="${l}${s?` (${s})`:''}" aria-label="${l}">${ic(TIC[k],18)}</button>`).join('');}
+function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>':`<button class="tool" data-tool="${k}" aria-pressed="${S.tool===k}" title="${l} Tool${s?` (${s.split(' ·')[0]})`:''}" aria-label="${l} Tool">${ic(TIC[k],18)}</button>`).join('')+`<div class="fsw" id="fsw"><button class="fsf" title="Fill"><input type="color" data-fs="color" aria-label="Fill colour"></button><button class="fss" title="Stroke"><input type="color" data-fs="scol" aria-label="Stroke colour"></button></div>`;renderFS();}
 function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
 const HINT={move:'Click selects a group · double-click goes inside · Ctrl+click picks one layer · Alt+drag copies · Shift adds to selection',rect:'Drag to draw a rectangle · Shift = square · click for default size',ellipse:'Drag to draw an ellipse · Shift = circle · click for default size',text:'Click or drag to add text, then type · Enter to finish',
  image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · bind its Fill to a timer in Properties › Data binding',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
 function renderOpts(){const o=$('#opts');if(!o)return;const n=rootsOf(sels()).length;const A=[['al','l','Align left'],['ac','c','Align horizontal centers'],['ar','r','Align right'],['at','t','Align top'],['am','m','Align vertical centers'],['ab','b','Align bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
  const left=S.tool==='move'?`<span class="lbl">Auto-select</span><div class="seg"><button data-o="auto" data-v="group" aria-pressed="${UI.auto==='group'}" title="Click picks the whole group (like Photoshop Auto-select: Group)">Group</button><button data-o="auto" data-v="layer" aria-pressed="${UI.auto==='layer'}" title="Click picks the single layer under the cursor">Layer</button></div>
   <span class="sep"></span><div class="algn">${A.map(([i,m,t],k)=>`${k===6?'<span class="sep"></span>':''}<button class="ib" data-align="${m}" title="${t}${n===1&&k<6?' (to canvas)':''}"${!n||(k>=6&&n<3)?' disabled':''}>${ic(i,16)}</button>`).join('')}</div>
-  <span class="sep"></span><label class="ck" title="Snap to canvas and other layers while moving (Ctrl+U). Hold Ctrl to move freely."><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:`<span class="hintx">${esc(HINT[S.tool]||'')}</span>`;
+  <span class="sep"></span><label class="ck" title="Snap to canvas and other layers while moving (Ctrl+U). Hold Ctrl to move freely."><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:'';
  o.innerHTML=`${left}<span class="sp"></span><select class="sel" data-o="bg" aria-label="Canvas background" title="Canvas background (preview only)">${[['game','BG: Game sample'],['checker','BG: Transparent'],['dark','BG: Dark'],['white','BG: White']].map(([v,l])=>opt(v,UI.bg,l)).join('')}</select>
   <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><span class="zm">${Math.round(V.z*100)}%</span><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
 let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(light){const now=performance.now();if(now-stT<50)return;stT=now;}const c=S.cursor;
- s.innerHTML=`<span>${esc(HINT[S.tool]||'')}</span><span class="sp"></span>${c?`<span>X <b>${Math.round(c.x)}</b> Y <b>${Math.round(c.y)}</b></span>`:''}<span>Canvas <b>${S.cw}×${S.ch}</b></span><span>Zoom <b>${Math.round(V.z*100)}%</b></span>`;}
+ if(!s.querySelector('.zf'))s.innerHTML=`<input class="zf" aria-label="Zoom" spellcheck="false"><span>Doc: <b class="sdoc"></b></span><span class="sp"></span><span class="sxy"></span>`;
+ const zf=s.querySelector('.zf');if(document.activeElement!==zf)zf.value=Math.round(V.z*100)+'%';s.querySelector('.sdoc').textContent=`${S.cw} × ${S.ch} px`;s.querySelector('.sxy').innerHTML=c?`X <b>${Math.round(c.x)}</b>&nbsp; Y <b>${Math.round(c.y)}</b>`:'';const tz=document.querySelector('.dtabs .pg.on .tz');if(tz)tz.textContent='@ '+Math.round(V.z*100)+'%';}
 // ---------- pages panel ----------
-function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" data-page="${p.id}" title="Double-click to rename"><b>${esc(p.name)}</b><i>${p.els.length}</i></button>`).join('');$('#delPage').disabled=S.pages.length<2;}
+function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" role="tab" aria-selected="${p.id===S.cur}" data-page="${p.id}" title="${esc(p.name)}"><b>${esc(p.name)}</b>${p.id===S.cur?`<span class="tz">@ ${Math.round(V.z*100)}%</span>`:''}<i>${p.els.length}</i></button>`).join('');$('#delPage').disabled=S.pages.length<2;}
 function openPage(id){if(id===S.cur)return;commitText();tlStop(true);S.cur=id;S.sel=null;S.extra=[];T.t=null;T.sel.clear();renderAll();}
 // ---------- layers panel (top layer first, like Photoshop) ----------
 let layQ='',lastRow=null;
@@ -811,7 +855,7 @@ function renderTree(){const p=page(),ss=sels();ss.forEach(id=>chain(byId(id)).sl
   <button class="car" data-tog style="visibility:${hasK?'visible':'hidden'}" aria-label="Expand">${S.open[e.id]?'▼':'▶'}</button>${kic(e.kind)}<span class="nm" title="Double-click to rename">${esc(e.name)}</span>
   ${e.binds.length?`<span class="badge ln" title="Data: ${esc(e.binds.map(keyOf).join(', '))}">${IC.link}</span>`:''}${hasAnim(e)?`<span class="badge kf" title="Animated">${ic('kf',11)}</span>`:''}
   <button class="lb${e.lock?' on':''}" data-lock title="${e.lock?'Unlock':'Lock'} layer">${e.lock?IC.lock:IC.unlock}</button></div>`;}).join('')||'<p class="empty" style="margin-top:10px">No layers. Pick the Rectangle or Text tool and draw on the canvas.</p>';
- $('#layCount').textContent=p.els.length+' layers';}
+ $('#layCount').textContent=p.els.length;renderLOpts();}
 // ---------- properties panel ----------
 const num=(k,l,v,o={})=>`<label class="f"><span class="sc" title="Drag to change · Shift = ×10">${l}${o.btn||''}</span><input class="in${o.anim?' anim':''}" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''}></label>`;
 const ALPHA={color:'ca',scol:'sca',shc:'sha'};
@@ -819,23 +863,22 @@ const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;return 
 function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
-function animSec(n,more=''){const a=S.ap;return sec('an','Animation',`<p class="lv">Pick a preset to animate ${n>1?`the ${n} selected layers`:'this layer'} in. The main system plays it when the page goes on air; Preview shows it here.</p>
- <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}">${ic(i,16)}${l}</button>`).join('')}<button data-cmd="unanim" title="Remove all keyframes from the selection">${ic('x',16)}Remove</button></div>
+function animSec(n,more=''){const a=S.ap;return sec('an','Animation',` <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}">${ic(i,16)}${l}</button>`).join('')}<button data-cmd="unanim" title="Remove all keyframes from the selection">${ic('x',16)}Remove</button></div>
  <details class="subd"><summary>Timing</summary><div class="f3">${num('ap.start','Start (s)',a.start,{step:.05,min:0})}${num('ap.dur','Length (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
  <div class="f2">${num('ap.dist','Distance (px)',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>${more?'<div class="loopx">'+more+'</div>':''}`);}
-function renderIns(){const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
- if(!ss.length){const p=page();box.innerHTML=`<div class="ihd">${kic('panel')}<b style="flex:1;font-size:13px">Page</b></div>`+
-  sec('pg','Page',`<label class="f">Name<input class="in" data-pg="name" value="${esc(p.name)}"></label><div class="f2">${num('pg.dur','Animation length (s)',pdur(p),{step:.1,min:.1})}<label class="f">Canvas<button class="btn" data-cmd="canvas" title="Change the canvas size">${S.cw} × ${S.ch}</button></label></div>
-  <button class="btn" data-cmd="all">Select all layers</button>`)+
-  sec('qs','Quick start',`<div class="keys"><kbd>U / E</kbd><span>Rectangle / ellipse: drag on the canvas</span><kbd>Data</kbd><span>Layers panel › <b>Detect data</b>: click or drag a ready-made live field onto the canvas</span><kbd>Right-click</kbd><span>Layer menu: copy, group, arrange, hide, lock</span><kbd>T</kbd><span>Text tool: click, then type</span><kbd>Drop</kbd><span>Drag image or video files onto the canvas</span><kbd>Click</kbd><span>Selects a whole group; double-click goes inside</span><kbd>Ctrl</kbd><span>Ctrl+click picks a single layer</span><kbd>Space</kbd><span>Hold and drag to pan · tap to play the animation</span><kbd>Tab</kbd><span>Preview: see the page as it will look on air</span></div><button class="btn" data-cmd="keys">All keyboard shortcuts…</button>`);return;}
+function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
+ if(!ss.length){const p=page(),g=gds();box.innerHTML=`<div class="ihd">${kic('panel')}<b style="flex:1;font-size:13px">Document</b></div>`+
+  sec('pg','Artboard',`<label class="f">Name<input class="in" data-pg="name" value="${esc(p.name)}"></label><div class="f2"><label class="f">Size<button class="btn" data-cmd="canvas">${S.cw} × ${S.ch}</button></label>${num('pg.dur','Animation (s)',pdur(p),{step:.1,min:.1})}</div>`)+
+  sec('rg','Rulers & Grids',`<label class="ck"><input type="checkbox" data-cmd="rulers"${UI.rulers?' checked':''}>Rulers</label><label class="ck"><input type="checkbox" data-cmd="grid"${UI.grid?' checked':''}>Grid</label><label class="ck"><input type="checkbox" data-cmd="safe"${UI.safe?' checked':''}>Safe areas</label>`)+
+  sec('gd','Guides',`<label class="ck"><input type="checkbox" data-cmd="guides"${UI.guides?' checked':''}>Show guides</label><button class="btn" data-cmd="clrguides"${g.v.length+g.h.length?'':' disabled'}>Clear guides</button>`,g.v.length+g.h.length?String(g.v.length+g.h.length):'')+
+  sec('sn','Snap Options',`<label class="ck"><input type="checkbox" data-cmd="snap"${UI.snap?' checked':''}>Smart guides</label>`)+
+  sec('qa','Quick Actions',`<div class="f2"><button class="btn" data-cmd="canvas">Document setup</button><button class="btn" data-cmd="all">Select all</button></div><button class="btn" data-cmd="export">Export layout</button>`);return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
-  sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div><p class="lv">W / H scale the selection together, like Free Transform.</p>`)+
+  sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`)+
   animSec(roots.length);return;}
  const e=byId(S.sel),an=hasAnim(e),pos=an?aval(e,'pos',t):[0,0],X=e.x+pos[0],Y=e.y+pos[1],R=(+e.rot||0)+(an?aval(e,'ro',t):0),SC=(e.sx??1)*(an?aval(e,'sc',t):1)*100,OP=e.op*(an?aval(e,'op',t):1)*100;
  let h=`<div class="ihd">${kic(e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
- if(locked(e))h+=`<div class="note"><b>Locked.</b> Unlock it to move or resize on the canvas.</div>`;
- if(an)h+=`<div class="note">This layer has an entrance animation. Tap <kbd>Space</kbd> or open Preview to see it.</div>`;
  h+=sec('tf','Transform',`<div class="f2">${num('X','X',X,{})}${num('Y','Y',Y,{})}</div>
   <div class="f2">${num('W','W',e.w,{min:1})}${num('H','H',e.h,{min:1,btn:`<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions">${IC.link}</button>`})}</div>
   <div class="f2">${num('R','Rotation °',R,{})}${num('S','Scale %',SC,{min:1})}</div>`,`${Math.round(X)}, ${Math.round(Y)} · ${Math.round(e.w)}×${Math.round(e.h)}`);
@@ -863,13 +906,13 @@ function renderIns(){const box=$('#ins');if(!box)return;const ss=sels(),t=tnow()
   <div class="f">Fit<div class="seg">${[['contain','Fit'],['cover','Fill'],['fill','Stretch']].map(([k,l])=>`<button data-cmd="fit" data-v="${k}" aria-pressed="${fit===k}">${l}</button>`).join('')}</div></div>
   ${e.media==='video'?`<label class="ck"><input type="checkbox" data-k="loop"${e.loop?' checked':''}>Loop (muted)</label>`:''}`:''}`,{solid:'Color',image:'Image',video:'Video'}[e.media]);}
  if(e.kind==='progress')h+=sec('pb','Bar',`<label class="f">Fill when no data: ${Math.round(e.ufill*100)}%<input type="range" min="0" max="100" data-k="ufill" data-pct value="${Math.round(e.ufill*100)}"></label>`);
- if(e.kind==='model')h+=sec('mo','3D model (older projects)',`<p class="lv">3D models are not drawn in the web output; this layer shows a placeholder.</p><label class="f">Asset<input class="in" data-k="asset" value="${esc(e.asset)}" spellcheck="false"></label>`);
- h+=sec('db','Data binding',`${e.binds.map((b,i)=>bindCard(e,b,i)).join('')||'<p class="lv">Static layer. Add a binding to show live names, heroes, scores or timers.</p>'}<button class="btn" data-cmd="addb">+ Add binding</button>`,e.binds.length?e.binds.length+' active':'');
+ if(e.kind==='model')h+=sec('mo','3D model (older projects)',`<label class="f">Asset<input class="in" data-k="asset" value="${esc(e.asset)}" spellcheck="false"></label>`);
+ h+=sec('db','Data binding',`${e.binds.map((b,i)=>bindCard(e,b,i)).join('')||''}<button class="btn" data-cmd="addb">+ Add binding</button>`,e.binds.length?e.binds.length+' active':'');
  h+=animSec(1,`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse opacity</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
  const st=box.parentElement.scrollTop;box.innerHTML=h;box.parentElement.scrollTop=st;
  if(e.fontFile&&e.fontUrl&&e.fontOk===undefined){const fam='up'+e.id;new FontFace(fam,`url(${e.fontUrl})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();}).catch(()=>{e.fontOk=false;});}}
 function alignHTML(n){const A=[['al','l','Left'],['ac','c','Horizontal center'],['ar','r','Right'],['at','t','Top'],['am','m','Vertical center'],['ab','b','Bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
- return `<div class="algn">${A.map(([i,m,t],k)=>`<button class="ib" data-align="${m}" title="${t}"${k>=6&&n<3?' disabled':''}>${ic(i,16)}</button>`).join('')}</div><p class="lv">${n===1?'One layer aligns to the canvas.':'Aligns to the selection bounds.'}</p>`;}
+ return `<div class="algn">${A.map(([i,m,t],k)=>`<button class="ib" data-align="${m}" title="${t}"${k>=6&&n<3?' disabled':''}>${ic(i,16)}</button>`).join('')}</div>`;}
 // property edits from the panel
 // edits always change the layout; animation comes from presets
 const keying=()=>false;
@@ -892,7 +935,7 @@ function applyPreset(kind){const roots=rootsOf(sels());if(!roots.length){toast('
   else if(['left','right','top','bottom'].includes(kind)){const v={left:[-d,0],right:[d,0],top:[0,-d],bottom:[0,d]}[kind];K('pos',[[st,v],[en,[0,0]]]);fade();}
   else if(kind==='scale'){K('sc',[[st,.6],[en,1]]);fade();}
   else if(kind==='pop'){K('sc',[[st,0],[rt(st+du*.7),1.12],[en,1]]);K('op',[[st,0],[rt(st+du*.3),1]]);}
-  end=Math.max(end,en);});if(end>pdur(p))p.dur=rt(end+.1);},`Animation “${PRESETS.find(x=>x[0]===kind)[2]}” added. Press Space to preview.`);
+  end=Math.max(end,en);});if(end>pdur(p))p.dur=rt(end+.1);},`Animation: ${PRESETS.find(x=>x[0]===kind)[2]}`);
  tlStop(true);tlPlay(0);}
 function unanim(){const ss=sels().map(byId);if(!ss.some(hasAnim)){toast('The selection has no animation.');return;}mutate(()=>ss.forEach(e=>e.kf=null),'Animation removed');}
 function frame(){applyAnim($('#stage'),page(),tnow());renderOverlay();}
@@ -903,14 +946,16 @@ function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAn
 function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);if(was&&!quiet){frame();renderIns();}}
 // ---------- menus ----------
 const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],['Export layout for the main system…','','export'],['-'],['Canvas size…','','canvas'],['Place image or video…','Ctrl+Shift+P','place'],['Load a Detect snapshot (.json)…','','snapfile'],['-'],['Revert to last save','','revert']],
- edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Delete','Del','del'],['-'],['Select all','Ctrl+A','all'],['Deselect','Ctrl+D','none']],
+ edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Clear','Del','del'],['-'],['Document setup…','','canvas']],
+ select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
- view:[['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual pixels','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap'],['Grid',"Ctrl+'",'grid'],['Safe areas','','safe'],['-'],['Preview','Tab','hide']],
+ view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Rulers','Ctrl+R','rulers'],['Guides',"Ctrl+;",'guides'],['Clear guides','','clrguides'],['Grid',"Ctrl+'",'grid'],['Safe areas','','safe'],['Smart guides','Ctrl+U','snap']],
+ window:[['Layers','F7','wlayers'],['Detect data','','wdata'],['-'],['Reset Essentials','','reset']],
  help:[['Keyboard shortcuts','?','keys'],['Quick start','','quick']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
  const dis={undo:!S.hist.length,redo:!S.fut.length,cut:!n,copy:!n,dup:!n,del:!n,paste:!S.clip,none:!n,group:!n,ungroup:!sels().some(id=>byId(id).kind==='group'),front:!n,fwd:!n,back:!n,toback:!n,tvis:!n,tlock:!n,unanim:!n,revert:!S.dirty,'':true};
- const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe};
+ const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe,rulers:UI.rulers,guides:UI.guides,wlayers:UI.lp==='layers',wdata:UI.lp==='data'};
  m.innerHTML=MENUS[k].map(([l,s,c])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"${dis[c]?' disabled':''}><span>${c in chk?(chk[c]?'✓ ':'   '):''}${esc(l)}</span><kbd>${s}</kbd></button>`).join('');
  const r=btn.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=r.bottom+2+'px';m.style.display='block';m.dataset.k=k;document.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-expanded',b===btn));}
 function popAt(items,x,y){const m=$('#tmenu');m.innerHTML=items.map(([l,c,on])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"><span>${on?'✓ ':'   '}${esc(l)}</span><kbd></kbd></button>`).join('');m.style.left=Math.min(x,innerWidth-250)+'px';m.style.top=Math.min(y,innerHeight-240)+'px';m.style.display='block';m.dataset.k='ctx';const r=m.getBoundingClientRect();if(r.bottom>innerHeight-4)m.style.top=Math.max(4,innerHeight-4-r.height)+'px';}
@@ -934,8 +979,8 @@ function run(c,el){const e=S.sel&&byId(S.sel);
   case 'play':tlPlay();break;
   case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
-  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();break;case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
-  case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();toast(UI.snap?'Smart guides on':'Smart guides off');break;
+  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{rw:300,pp:56,rulers:true,guides:true});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'wdata':setLP('data');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
+  case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();renderIns();toast(UI.snap?'Smart guides on':'Smart guides off');break;
   case 'hide':setClean(true);break;
   case 'keys':showKeys(false);break;case 'quick':showKeys(true);break;
   case 'vis':mutate(()=>e.vis=!e.vis);break;case 'lock':mutate(()=>e.lock=!e.lock);break;
@@ -1048,12 +1093,12 @@ $('#ins').addEventListener('pointerdown',ev=>{const s=ev.target.closest('span.sc
  s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);});
 function ctxCmd(c){run(c);}
 // keyboard (Adobe-style shortcuts)
-document.addEventListener('keydown',ev=>{if(OUT||TE||document.querySelector('.modal'))return;const ae=document.activeElement,typing=/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable;const c=ev.ctrlKey||ev.metaKey,k=ev.key,lk=k.toLowerCase();
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style.display!=='none'){closeMenu();ev.preventDefault();return;}if(OUT||TE||document.querySelector('.modal'))return;const ae=document.activeElement,typing=/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable;const c=ev.ctrlKey||ev.metaKey,k=ev.key,lk=k.toLowerCase();
  if(c&&lk==='s'){ev.preventDefault();save();return;}
  if(S.clean){if(k==='Tab'||k==='Escape'||k==='F1'){ev.preventDefault();setClean(false);}else if(k===' '){ev.preventDefault();pvReplay();}return;}
  if((k==='Tab'&&!typing)||k==='F1'){ev.preventDefault();setClean(true);return;}
  if(typing||S.tab!=='layouts')return;
- if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',v:'paste',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',"'":'grid'};
+ if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',v:'paste',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',"'":'grid',r:'rulers',';':'guides',i:ev.shiftKey?'sinv':''};
   if(ev.code==='BracketRight'){ev.preventDefault();zOrder(ev.shiftKey?'front':'fwd');return;}if(ev.code==='BracketLeft'){ev.preventDefault();zOrder(ev.shiftKey?'toback':'back');return;}
   if(ev.code==='Digit0'||ev.code==='Numpad0'){ev.preventDefault();run('fit');return;}if(ev.code==='Digit1'||ev.code==='Numpad1'){ev.preventDefault();run('z100');return;}
   if(k==='='||k==='+'){ev.preventDefault();run('zin');return;}if(k==='-'||k==='_'){ev.preventDefault();run('zout');return;}if(lk==='p'&&ev.shiftKey){ev.preventDefault();run('place');return;}
@@ -1063,6 +1108,7 @@ document.addEventListener('keydown',ev=>{if(OUT||TE||document.querySelector('.mo
  if(k==='Delete'||k==='Backspace'){ev.preventDefault();delSel();return;}
  if(k.startsWith('Arrow')){ev.preventDefault();const s=ev.shiftKey?10:1;nudge(k==='ArrowLeft'?-s:k==='ArrowRight'?s:0,k==='ArrowUp'?-s:k==='ArrowDown'?s:0);return;}
  if(k==='Escape'){selectSet([]);return;}
+ if(k==='F7'){ev.preventDefault();setLP(UI.lp==='layers'?'data':'layers');return;}
 
  if(k==='?'){showKeys(false);return;}
  const tools={v:'move',u:'rect',m:'rect',e:'ellipse',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
@@ -1073,15 +1119,15 @@ document.addEventListener('keyup',ev=>{if(ev.key!==' ')return;const was=spaceDow
 addEventListener('blur',()=>{spaceDown=false;$('#cv').classList.remove('pan');});
 new ResizeObserver(()=>{if(!OUT&&S.tab==='layouts'){layoutStage();renderOpts();}}).observe($('#cv'));
 // ---------- resizable panels (drag the dividers; double-click resets) ----------
-function applyPanels(){const M=$('#main');M.style.setProperty('--lw',UI.lw+'px');M.style.setProperty('--rw',UI.rw+'px');M.style.setProperty('--ih',UI.ih+'%');M.style.setProperty('--th',UI.th+'px');M.classList.toggle('tlmin',!!UI.tlmin);}
+function applyPanels(){const M=$('#main');M.style.setProperty('--rw',UI.rw+'px');M.style.setProperty('--pp',UI.pp+'%');$('#cvw').classList.toggle('norul',!UI.rulers);document.body.classList.toggle('noguides',!UI.guides);}
 applyPanels();
-{const DEF={lw:250,rw:300,ih:30,th:230};$('#main').querySelectorAll('.rz').forEach(h=>{const k=h.dataset.rz;
- h.addEventListener('pointerdown',ev=>{ev.preventDefault();cap(h,ev);h.classList.add('on');document.body.classList.add('rzing',k==='split'||k==='tl'?'rzrow':'rzcol');const x0=ev.clientX,y0=ev.clientY,o={...UI},colH=$('#leftCol').clientHeight;
+{const DEF={rw:300,pp:56};$('#main').querySelectorAll('.rz').forEach(h=>{const k=h.dataset.rz;
+ h.addEventListener('pointerdown',ev=>{ev.preventDefault();cap(h,ev);h.classList.add('on');document.body.classList.add('rzing',k==='split'||k==='tl'?'rzrow':'rzcol');const x0=ev.clientX,y0=ev.clientY,o={...UI},colH=$('#rightCol').clientHeight;
   const mv=e=>{if(k==='left')UI.lw=Math.round(Math.max(170,Math.min(480,o.lw+e.clientX-x0)));else if(k==='right')UI.rw=Math.round(Math.max(250,Math.min(560,o.rw-(e.clientX-x0))));
-   else if(k==='tl')UI.th=Math.round(Math.max(90,Math.min(innerHeight*.7,o.th-(e.clientY-y0))));else UI.ih=Math.max(10,Math.min(80,o.ih+(e.clientY-y0)/colH*100));applyPanels();};
+   else if(k==='tl')UI.th=Math.round(Math.max(90,Math.min(innerHeight*.7,o.th-(e.clientY-y0))));else UI.pp=Math.max(15,Math.min(85,o.pp+(e.clientY-y0)/colH*100));applyPanels();};
   const up=()=>{h.classList.remove('on');document.body.classList.remove('rzing','rzrow','rzcol');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);keepUI();};
   h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);});
- h.addEventListener('dblclick',()=>{if(k==='left')UI.lw=DEF.lw;else if(k==='right')UI.rw=DEF.rw;else if(k==='tl')UI.th=DEF.th;else UI.ih=DEF.ih;applyPanels();keepUI();});});}
+ h.addEventListener('dblclick',()=>{if(k==='left')UI.lw=DEF.lw;else if(k==='right')UI.rw=DEF.rw;else UI.pp=DEF.pp;applyPanels();keepUI();});});}
 
 // ---------- Detect data panel: ready-made layers that already show live ROV Detect values ----------
 const FLN={'player.name':'Player name','player.hero':'Hero','player.hero_display':'Hero (display name)','player.kda':'K / D / A','player.kda.kills':'Kills (KDA)','player.kda.deaths':'Deaths (KDA)','player.kda.assists':'Assists (KDA)','player.kills':'Kills','player.deaths':'Deaths','player.assists':'Assists','player.gold':'Gold','player.alive':'Is alive','player.respawn_timer':'Respawn timer','player.is_active':'Is picking now','player.is_next':'Picks next','player.pick_state':'Pick state','player.rating':'Rating','player.damage_dealt':'Damage dealt','player.damage_taken':'Damage taken','player.teamfight_participation':'Teamfight %',
@@ -1106,7 +1152,7 @@ function renderDP(){const box=$('#dpanel');if(!box||UI.lp!=='data'||S.tab!=='lay
  let h=`<div class="dptop"><label class="f">Player<select class="in" data-dp="player">${PLAYERS.map(([v,l])=>opt(v,S.dp.player,`${l} · ${dpName(v)}`.replace(/ · $/,''))).join('')}</select></label>
   <div class="f">Team<div class="seg"><button data-dp="team" data-v="blue" aria-pressed="${S.dp.team==='blue'}">Blue</button><button data-dp="team" data-v="red" aria-pressed="${S.dp.team==='red'}">Red</button></div></div></div>
   <input class="lsearch" data-dp="q" placeholder="Search data" value="${esc(S.dp.q)}" aria-label="Search data" spellcheck="false">
-  <p class="dphint">Click to add at the centre, or drag onto the canvas. The layer updates live from ROV Detect.</p>`;
+  `;
  DCOMP.forEach((G,gi)=>{const rows=G.items.map((it,ii)=>[it,ii]).filter(([it])=>!q||it[0].toLowerCase().includes(q));if(!rows.length)return;
   h+=`<div class="dpg">${G.g}${G.who==='player'?` <em>${esc(pl[1])}</em>`:G.who==='team'?` <em>${S.dp.team==='blue'?'Blue':'Red'}</em>`:''}</div>`+rows.map(([it,ii])=>`<button class="drow" draggable="true" data-dc="${gi}|${ii}" title="Add “${esc(it[0])}”">${kic({text:'text',image:'image',bar:'progress',show:'group'}[it[1]])}<span>${esc(it[0])}</span><em>${esc(dcVal(G,it))}</em></button>`).join('');});
  const st=box.scrollTop,f=document.activeElement&&document.activeElement.dataset.dp==='q';box.innerHTML=h;box.scrollTop=st;if(f){const i=box.querySelector('[data-dp="q"]');i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
@@ -1116,7 +1162,7 @@ function dcAdd(key,pt){const [gi,ii]=key.split('|').map(Number),G=DCOMP[gi],it=G
  const who=G.who==='player'?(PLAYERS.find(p=>p[0]===S.dp.player)||['',''])[1]+' · ':G.who==='team'?(S.dp.team==='blue'?'Blue':'Red')+' · ':'';
  const k={text:'text',image:'image',bar:'progress',show:'panel'}[kind],sz={text:[360,56],image:[160,160],progress:[400,12],panel:[200,200]}[k],c=pt||viewCenter();
  const extra={name:who+lab,binds:[dcBind(G,kind,field)]};if(k==='text')Object.assign(extra,{text:lab,size:40,align:'center'});if(kind==='show')Object.assign(extra,{color:'#F5C451',ca:.35});
- const e=addEl(k,{x:c.x-sz[0]/2,y:c.y-sz[1]/2,w:sz[0],h:sz[1]},extra);if(e){applyData&&applyData(true);renderStage();renderIns();toast(`Added “${extra.name}”. It shows live Detect data.`);}}
+ const e=addEl(k,{x:c.x-sz[0]/2,y:c.y-sz[1]/2,w:sz[0],h:sz[1]},extra);if(e){applyData&&applyData(true);renderStage();renderIns();toast(`Added ${extra.name}`);}}
 $('#leftCol').addEventListener('click',ev=>{const t=ev.target.closest('[data-lp]');if(t){setLP(t.dataset.lp);return;}
  const r=ev.target.closest('[data-dc]');if(r){dcAdd(r.dataset.dc);return;}
  const b=ev.target.closest('button[data-dp="team"]');if(b){S.dp.team=b.dataset.v;renderDP();}});
@@ -1229,16 +1275,65 @@ $('#pvPage').addEventListener('change',ev=>{openPage(ev.target.value);setTimeout
 $('#pvPlay').onclick=pvReplay;
 // ---------- export for the main system ----------
 function layoutObj(){return {format:'rov-overlay-layout',formatVersion:1,renderer:OR.VERSION,exportedAt:new Date().toISOString(),width:S.cw,height:S.ch,pages:S.pages,heroes:S.heroes,items:S.items};}
-function exportLayout(){download('overlay-layout.json',JSON.stringify(layoutObj(),null,1));toast('Exported overlay-layout.json. Load it in the main system with renderer.js or player.html.');}
+function exportLayout(){download('overlay-layout.json',JSON.stringify(layoutObj(),null,1));toast('Exported overlay-layout.json');}
 // ---------- canvas size ----------
-function setCanvas(w,h){w=Math.round(+w);h=Math.round(+h);if(!(w>=320&&w<=4096&&h>=180&&h<=2160)){toast('Canvas must be 320–4096 by 180–2160.');return;}if(w===S.cw&&h===S.ch)return;S.cw=w;S.ch=h;markDirty();V.fit=true;renderAll();toast(`Canvas is now ${w}×${h}. Save to keep it.`);}
+function setCanvas(w,h){w=Math.round(+w);h=Math.round(+h);if(!(w>=320&&w<=4096&&h>=180&&h<=2160)){toast('Canvas must be 320–4096 by 180–2160.');return;}if(w===S.cw&&h===S.ch)return;S.cw=w;S.ch=h;markDirty();V.fit=true;renderAll();toast(`Canvas ${w} × ${h}`);}
 function canvasDialog(){const d=document.createElement('div');d.className='modal';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Canvas size"><div style="display:flex;align-items:center;margin-bottom:12px"><b style="flex:1;font-size:14px">Canvas size</b><button class="ib" data-x aria-label="Close">${ic('x',14)}</button></div>
  <div class="f2"><label class="f">Width<input class="in" type="number" id="cvW" value="${S.cw}"></label><label class="f">Height<input class="in" type="number" id="cvH" value="${S.ch}"></label></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[[1920,1080],[1280,720],[2560,1440],[3840,2160],[1080,1920]].map(([w,h])=>`<button class="btn" data-w="${w}" data-h="${h}">${w}×${h}</button>`).join('')}</div>
- <p class="lv">Layers keep their pixel positions. Use the same size as the stream output in the main system.</p>
+ 
  <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:12px"><button class="btn" data-x>Cancel</button><button class="btn pri" id="cvOk">Apply</button></div></div>`;
  d.onclick=ev=>{const p=ev.target.closest('[data-w]');if(p){d.querySelector('#cvW').value=p.dataset.w;d.querySelector('#cvH').value=p.dataset.h;return;}if(ev.target===d||ev.target.closest('[data-x]'))d.remove();if(ev.target.id==='cvOk'){setCanvas(d.querySelector('#cvW').value,d.querySelector('#cvH').value);d.remove();}};
  d.onkeydown=ev=>{if(ev.key==='Escape')d.remove();};document.body.appendChild(d);d.querySelector('#cvW').focus();}
+// ---------- guides (stored with the page; not drawn on air) ----------
+function gds(){const p=page();if(!p.guides||!Array.isArray(p.guides.v)||!Array.isArray(p.guides.h))p.guides={v:Array.isArray(p.guides&&p.guides.v)?p.guides.v:[],h:Array.isArray(p.guides&&p.guides.h)?p.guides.h:[]};return p.guides;}
+function guidesHTML(){if(S.clean||!UI.guides)return '';const g=gds(),a=toS(0,0),b=toS(S.cw,S.ch),cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;let h='';
+ g.v.forEach((x,i)=>{const p=toS(x,0);h+=`<div class="ugd v" data-g="v|${i}" style="left:${p.x}px;top:0;height:${H}px" title="X ${Math.round(x)}"></div>`;});
+ g.h.forEach((y,i)=>{const p=toS(0,y);h+=`<div class="ugd h" data-g="h|${i}" style="top:${p.y}px;left:0;width:${W}px" title="Y ${Math.round(y)}"></div>`;});
+ if(G&&G.mode==='guide'&&G.pos!=null){const p=toS(G.axis==='v'?G.pos:0,G.axis==='h'?G.pos:0);h+=G.axis==='v'?`<div class="ugd v tmp" style="left:${p.x}px;top:0;height:${H}px"></div>`:`<div class="ugd h tmp" style="top:${p.y}px;left:0;width:${W}px"></div>`;}
+ void a;void b;return h;}
+function dragGuide(ev,axis,idx){ev.preventDefault();ev.stopPropagation();const el=ev.currentTarget;try{el.setPointerCapture(ev.pointerId);}catch(_){}
+ G={mode:'guide',axis,idx,pos:null};const r=()=>$('#cv').getBoundingClientRect();
+ const mv=e=>{const w=toW(e);G.pos=Math.round(axis==='v'?w.x:w.y);const c=r();G.inside=e.clientX>=c.left&&e.clientX<=c.right&&e.clientY>=c.top&&e.clientY<=c.bottom;S.cursor=w;renderOverlay();renderStatus(true);};
+ const up=e=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);const g=G;G=null;
+  if(g.pos!=null&&g.inside){mutate(()=>{const L=gds()[axis];if(idx==null)L.push(g.pos);else L[idx]=g.pos;});}
+  else if(idx!=null&&g.pos!=null){mutate(()=>{gds()[axis].splice(idx,1);});}else renderOverlay();};
+ el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);if(idx!=null)mv(ev);}
+$('#rulH').addEventListener('pointerdown',ev=>{if(ev.button===0)dragGuide(ev,'h',null);});
+$('#rulV').addEventListener('pointerdown',ev=>{if(ev.button===0)dragGuide(ev,'v',null);});
+$('#ovl').addEventListener('pointerdown',ev=>{const g=ev.target.closest('.ugd[data-g]');if(!g||ev.button!==0)return;const [a,i]=g.dataset.g.split('|');dragGuide(ev,a,+i);});
+$('#ovl').addEventListener('dblclick',ev=>{const g=ev.target.closest('.ugd[data-g]');if(!g)return;ev.stopPropagation();const [a,i]=g.dataset.g.split('|');const L=gds()[a];const v=prompt(a==='v'?'Guide X (px)':'Guide Y (px)',L[+i]);if(v!=null&&isFinite(+v))mutate(()=>{L[+i]=Math.round(+v);});});
+$('.rcorner').addEventListener('dblclick',()=>{V.fit=true;layoutStage();});
+// ---------- rulers ----------
+function drawRulers(){if(!UI.rulers||S.clean)return;const dpr=devicePixelRatio||1;
+ [['rulH','h'],['rulV','v']].forEach(([id,ax])=>{const c=$('#'+id);if(!c)return;const W=c.clientWidth,H=c.clientHeight;if(!W||!H)return;if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);x.fillStyle='#2a2a2a';x.fillRect(0,0,W,H);
+  const steps=[1,2,5,10,25,50,100,250,500,1000,2500],step=steps.find(s=>s*V.z>=60)||5000,minor=step/(step%5===0||step===25||step===250||step===2500?5:2);
+  const off=ax==='h'?V.x:V.y,len=ax==='h'?W:H,w0=Math.floor((-off)/V.z/minor)*minor,w1=(len-off)/V.z;
+  x.strokeStyle='#777';x.fillStyle='#aaa';x.font='9px Inter,system-ui,sans-serif';x.lineWidth=1;x.beginPath();
+  for(let w=w0;w<=w1;w+=minor){const p=Math.round(off+w*V.z)+.5,major=Math.abs(w/step-Math.round(w/step))<1e-6,t=major?(ax==='h'?H:W):(ax==='h'?H:W)*.3;
+   if(ax==='h'){x.moveTo(p,H);x.lineTo(p,H-t);}else{x.moveTo(W,p);x.lineTo(W-t,p);}
+   if(major){const lab=String(Math.round(w));if(ax==='h')x.fillText(lab,p+3,9);else{x.save();x.translate(9,p+3);x.rotate(-Math.PI/2);x.fillText(lab,-x.measureText(lab).width,0);x.restore();}}}
+  x.stroke();
+  const cpos=S.cursor?(ax==='h'?off+S.cursor.x*V.z:off+S.cursor.y*V.z):null;if(cpos!=null){x.strokeStyle='#4aa8ff';x.beginPath();if(ax==='h'){x.moveTo(cpos+.5,0);x.lineTo(cpos+.5,H);}else{x.moveTo(0,cpos+.5);x.lineTo(W,cpos+.5);}x.stroke();}});}
+// ---------- fill / stroke chips in the toolbar ----------
+let fsSnap=false;
+function renderFS(){const w=$('#fsw');if(!w)return;const e=S.sel&&byId(S.sel),f=w.querySelector('.fsf'),k=w.querySelector('.fss');const fill=e&&e.kind!=='group'?e.color||'#FFFFFF':'#FFFFFF',st=e&&e.sw>0?e.scol||'#FFFFFF':null;
+ f.style.background=fill;k.style.setProperty('--c',st||'#fff');k.classList.toggle('none',!st);w.querySelector('[data-fs=color]').value=fill.slice(0,7).toLowerCase();w.querySelector('[data-fs=scol]').value=(st||'#ffffff').slice(0,7).toLowerCase();}
+$('#tools').addEventListener('input',ev=>{const k=ev.target.dataset.fs;if(!k)return;const ss=sels().map(byId).filter(x=>x.kind!=='group');if(!ss.length)return;if(!fsSnap){snap();fsSnap=true;}
+ ss.forEach(e=>{e[k]=ev.target.value.toUpperCase();if(k==='scol'&&!(e.sw>0))e.sw=2;});renderStage();renderFS();});
+$('#tools').addEventListener('change',ev=>{if(!ev.target.dataset.fs)return;fsSnap=false;changed();});
+$('#tools').addEventListener('click',ev=>{if(ev.target.closest('.fsw')&&!sels().length){ev.preventDefault();toast('Select a layer first');}});
+// ---------- layers panel options row (opacity + lock), like Photoshop ----------
+function renderLOpts(){const b=$('#lopts');if(!b)return;const ss=sels().map(byId);const op=ss.length?Math.round((ss[0].op??1)*100):100,lk=ss.length&&ss.every(x=>x.lock);
+ if(document.activeElement&&document.activeElement.id==='lOp')return;
+ b.innerHTML=`<span>Opacity:</span><input id="lOp" type="number" min="0" max="100" value="${op}"${ss.length?'':' disabled'}><span>%</span><span class="sp" style="flex:1"></span><span>Lock:</span><button class="ib" id="lLock" aria-pressed="${!!lk}" title="Lock all"${ss.length?'':' disabled'}>${lk?IC.lock:IC.unlock}</button>`;}
+$('#lopts').addEventListener('change',ev=>{if(ev.target.id!=='lOp')return;const v=Math.max(0,Math.min(100,+ev.target.value||0))/100;mutate(()=>sels().map(byId).forEach(e=>e.op=v));});
+$('#lopts').addEventListener('click',ev=>{if(ev.target.closest('#lLock'))run('tlock');});
+// ---------- document tab menu ----------
+$('#pages').addEventListener('contextmenu',ev=>{const t=ev.target.closest('[data-page]');if(!t)return;ev.preventDefault();openPage(t.dataset.page);popAt([['New page','pgnew'],['Duplicate page','pgdup'],['Rename…','pgren'],['-'],['Close (delete) page','pgdel']],ev.clientX,ev.clientY);});
+$('#status').addEventListener('change',ev=>{if(!ev.target.classList.contains('zf'))return;const v=parseFloat(ev.target.value);if(v>0)zoomTo(Math.max(2,Math.min(800,v))/100);else renderStatus();});
+$('#status').addEventListener('keydown',ev=>{if(ev.key==='Enter')ev.target.blur();});
 
 boot();
 }
