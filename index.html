@@ -177,6 +177,16 @@ body.rzing #stage{pointer-events:none}
 .sb{padding:10px 12px 12px;display:grid;gap:9px}
 .f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.f2l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 20px;gap:8px;align-items:center}
+.fi{display:flex;align-items:center;height:26px;border:1px solid #4a4a4a;border-radius:4px;background:var(--dark);min-width:0}
+.fi:focus-within{border-color:var(--acc)}
+.fi>span.sc{flex:none;min-width:22px;padding:0 4px 0 7px;color:var(--mute);font-size:11px;font-weight:500;user-select:none;cursor:ew-resize}
+.fi>span.sc:hover{color:var(--ink)}
+.fi .in{flex:1;height:24px;border:0;background:none;padding:0 6px 0 2px;min-width:0}
+.fi>i{font-style:normal;color:var(--mute);font-size:11px;padding-right:7px}
+.sec summary .sadd{margin-left:auto;width:22px;height:20px;border:0;border-radius:3px;background:none;color:var(--mute);font-size:15px;line-height:1;padding:0}
+.sec summary .sadd:hover{background:var(--hov);color:var(--ink)}
+.sec summary em+.sadd{margin-left:4px}
 .f4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 label.f,.f{display:grid;gap:3px;font-size:11px;color:var(--mute);font-weight:500}
 span.sc{cursor:ew-resize}.f>span.sc{cursor:ew-resize;user-select:none;display:flex;align-items:center;gap:4px}
@@ -787,7 +797,7 @@ function fromHsv(H,s,v){const f=k=>{const x=(k+H/60)%6;return v-v*s*Math.max(0,M
 function liveText(e,b){const r=evalB(b),R=resolve(e,[b]);if(!r.has)return '<span class="lvn">—</span>';if(b.target==='Fill'){const p=Math.round(R.pct*100);return `<span class="lvbar"><i style="width:${p}%"></i></span><b>${esc(r.raw)}</b>`;}const out=b.target==='Visible'?(R.show?'Shown':'Hidden'):b.target==='Opacity'?Math.round(R.op*100)+'%':r.val;return `<b>${esc(out)}</b>`;}
 const opt=(v,cur,lab)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(lab??v)}</option>`;
 const r2=v=>Math.round(v*100)/100;
-const sec=(id,title,body,meta='')=>`<details class="sec" data-sec="${id}"${S.secOff[id]?'':' open'}><summary>${title}${meta?`<em>${meta}</em>`:''}</summary><div class="sb">${body}</div></details>`;
+const sec=(id,title,body,meta='',act='')=>`<details class="sec" data-sec="${id}"${S.secOff[id]?'':' open'}><summary>${title}${meta?`<em>${meta}</em>`:''}${act}</summary>${body?`<div class="sb">${body}</div>`:''}</details>`;
 function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,k==='custom.'?'Other (JSON key)':k)).join('')}</optgroup>`).join('')}</select>`;}
 const TGL={Text:'Text',Visible:'Show / hide',Fill:'Bar fill',Asset:'Image',Opacity:'Opacity'};
 const RLL={Value:'Has data',IsTrue:'Is true',IsFalse:'Is false',Equals:'Equals…',NotEquals:'Is not…',Contains:'Contains…'};
@@ -1037,6 +1047,7 @@ function renderTree(){const p=page(),ss=sels();ss.forEach(id=>chain(byId(id)).sl
   <button class="lb${e.lock?' on':''}" data-lock title="${e.lock?'Unlock':'Lock'} layer">${e.lock?IC.lock:IC.unlock}</button></div>`;}).join('')||'<p class="empty" style="margin-top:10px">No layers. Pick the Rectangle or Text tool and draw on the canvas.</p>';
  $('#layCount').textContent=p.els.length;}
 // ---------- properties panel ----------
+const numi=(k,l,v,o={})=>`<label class="fi"${o.tip?` title="${o.tip}"`:''}><span class="sc">${l}</span><input class="in" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''} aria-label="${o.tip||l}">${o.suf?`<i>${o.suf}</i>`:''}</label>`;
 const num=(k,l,v,o={})=>`<label class="f"><span class="sc" title="Drag to change · Shift = ×10">${l}${o.btn||''}</span><input class="in${o.anim?' anim':''}" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''}></label>`;
 const ALPHA={color:'ca',scol:'sca',shc:'sha'};
 const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;return `<div class="f">${lab}<div class="sw"><button type="button" class="swb" data-cpick="${k}" style="--c:${rgba(h,al)}" aria-label="${lab}"></button><input class="in" data-hex="${k}" value="${h}" spellcheck="false" aria-label="${lab} hex"><label class="f" style="display:block"><input class="in" type="number" min="0" max="100" data-alpha="${a}" value="${Math.round(al*100)}" title="Alpha %" aria-label="${lab} alpha"></label></div></div>`;};
@@ -1052,18 +1063,19 @@ function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels
  if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Scene</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Scene name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button></div></div>`;return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
-  sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotate °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`)+
+  sec('tf','Transform',`<div class="f2">${numi('m.X','X',b.x)}${numi('m.Y','Y',b.y)}</div><div class="f2">${numi('m.W','W',b.w,{min:1})}${numi('m.H','H',b.h,{min:1})}</div><div class="f2">${numi('m.R','↻',same('rot'),{ph:'Mixed',suf:'°',tip:'Rotate'})}${numi('m.O','◐',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed',suf:'%',tip:'Opacity'})}</div>`)+
   animSec(roots.length);return;}
  const e=byId(S.sel),an=hasAnim(e),pos=an?aval(e,'pos',t):[0,0],X=e.x+pos[0],Y=e.y+pos[1],R=(+e.rot||0)+(an?aval(e,'ro',t):0),SC=(e.sx??1)*(an?aval(e,'sc',t):1)*100,OP=e.op*(an?aval(e,'op',t):1)*100;
  let h=`<div class="ihd">${kic(e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
- h+=sec('tf','Transform',`<div class="f2">${num('X','X',X,{})}${num('Y','Y',Y,{})}</div>
-  <div class="f2">${num('W','W',e.w,{min:1})}${num('H','H',e.h,{min:1,btn:`<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions">${IC.link}</button>`})}</div>
-  <div class="f2">${num('R','Rotate °',R,{})}${num('S','Scale %',SC,{min:1})}</div>`,`${Math.round(X)}, ${Math.round(Y)} · ${Math.round(e.w)}×${Math.round(e.h)}`);
- let ap=`<div class="rr" style="display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:end">${num('O','Opacity %',OP,{min:0,max:100})}<input type="range" min="0" max="100" data-k="O" value="${Math.round(OP)}" aria-label="Opacity"></div>`;
+ h+=sec('tf','Transform',`<div class="f2">${numi('X','X',X)}${numi('Y','Y',Y)}</div>
+  <div class="f2l">${numi('W','W',e.w,{min:1})}${numi('H','H',e.h,{min:1})}<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions" aria-pressed="${!!S.lockWH}">${IC.link}</button></div>
+  <div class="f2">${numi('R','↻',R,{suf:'°',tip:'Rotate'})}${numi('S','⤢',SC,{min:1,suf:'%',tip:'Scale'})}</div>`);
+ const opF=numi('O','◐',OP,{min:0,max:100,suf:'%',tip:'Opacity'});let ap='';
  if(!['group','model'].includes(e.kind)&&!(e.kind!=='text'&&e.kind!=='progress'&&e.media!=='solid'))ap+=colorRow(e,'color',e.kind==='text'?'Text color':'Fill');
  if(!['group','model'].includes(e.kind)){const sw=docSwatches();if(sw.length&&(e.kind==='text'||e.kind==='progress'||e.media==='solid'))ap+=`<div class="f">Scene colors<div class="docsw">${sw.map(c=>`<button data-sw="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div></div>`;
-  if(e.kind!=='text')ap+=`<div class="f2">${num('sw','Stroke',e.sw||0,{min:0})}<span></span></div>`;else ap+=`<div class="f2">${num('sw','Stroke',e.sw||0,{min:0})}<span></span></div>`;
+  ap=`<div class="f2">${opF}${numi('sw','Stroke',e.sw||0,{min:0,suf:'px'})}</div>`+ap;
   if(e.sw>0)ap+=colorRow(e,'scol',e.kind==='text'?'Outline color':'Stroke color');}
+ if(!ap.startsWith('<div class="f2">'+opF))ap=`<div class="f2">${opF}<span></span></div>`+ap;
  ap+=`<label class="ck"><input type="checkbox" data-k="sh"${e.sh?' checked':''}>Drop shadow</label>`;
  if(e.sh)ap+=colorRow(e,'shc','Shadow color')+`<div class="f2">${num('shb','Blur',e.shb??12,{min:0})}${num('shy','Distance Y',e.shy??4)}</div>`;
  h+=sec('ap','Appearance',ap);
@@ -1082,7 +1094,7 @@ function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels
   <div class="f">Scaling<div class="seg">${[['contain','Fit'],['cover','Fill']].map(([k,l])=>`<button data-cmd="fit" data-v="${k}" aria-pressed="${fit===k}">${l}</button>`).join('')}</div></div>
   ${e.media==='video'?`<label class="ck"><input type="checkbox" data-k="loop"${e.loop?' checked':''}>Loop (muted)</label>`:''}`:''}`);}
  if(e.kind==='progress')h+=sec('pb','Bar',`<label class="f">Fill when no data: ${Math.round(e.ufill*100)}%<input type="range" min="0" max="100" data-k="ufill" data-pct value="${Math.round(e.ufill*100)}"></label>`);
- h+=sec('db','Data',`${e.binds.map((b,i)=>bindCard(e,b,i)).join('')||''}<button class="btn" data-cmd="addb">+ Add data</button>`,e.binds.length?String(e.binds.length):'');
+ h+=sec('db','Data',e.binds.map((b,i)=>bindCard(e,b,i)).join(''),'',`<button class="sadd" data-cmd="addb" title="Add data" aria-label="Add data">+</button>`);
  h+=animSec(1,`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
  const st=box.parentElement.scrollTop;box.innerHTML=h;box.parentElement.scrollTop=st;
  if(e.fontFile&&e.fontUrl&&e.fontOk===undefined){const fam='up'+e.id;new FontFace(fam,`url(${e.fontUrl})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();}).catch(()=>{e.fontOk=false;});}}
@@ -1282,6 +1294,7 @@ $('#ins').addEventListener('change',ev=>{const t=ev.target,e=S.sel&&byId(S.sel);
  S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();renderTree();renderOverlay();
  if(t.dataset.bk&&['target','rule','field','player','team','custom'].includes(t.dataset.bk))renderIns();
  if(['pulse','loop','sh','up'].includes(t.dataset.k)||(e&&t.dataset.k==='sw'&&!!$('#ins [data-hex="scol"]')!==(e.sw>0)))renderIns();});
+$('#ins').addEventListener('click',ev=>{if(ev.target.closest('summary button')){ev.preventDefault();const d=ev.target.closest('details');if(d&&d.dataset.sec)S.secOff[d.dataset.sec]=false;}},true);
 $('#ins').addEventListener('click',ev=>{const pr=ev.target.closest('[data-preset]');if(pr){applyPreset(pr.dataset.preset);return;}
  const al=ev.target.closest('[data-align]');if(al&&!al.disabled){align(al.dataset.align);return;}
  const sw=ev.target.closest('[data-sw]');if(sw&&S.sel){const e=byId(S.sel);mutate(()=>e.color=sw.dataset.sw);return;}
