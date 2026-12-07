@@ -710,7 +710,7 @@ function handlesHTML(g,rot){const H=[['nw',0,0],['n',.5,0],['ne',1,0],['e',1,.5]
   h+=`<div class="rotln" style="left:${cx}px;top:${cy-d}px;height:${d-g.h/2}px;transform-origin:0 ${d}px;transform:rotate(${g.r||0}deg)"></div>`;}
  return h;}
 function renderOverlay(){const o=$('#ovl');if(!o)return;if(S.clean||S.tab!=='layouts'){o.innerHTML='';return;}const t=tnow(),ss=sels();let h=guidesHTML();
- if(UI.grid||UI.safe){const a=toS(0,0),W=S.cw*V.z,H=S.ch*V.z;if(UI.grid){const g=60*V.z;h+=`<div class="cgrid" style="left:${a.x}px;top:${a.y}px;width:${W}px;height:${H}px;background-size:${g}px ${g}px"></div>`;}
+ if(false){const a=toS(0,0),W=S.cw*V.z,H=S.ch*V.z;if(UI.grid){const g=60*V.z;h+=`<div class="cgrid" style="left:${a.x}px;top:${a.y}px;width:${W}px;height:${H}px;background-size:${g}px ${g}px"></div>`;}
   if(UI.safe)[[.035,'act'],[.05,'ttl']].forEach(([m,c])=>h+=`<div class="safe ${c}" style="left:${a.x+W*m}px;top:${a.y+H*m}px;width:${W*(1-2*m)}px;height:${H*(1-2*m)}px"></div>`);
   if(UI.safe)h+=`<div class="safe cx" style="left:${a.x+W/2}px;top:${a.y}px;height:${H}px"></div><div class="safe cy" style="left:${a.x}px;top:${a.y+H/2}px;width:${W}px"></div>`;}
  if(S.hover&&!ss.includes(S.hover)&&byId(S.hover)&&!G)h+=boxDiv(boxGeom(byId(S.hover),t),'hov');
@@ -850,8 +850,8 @@ function renderOpts(){const o=$('#opts');if(!o)return;const n=rootsOf(sels()).le
  o.innerHTML=`${left}<span class="sp"></span>
   <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><span class="zm">${Math.round(V.z*100)}%</span><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
 let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(light){const now=performance.now();if(now-stT<50)return;stT=now;}const c=S.cursor;
- if(!s.querySelector('.zf'))s.innerHTML=`<input class="zf" aria-label="Zoom" spellcheck="false"><span>Doc: <b class="sdoc"></b></span><span class="sp"></span><span class="sxy"></span>`;
- const zf=s.querySelector('.zf');if(document.activeElement!==zf)zf.value=Math.round(V.z*100)+'%';s.querySelector('.sdoc').textContent=`${S.cw} × ${S.ch} px`;s.querySelector('.sxy').innerHTML=c?`X <b>${Math.round(c.x)}</b>&nbsp; Y <b>${Math.round(c.y)}</b>`:'';}
+ if(!s.querySelector('.sdoc'))s.innerHTML=`<span>Doc: <b class="sdoc"></b></span><span class="sp"></span><span class="sxy"></span>`;
+ s.querySelector('.sdoc').textContent=`${S.cw} × ${S.ch} px`;s.querySelector('.sxy').innerHTML=c?`X <b>${Math.round(c.x)}</b>&nbsp; Y <b>${Math.round(c.y)}</b>`:'';}
 // ---------- pages panel ----------
 function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" role="tab" aria-selected="${p.id===S.cur}" data-page="${p.id}" title="${esc(p.name)}"><b>${esc(p.name)}</b><i>${p.els.length}</i></button>`).join('');$('#delPage').disabled=S.pages.length<2;}
 function openPage(id){if(id===S.cur)return;commitText();tlStop(true);S.cur=id;S.sel=null;S.extra=[];T.t=null;T.sel.clear();renderAll();}
@@ -880,9 +880,7 @@ function animSec(n,more=''){const a=S.ap;return sec('an','Animation',` <div clas
 function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
  if(!ss.length){const p=page(),g=gds();box.innerHTML=`<div class="ihd">${kic('panel')}<b style="flex:1;font-size:13px">Document</b></div>`+
   sec('pg','Artboard',`<label class="f">Name<input class="in" data-pg="name" value="${esc(p.name)}"></label><div class="f2"><label class="f">Size<button class="btn" data-cmd="canvas">${S.cw} × ${S.ch}</button></label>${num('pg.dur','Animation (s)',pdur(p),{step:.1,min:.1})}</div>`)+
-  sec('rg','Grids',`<label class="ck"><input type="checkbox" data-cmd="grid"${UI.grid?' checked':''}>Grid</label><label class="ck"><input type="checkbox" data-cmd="safe"${UI.safe?' checked':''}>Safe areas</label>`)+
-  sec('sn','Snap Options',`<label class="ck"><input type="checkbox" data-cmd="snap"${UI.snap?' checked':''}>Smart guides</label>`)+
-  sec('qa','Quick Actions',`<div class="f2"><button class="btn" data-cmd="canvas">Document setup</button><button class="btn" data-cmd="all">Select all</button></div><button class="btn" data-cmd="export">Export layout</button>`);return;}
+  sec('sn','Snap Options',`<label class="ck"><input type="checkbox" data-cmd="snap"${UI.snap?' checked':''}>Smart guides</label>`);return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
   sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`)+
@@ -959,7 +957,7 @@ const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],[
  select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
- view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Grid',"Ctrl+'",'grid'],['Safe areas','','safe'],['Smart guides','Ctrl+U','snap']],
+ view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
  window:[['Layers','F7','wlayers'],['Detect data','','wdata'],['Library','','wlib'],['-'],['Reset Essentials','','reset']],
  help:[['Keyboard shortcuts','?','keys'],['Quick start','','quick']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
@@ -1111,7 +1109,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style
  if(S.clean){if(k==='Tab'||k==='Escape'||k==='F1'){ev.preventDefault();setClean(false);}else if(k===' '){ev.preventDefault();pvReplay();}return;}
  if((k==='Tab'&&!typing)||k==='F1'){ev.preventDefault();setClean(true);return;}
  if(typing||S.tab!=='layouts')return;
- if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',"'":'grid',i:ev.shiftKey?'sinv':''};
+ if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',i:ev.shiftKey?'sinv':''};
   if(ev.code==='BracketRight'){ev.preventDefault();zOrder(ev.shiftKey?'front':'fwd');return;}if(ev.code==='BracketLeft'){ev.preventDefault();zOrder(ev.shiftKey?'toback':'back');return;}
   if(ev.code==='Digit0'||ev.code==='Numpad0'){ev.preventDefault();run('fit');return;}if(ev.code==='Digit1'||ev.code==='Numpad1'){ev.preventDefault();run('z100');return;}
   if(k==='='||k==='+'){ev.preventDefault();run('zin');return;}if(k==='-'||k==='_'){ev.preventDefault();run('zout');return;}if(lk==='p'&&ev.shiftKey){ev.preventDefault();run('place');return;}if(lk==='v'&&!ev.shiftKey&&!ev.altKey){clearTimeout(pasteT);pasteT=setTimeout(()=>{if(S.clip)paste();},120);return;}
@@ -1187,7 +1185,7 @@ $('#cv').addEventListener('drop',ev=>{const k=ev.dataTransfer.getData('text/x-dc
 setInterval(()=>{if(UI.lp==='data'&&!document.hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dpanel select')))renderDP();},1000);
 renderLP();
 // ---------- right-click menus (canvas and layers), like Photoshop / Illustrator ----------
-function ctxItems(on){if(!on)return [['Paste','paste'],['Select all','all'],['-'],['Fit on screen','fit'],['Grid','grid',UI.grid],['Safe areas','safe',UI.safe]];
+function ctxItems(on){if(!on)return [['Paste','paste'],['Select all','all'],['-'],['Fit on screen','fit']];
  const ss=sels().map(byId);return [['Cut','cut'],['Copy','copy'],['Paste','paste'],['Duplicate','dup'],['-'],['Group','group'],...(ss.some(x=>x.kind==='group')?[['Ungroup','ungroup']]:[]),['-'],['Bring to front','front'],['Bring forward','fwd'],['Send backward','back'],['Send to back','toback'],['-'],[ss.every(x=>x.vis)?'Hide':'Show','tvis'],[ss.every(x=>x.lock)?'Unlock':'Lock','tlock'],['-'],['Delete','del']];}
 $('#cv').addEventListener('contextmenu',ev=>{if(S.clean||ev.target.closest('.tedit'))return;ev.preventDefault();commitText();const leaf=hitLeaf(ev);
  if(leaf){const t=pickTarget(leaf,ev);if(t&&!sels().includes(t.id))selectSet([t.id]);}popAt(ctxItems(!!leaf&&sels().length>0),ev.clientX,ev.clientY);});
