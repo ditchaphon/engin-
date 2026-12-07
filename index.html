@@ -444,6 +444,15 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .lthumb em{position:absolute;top:7px;right:7px;font-style:normal;font-size:10px;background:#000a;border-radius:8px;padding:0 5px;color:#ddd}
 .libempty{height:40px}
 .lay.dmode .libtop .lsearch{display:block}
+.dock .pane.props:has(.docp){height:auto;min-height:0}
+.docp{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.docp .dr{display:flex;align-items:center;gap:8px}
+.docp .dl{color:var(--mute);font-size:11px;flex:none}
+.docp .dr>.dl{width:34px}
+.docp .dsz{height:26px;padding:0 10px;flex:1;font-variant-numeric:tabular-nums}
+.docp .dlen{display:flex;align-items:center;gap:6px;flex:none}
+.docp .dlen .in{width:54px}
+.docp .dlen i{font-style:normal;color:var(--mute);font-size:11px}
 </style>
 </head>
 <body>
@@ -878,9 +887,7 @@ function animSec(n,more=''){const a=S.ap;return sec('an','Animation',` <div clas
  <details class="subd"><summary>Timing</summary><div class="f3">${num('ap.start','Start (s)',a.start,{step:.05,min:0})}${num('ap.dur','Length (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
  <div class="f2">${num('ap.dist','Distance (px)',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>${more?'<div class="loopx">'+more+'</div>':''}`);}
 function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
- if(!ss.length){const p=page(),g=gds();box.innerHTML=`<div class="ihd">${kic('panel')}<b style="flex:1;font-size:13px">Document</b></div>`+
-  sec('pg','Artboard',`<label class="f">Name<input class="in" data-pg="name" value="${esc(p.name)}"></label><div class="f2"><label class="f">Size<button class="btn" data-cmd="canvas">${S.cw} × ${S.ch}</button></label>${num('pg.dur','Animation (s)',pdur(p),{step:.1,min:.1})}</div>`)+
-  sec('sn','Snap Options',`<label class="ck"><input type="checkbox" data-cmd="snap"${UI.snap?' checked':''}>Smart guides</label>`);return;}
+ if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Page</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Page name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button><label class="dlen" title="Animation length"><span class="sc dl">Length</span><input class="in" type="number" data-k="pg.dur" value="${r2(pdur(p))}" step="0.1" min="0.1"><i>s</i></label></div><label class="ck"><input type="checkbox" data-cmd="snap"${UI.snap?' checked':''}>Smart guides</label></div>`;return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
   sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`)+
