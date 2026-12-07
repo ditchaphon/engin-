@@ -536,7 +536,7 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .dtabs .pg:hover .pgx,.dtabs .pg.on .pgx{opacity:1}
 .dtabs .pg.dropL{box-shadow:inset 2px 0 0 var(--acc)}.dtabs .pg.dropR{box-shadow:inset -2px 0 0 var(--acc)}.dtabs .pg.drag{opacity:.45}
 .dtabs .pg .pgx:hover{background:#ffffff1f;color:var(--ink)}
-#tplBtn[aria-expanded=true]{background:#3a3a3a}
+
 .tplq{width:200px;height:28px;margin-bottom:10px;flex:none}
 .tplnone{grid-column:1/-1;color:var(--mute);font-size:12px;margin:20px 0}
 @media (max-width:760px){.tplh{flex-wrap:wrap}.tplq{width:100%;order:3}}
@@ -548,8 +548,8 @@ body.clean .playb{display:none}
 <div class="app">
  <header class="top">
   <span class="brand" title="Overlay Studio"><i>Ov</i><span id="tourTxt"></span></span>
-  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" id="tplBtn" aria-haspopup="dialog">Template</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
-  <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
+  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="object" aria-haspopup="menu">Object</button><button class="btn ghost" data-tm="view" aria-haspopup="menu">View</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
+  <span class="doc" id="docTxt"></span>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
   <button class="dsrc" id="dataPill" aria-haspopup="menu" title="Preview data"><span class="dot" id="dataDot"></span><span id="dataTxt">Sample</span></button>
@@ -1140,14 +1140,14 @@ function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAn
  const tick=now=>{if(!T.play)return;let t=T.from+(now-T.start)/1000;if(t>=d){if(T.loop){T.from=0;T.start=now;t=0;}else{T.t=null;tlStop();return;}}T.t=t;frame();T.raf=requestAnimationFrame(tick);};T.raf=requestAnimationFrame(tick);}
 function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);syncPlay();if(was&&!quiet){frame();renderIns();}}
 // ---------- menus ----------
-const MENUS={file:[['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export…','Ctrl+E','export'],['-'],['Document Setup…','','canvas'],['Place…','Ctrl+Shift+P','place'],['Preview with File…','','snapfile'],['-'],['Revert','','revert']],
- edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Delete','Del','del'],['-'],['Document Setup…','','canvas']],
+const MENUS={file:[['New scene…','','newscene'],['-'],['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export…','Ctrl+E','export'],['-'],['Document Setup…','','canvas'],['Place…','Ctrl+Shift+P','place'],['Preview with File…','','snapfile'],['-'],['Revert','','revert']],
+ edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Delete','Del','del'],['-'],['Select all','Ctrl+A','all'],['Deselect','Ctrl+D','none']],
  select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
- object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
+ object:[['Group','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock'],['-'],['Remove animation','','unanim']],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
- view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
+ view:[['Preview','Tab','hide'],['Play animation','Space','play'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
  window:[['Layers','F7','wlayers'],['-'],['Reset Essentials','','reset']],
- help:[['Keyboard shortcuts…','?','keys'],['Quick start','','quick'],['-'],['Preview','Tab','hide'],['Play animation','Space','play'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['Smart guides','Ctrl+U','snap'],['-'],['Group','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']]};
+ help:[['Keyboard shortcuts…','?','keys'],['Quick start','','quick']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
  const dis={undo:!S.hist.length,redo:!S.fut.length,cut:!n,copy:!n,dup:!n,del:!n,paste:false,none:!n,group:!n,ungroup:!sels().some(id=>byId(id).kind==='group'),front:!n,fwd:!n,back:!n,toback:!n,tvis:!n,tlock:!n,unanim:!n,revert:!S.dirty,'':true};
  const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe,rulers:UI.rulers,guides:UI.guides,wlayers:UI.lp==='layers'};
@@ -1183,7 +1183,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{lw:250,rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();renderIns();toast(UI.snap?'Smart guides on':'Smart guides off');break;
   case 'hide':setClean(true);break;
-  case 'keys':showKeys(false);break;case 'quick':showKeys(true);break;
+  case 'keys':showKeys(false);break;case 'quick':showKeys(true);break;case 'newscene':browseTemplates();break;
   case 'vis':mutate(()=>e.vis=!e.vis);break;case 'lock':mutate(()=>e.lock=!e.lock);break;
   case 'lockwh':S.lockWH=!S.lockWH;renderIns();break;
   case 'talign':mutate(()=>e.align=el.dataset.v);break;
@@ -1196,7 +1196,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'rmb':mutate(()=>e.binds.splice(+el.dataset.i,1),'Binding removed');break;}}
 function setClean(on){S.clean=on;document.body.classList.toggle('clean',on);commitText();tlStop(true);T.t=null;V.fit=true;layoutStage();renderStage();if(on){renderPvBar();renderDataSel();setTimeout(pvReplay,80);}}
 // ---------- top bar ----------
-function renderTop(){const dd=S.dirty||S.setDirty;$('#star').textContent=dd?'*':'';$('#savedTxt').innerHTML=dd?'<span class="dot" style="background:var(--warn)"></span>Unsaved changes':'<span class="dot"></span>Saved';
+function renderTop(){const dd=S.dirty||S.setDirty;$('#savedTxt').innerHTML=dd?'<span class="dot" style="background:var(--warn)"></span>Unsaved changes':'<span class="dot"></span>Saved';
  $('#saveBtn').className='btn'+(dd?' pri':'');renderPill();
  $('#docTxt').innerHTML=S.tab==='layouts'?`<b>${esc(page().name)}</b> · ${S.cw}×${S.ch}`:'';}
 function renderAll(){if(S.tab!=='layouts'){renderTop();return;}renderTools();renderOpts();renderPages();renderTree();layoutStage();renderStage();renderIns();renderTop();}
@@ -1625,7 +1625,7 @@ function browseTemplates(start){const cats=['All',...new Set(TEMPLATES.map(t=>t.
   if(/^Arrow(Left|Right)$/.test(ev.key)&&!ev.target.matches('input')){const ids=[...g.querySelectorAll('[data-tpl]')].map(c=>c.dataset.tpl);let i=ids.indexOf(pick)+(ev.key==='ArrowRight'?1:-1);i=Math.max(0,Math.min(ids.length-1,i));select(ids[i]);g.querySelector('[data-tpl="'+ids[i]+'"]').focus();ev.preventDefault();}};
  document.body.appendChild(d);draw();side();const sc=g.querySelector('[aria-selected=true]');(sc||g.firstChild).focus();addEventListener('resize',fit);}
 
-$('#tplBtn').onclick=()=>{closeMenu();browseTemplates();};
+
 
 function syncPlay(){const b=$('#playBtn');if(!b)return;b.innerHTML=ic(T.play?'pause':'play',15);b.title=T.play?'Stop (Space)':'Play animation (Space)';b.setAttribute('aria-pressed',T.play);}
 $('#playBtn').onclick=()=>{if(T.play)tlStop();else tlPlay(0);};syncPlay();
