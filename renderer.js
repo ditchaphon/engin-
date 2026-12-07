@@ -126,6 +126,9 @@ function applyAnim(root, p, t) {
 
 // ---------- render: nested HTML (a group holds its layers, so group animation moves them) ----------
 function chMap(p) { const m = { _: [] }; p.els.forEach(e => { const k = e.parent || '_'; (m[k] = m[k] || []).push(e); }); return m; }
+// empty image / video slot: faint icon in the middle, the detected name underneath
+const PH_IMG = '<svg class="ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>';
+const PH_VID = '<svg class="ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>';
 function media(e, fit) { if (!e.src) return null; if (e.media === 'image') return `<img src="${esc(e.src)}" alt="" style="object-fit:${fit}">`; if (e.media === 'video') return `<video src="${esc(e.src)}" autoplay muted playsinline${e.loop ? ' loop' : ''} style="object-fit:${fit}"></video>`; return null; }
 // out=true: on-air rendering (layers hidden by data are left out); out=false: designer (shown faint)
 function elHTML(e, ox, oy, kidsHTML, out) {
@@ -140,14 +143,14 @@ function elHTML(e, ox, oy, kidsHTML, out) {
   if (e.kind === 'group') { cls += ' g'; inner = kidsHTML || ''; }
   else if (e.kind === 'text') {
     cls += ' t'; const ff = e.fontUrl ? `"up${e.id}"` : e.fontCustom ? `"${e.fontCustom}"` : e.font && e.font !== '(Default)' ? `"${e.font}"` : '';
-    st += `font-size:${e.size}px;color:${col};font-weight:${e.fw ?? 700};letter-spacing:${+e.ls || 0}px;justify-content:${{ left: 'flex-start', center: 'center', right: 'flex-end' }[e.align] || 'center'};${e.up ? 'text-transform:uppercase;' : ''}${ff ? `font-family:${esc(ff)},"Barlow Condensed",sans-serif;` : ''}${stroke ? `-webkit-text-stroke:${e.sw}px ${stroke};paint-order:stroke fill;` : ''}`; inner = esc(R.text ?? '');
+    st += `font-size:${e.size}px;color:${col};font-weight:${e.fw ?? 700};letter-spacing:${+e.ls || 0}px;justify-content:${{ left: 'flex-start', center: 'center', right: 'flex-end' }[e.align] || 'center'};${e.up ? 'text-transform:uppercase;' : ''}${ff ? `font-family:${esc(ff)},"Barlow Condensed","Kanit",sans-serif;` : ''}${stroke ? `-webkit-text-stroke:${e.sw}px ${stroke};paint-order:stroke fill;` : ''}`; inner = esc(R.text ?? '');
   }
   else if (e.kind === 'progress') { st += `background:#ffffff22;`; inner = `<div style="width:${R.pct * 100}%;height:100%;background:${col}"></div>`; }
   else if (e.kind === 'model') { cls += ' i'; st += `background:radial-gradient(circle at 50% 40%,${rgba(e.color, (e.ca ?? 1) * .7)},#05080f 70%);font-size:20px;`; inner = `3D · ${esc(R.label ?? (e.asset || 'model'))}`; }
   else {
     const A = R.akey ? findAsset(R.acat, R.akey, R.aprof) : null; const m = A && A.video && e.media === 'video' ? `<video src="${esc(A.video)}" autoplay muted playsinline loop style="object-fit:${fit}"></video>` : A && A.src ? `<img src="${esc(A.src)}" alt="" style="object-fit:${fit}">` : media(e, fit);
     if (m) inner = m; else if (e.media === 'solid' || !e.media) st += `background:${col};`;
-    else { cls += ' i'; st += `background:${e.media === 'video' ? '#000' : `linear-gradient(160deg,${rgba(e.color, .4 * (e.ca ?? 1))},#0b1220 70%)`};font-size:${Math.max(12, Math.min(26, e.w / 5))}px;`; inner = (e.media === 'video' ? '▶ ' : '') + esc(R.label ?? (e.media === 'video' ? 'Video' : 'Image')); }
+    else { cls += ' i'; st += `background:${e.media === 'video' ? '#000' : `linear-gradient(160deg,${rgba(e.color, .4 * (e.ca ?? 1))},#0b1220 70%)`};font-size:${Math.max(12, Math.min(26, e.w / 5))}px;`; inner = (e.media === 'video' ? PH_VID : PH_IMG) + `<span>${esc(R.label ?? (e.media === 'video' ? 'Video' : 'Image'))}</span>`; }
   }
   if (stroke && e.kind !== 'text' && e.kind !== 'group') st += `outline:${e.sw}px solid ${stroke};outline-offset:-${e.sw}px;`;
   if (!R.show) cls += ' bh';
@@ -160,11 +163,12 @@ function pageHTML(p, out) {
 }
 
 // ---------- the styles every overlay layer needs ----------
-const CSS = `.el{position:absolute;font-family:"Barlow Condensed",sans-serif;font-weight:700;overflow:hidden;transform-origin:50% 50%;box-sizing:border-box}
+const CSS = `.el{position:absolute;font-family:"Barlow Condensed","Kanit",sans-serif;font-weight:700;overflow:hidden;transform-origin:50% 50%;box-sizing:border-box}
 .el img,.el video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .el.t{display:flex;align-items:center;white-space:nowrap;line-height:1}
 .el.g{overflow:visible;pointer-events:none}
 .el.i{display:flex;align-items:flex-end;justify-content:center;padding-bottom:4%;color:#fff;text-transform:uppercase;letter-spacing:.04em}
+.el.i svg.ph{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(38%,72px);height:auto;opacity:.3;pointer-events:none}.el.i span{position:relative}
 .el.pulse{animation:orPulse var(--pc,1s) ease-in-out infinite alternate}
 @keyframes orPulse{to{opacity:calc(var(--op,1)*.25)}}
 @media (prefers-reduced-motion:reduce){.el.pulse{animation:none}}`;
