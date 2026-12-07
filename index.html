@@ -489,13 +489,17 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .dtabs .pg .pgx{display:grid;place-items:center;width:16px;height:16px;margin:0 -6px 0 2px;border-radius:3px;color:var(--mute);opacity:.55}
 .dtabs .pg:hover .pgx,.dtabs .pg.on .pgx{opacity:1}
 .dtabs .pg .pgx:hover{background:#ffffff1f;color:var(--ink)}
+#tplBtn[aria-expanded=true]{background:#3a3a3a}
+.tplq{width:200px;height:28px;margin-bottom:10px;flex:none}
+.tplnone{grid-column:1/-1;color:var(--mute);font-size:12px;margin:20px 0}
+@media (max-width:760px){.tplh{flex-wrap:wrap}.tplq{width:100%;order:3}}
 </style>
 </head>
 <body>
 <div class="app">
  <header class="top">
   <span class="brand" title="Overlay Studio"><i>Ov</i></span>
-  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="tpl" aria-haspopup="menu">Template</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
+  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" id="tplBtn" aria-haspopup="dialog">Template</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
@@ -1004,12 +1008,11 @@ const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],[
  edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Clear','Del','del'],['-'],['Document setup…','','canvas']],
  select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
- tpl:[],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
  view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
  window:[['Layers','F7','wlayers'],['Detect data','','wdata'],['Library','','wlib'],['-'],['Reset Essentials','','reset']],
  help:[['Keyboard shortcuts…','?','keys'],['Quick start','','quick'],['-'],['Preview','Tab','hide'],['Play animation','Space','play'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['Smart guides','Ctrl+U','snap'],['-'],['Group','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']]};
-function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;MENUS.tpl=[['New page…','','tplbrowse'],['-'],...TEMPLATES.map(t=>[t.name,'','tpl:'+t.id])];if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
+function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
  const dis={undo:!S.hist.length,redo:!S.fut.length,cut:!n,copy:!n,dup:!n,del:!n,paste:false,none:!n,group:!n,ungroup:!sels().some(id=>byId(id).kind==='group'),front:!n,fwd:!n,back:!n,toback:!n,tvis:!n,tlock:!n,unanim:!n,revert:!S.dirty,'':true};
  const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe,rulers:UI.rulers,guides:UI.guides,wlayers:UI.lp==='layers',wdata:UI.lp==='data',wlib:UI.lp==='lib'};
  m.innerHTML=MENUS[k].map(([l,s,c])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"${dis[c]?' disabled':''}><span>${c in chk?(chk[c]?'✓ ':'   '):''}${esc(l)}</span><kbd>${s}</kbd></button>`).join('');
@@ -1441,12 +1444,12 @@ function useTemplate(id,name){const t=TEMPLATES.find(x=>x.id===id);if(!t&&id!=='
 function browseTemplates(){const cats=['All',...new Set(TEMPLATES.map(t=>t.cat||'Other'))];let cat='All',pick=TEMPLATES[0]?TEMPLATES[0].id:'blank';
  const built={};const els=id=>built[id]||(built[id]=(TEMPLATES.find(t=>t.id===id)||{build:()=>[]}).build());
  const thumb=id=>'<span class="tplv"><span class="tplst" style="width:'+S.cw+'px;height:'+S.ch+'px">'+(id==='blank'?'':pageHTML({els:els(id)},true))+'</span></span>';
- const list=()=>TEMPLATES.filter(t=>cat==='All'||(t.cat||'Other')===cat);
+ let q='';const list=()=>TEMPLATES.filter(t=>(cat==='All'||(t.cat||'Other')===cat)&&(!q||(t.name+' '+(t.cat||'')).toLowerCase().includes(q)));
  const nameOf=id=>id==='blank'?'Blank page':TEMPLATES.find(t=>t.id===id).name;
  const count=id=>id==='blank'?0:els(id).length;
  const d=document.createElement('div');d.className='modal tplm';
  d.innerHTML='<div role="dialog" aria-modal="true" aria-label="New page" class="tpld">'+
-  '<header class="tplh"><h2>New page</h2><nav class="tplcats" role="tablist">'+cats.map(c=>'<button role="tab" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</nav><button class="ib" data-x title="Close (Esc)">'+ic('x',16)+'</button></header>'+
+  '<header class="tplh"><h2>New page</h2><nav class="tplcats" role="tablist">'+cats.map(c=>'<button role="tab" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</nav><input class="in tplq" type="search" placeholder="Search templates" aria-label="Search templates" spellcheck="false"><button class="ib" data-x title="Close (Esc)">'+ic('x',16)+'</button></header>'+
   '<div class="tplbody"><section class="tplmain"><div class="tpll">Templates <em></em></div><div class="tplg" role="listbox" aria-label="Templates"></div></section>'+
   '<aside class="tplside"><div class="tpll">Details</div><div class="tplpv"></div><label class="f">Name<input class="in" data-tn spellcheck="false"></label>'+
   '<dl class="tplmeta"><dt>Size</dt><dd>'+S.cw+' × '+S.ch+' px</dd><dt>Layers</dt><dd data-tl></dd></dl>'+
@@ -1456,15 +1459,18 @@ function browseTemplates(){const cats=['All',...new Set(TEMPLATES.map(t=>t.cat||
  const card=(id,cls)=>'<button class="tplc'+(cls||'')+'" role="option" data-tpl="'+esc(id)+'" aria-selected="'+(id===pick)+'">'+thumb(id)+'<b>'+esc(nameOf(id))+'</b><small>'+S.cw+' × '+S.ch+(id==='blank'?'':' · '+count(id)+' layers')+'</small></button>';
  const side=()=>{d.querySelector('.tplpv').innerHTML=thumb(pick);nm.value=nameOf(pick);d.querySelector('[data-tl]').textContent=count(pick);fit();};
  const draw=()=>{d.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-selected',b.dataset.cat===cat));const L=list();d.querySelector('.tpll em').textContent='('+L.length+')';
-  g.innerHTML=(cat==='All'?card('blank',' blank'):'')+L.map(t=>card(t.id)).join('');fit();};
+  g.innerHTML=(cat==='All'&&!q?card('blank',' blank'):'')+L.map(t=>card(t.id)).join('')+(L.length||!q?'':'<p class="tplnone">No templates match “'+esc(q)+'”</p>');fit();const f=g.querySelector('[data-tpl]');if(f&&!g.querySelector('[data-tpl][aria-selected=true]'))select(f.dataset.tpl);};
  const select=id=>{pick=id;g.querySelectorAll('[data-tpl]').forEach(c=>c.setAttribute('aria-selected',c.dataset.tpl===id));side();};
  const go=()=>{const n=nm.value;d.remove();useTemplate(pick,n===nameOf(pick)?'':n);};
  d.onclick=ev=>{const c=ev.target.closest('[data-cat]');if(c){cat=c.dataset.cat;draw();return;}const t=ev.target.closest('[data-tpl]');if(t){select(t.dataset.tpl);return;}
   if(ev.target.closest('[data-go]')){go();return;}if(ev.target===d||ev.target.closest('[data-x]'))d.remove();};
+ d.querySelector('.tplq').oninput=ev=>{q=ev.target.value.trim().toLowerCase();draw();};
  d.ondblclick=ev=>{const t=ev.target.closest('[data-tpl]');if(t){select(t.dataset.tpl);go();}};
  d.onkeydown=ev=>{if(ev.key==='Escape'){d.remove();return;}if(ev.key==='Enter'&&!ev.target.closest('[data-x]')){ev.preventDefault();go();return;}
   if(/^Arrow(Left|Right)$/.test(ev.key)&&!ev.target.matches('input')){const ids=[...g.querySelectorAll('[data-tpl]')].map(c=>c.dataset.tpl);let i=ids.indexOf(pick)+(ev.key==='ArrowRight'?1:-1);i=Math.max(0,Math.min(ids.length-1,i));select(ids[i]);g.querySelector('[data-tpl="'+ids[i]+'"]').focus();ev.preventDefault();}};
  document.body.appendChild(d);draw();side();const sc=g.querySelector('[aria-selected=true]');(sc||g.firstChild).focus();addEventListener('resize',fit);}
+
+$('#tplBtn').onclick=()=>{closeMenu();browseTemplates();};
 
 boot();
 }
