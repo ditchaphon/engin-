@@ -486,6 +486,9 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .tplbtns .btn{min-width:84px;height:30px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{filter:brightness(1.1)}
 @media (max-width:760px){.tplbody{grid-template-columns:1fr}.tplside{border-left:0;border-top:1px solid #1d1d1d}.tplpv{display:none}.tplm>.tpld{height:92vh}}
+.dtabs .pg .pgx{display:grid;place-items:center;width:16px;height:16px;margin:0 -6px 0 2px;border-radius:3px;color:var(--mute);opacity:.55}
+.dtabs .pg:hover .pgx,.dtabs .pg.on .pgx{opacity:1}
+.dtabs .pg .pgx:hover{background:#ffffff1f;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -900,7 +903,7 @@ let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(ligh
  if(!s.querySelector('.sdoc'))s.innerHTML=`<span>Doc: <b class="sdoc"></b></span><span class="sp"></span><span class="sxy"></span>`;
  s.querySelector('.sdoc').textContent=`${S.cw} × ${S.ch} px`;s.querySelector('.sxy').innerHTML=c?`X <b>${Math.round(c.x)}</b>&nbsp; Y <b>${Math.round(c.y)}</b>`:'';}
 // ---------- pages panel ----------
-function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" role="tab" aria-selected="${p.id===S.cur}" data-page="${p.id}" title="${esc(p.name)}"><b>${esc(p.name)}</b><i>${p.els.length}</i></button>`).join('');$('#delPage').disabled=S.pages.length<2;}
+function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" role="tab" aria-selected="${p.id===S.cur}" data-page="${p.id}" title="${esc(p.name)}"><b>${esc(p.name)}</b><i>${p.els.length}</i>${S.pages.length>1?`<span class="pgx" role="button" data-close="${p.id}" title="Close page" aria-label="Close ${esc(p.name)}">${ic('x',12)}</span>`:''}</button>`).join('');$('#delPage').disabled=S.pages.length<2;}
 function openPage(id){if(id===S.cur)return;commitText();tlStop(true);S.cur=id;S.sel=null;S.extra=[];T.t=null;T.sel.clear();renderAll();}
 // ---------- layers panel (top layer first, like Photoshop) ----------
 let layQ='',lastRow=null;
@@ -1072,7 +1075,9 @@ $('#opts').addEventListener('focusout',ev=>{if(ev.target.matches('.zm'))setTimeo
 $('#opts').addEventListener('change',ev=>{const t=ev.target;if(t.matches('.zm')){const v=parseFloat(t.value);if(v>0)zoomTo(Math.max(2,Math.min(800,v))/100);t.blur();return;}if(t.dataset.o==='snap'){UI.snap=t.checked;keepUI();}else if(t.dataset.o==='grid'||t.dataset.o==='safe'){UI[t.dataset.o]=t.checked;keepUI();renderOverlay();}else if(t.dataset.o==='bg'){UI.bg=t.value;keepUI();layoutStage();}});
 // pages
 ['addPage','copyPage','delPage'].forEach((id,i)=>$('#'+id).innerHTML=ic(['plus','copy','trash'][i],15));
-$('#pages').onclick=e=>{const pg=e.target.closest('[data-page]');if(pg)openPage(pg.dataset.page);};
+$('#pages').onclick=e=>{const x=e.target.closest('[data-close]');if(x){e.stopPropagation();closePage(x.dataset.close);return;}const pg=e.target.closest('[data-page]');if(pg)openPage(pg.dataset.page);};
+$('#pages').addEventListener('auxclick',e=>{const pg=e.target.closest('[data-page]');if(pg&&e.button===1){e.preventDefault();closePage(pg.dataset.page);}});
+function closePage(id){const p=S.pages.find(x=>x.id===id);if(!p)return;if(S.pages.length<2){toast('A project needs at least one page.');return;}mutate(()=>{const i=S.pages.indexOf(p);S.pages.splice(i,1);if(S.cur===id){S.cur=S.pages[Math.max(0,i-1)].id;S.sel=null;S.extra=[];T.t=null;}if(S.program===id)S.program=S.cur;},`Closed “${p.name}”`);}
 $('#pages').ondblclick=e=>{const pg=e.target.closest('[data-page]');if(!pg)return;const p=S.pages.find(x=>x.id===pg.dataset.page);const b=pg.querySelector('b');const i=document.createElement('input');i.value=p.name;b.replaceWith(i);i.focus();i.select();
  const done=ok=>{if(ok&&i.value.trim()&&i.value.trim()!==p.name)mutate(()=>p.name=i.value.trim());else renderPages();};i.onkeydown=k=>{if(k.key==='Enter')i.blur();if(k.key==='Escape'){i.onblur=null;renderPages();}};i.onblur=()=>done(true);};
 $('#addPage').onclick=()=>browseTemplates();
