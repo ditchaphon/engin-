@@ -493,18 +493,20 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .tplq{width:200px;height:28px;margin-bottom:10px;flex:none}
 .tplnone{grid-column:1/-1;color:var(--mute);font-size:12px;margin:20px 0}
 @media (max-width:760px){.tplh{flex-wrap:wrap}.tplq{width:100%;order:3}}
+.playb{width:30px;height:28px;border-radius:4px;color:var(--ink)}.playb:hover{background:#3a3a3a}.playb[aria-pressed=true]{background:var(--acc);color:#fff}
+body.clean .playb{display:none}
 </style>
 </head>
 <body>
 <div class="app">
  <header class="top">
   <span class="brand" title="Overlay Studio"><i>Ov</i></span>
-  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" id="tplBtn" aria-haspopup="dialog">Template</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
+  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" id="tplBtn" aria-haspopup="dialog">Template</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
   <label class="dsrc" title="Preview data"><span class="dot" id="dataDot"></span><select id="dataSel" aria-label="Preview data"></select></label>
-  <button class="btn" id="pvBtn" title="Preview (Tab)">Preview</button>
+  <button class="ib playb" id="playBtn" title="Play animation (Space)" aria-label="Play animation"></button><button class="btn" id="pvBtn" title="Preview (Tab)">Preview</button>
   <button class="btn" id="expBtn" title="Export layout">Export</button>
   <button class="btn" id="saveBtn" title="Save (Ctrl+S)">Save</button>
  </header>
@@ -999,10 +1001,10 @@ function applyPreset(kind){const roots=rootsOf(sels());if(!roots.length){toast('
 function unanim(){const ss=sels().map(byId);if(!ss.some(hasAnim)){toast('The selection has no animation.');return;}mutate(()=>ss.forEach(e=>e.kf=null),'Animation removed');}
 function frame(){applyAnim($('#stage'),page(),tnow());renderOverlay();}
 function setTime(t){const d=pdur(page());t=Math.max(0,Math.min(d,t));T.t=Math.abs(t-d)<1e-4?null:t;frame();}
-function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAnim(page())){toast('Nothing to play yet. Select layers and pick an Animation preset.');return;}
- let t0=from??tnow();if(t0>=d-1e-3)t0=0;commitText();T.play=true;T.from=t0;T.start=performance.now();
+function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAnim(page())){toast('No animation on this page');return;}
+ let t0=from??tnow();if(t0>=d-1e-3)t0=0;commitText();T.play=true;T.from=t0;T.start=performance.now();syncPlay();
  const tick=now=>{if(!T.play)return;let t=T.from+(now-T.start)/1000;if(t>=d){if(T.loop){T.from=0;T.start=now;t=0;}else{T.t=null;tlStop();return;}}T.t=t;frame();T.raf=requestAnimationFrame(tick);};T.raf=requestAnimationFrame(tick);}
-function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);if(was&&!quiet){frame();renderIns();}}
+function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);syncPlay();if(was&&!quiet){frame();renderIns();}}
 // ---------- menus ----------
 const MENUS={file:[['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export…','Ctrl+E','export'],['-'],['Document Setup…','','canvas'],['Place…','Ctrl+Shift+P','place'],['Load Detect Data…','','snapfile'],['-'],['Revert','','revert']],
  edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Clear','Del','del'],['-'],['Document Setup…','','canvas']],
@@ -1472,6 +1474,9 @@ function browseTemplates(){const cats=['All',...new Set(TEMPLATES.map(t=>t.cat||
  document.body.appendChild(d);draw();side();const sc=g.querySelector('[aria-selected=true]');(sc||g.firstChild).focus();addEventListener('resize',fit);}
 
 $('#tplBtn').onclick=()=>{closeMenu();browseTemplates();};
+
+function syncPlay(){const b=$('#playBtn');if(!b)return;b.innerHTML=ic(T.play?'pause':'play',15);b.title=T.play?'Stop (Space)':'Play animation (Space)';b.setAttribute('aria-pressed',T.play);}
+$('#playBtn').onclick=()=>{if(T.play)tlStop();else tlPlay(0);};syncPlay();
 
 boot();
 }
