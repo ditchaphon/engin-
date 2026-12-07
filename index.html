@@ -506,6 +506,9 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .tplc small{font-size:11px;color:var(--mute)}
 .tplv{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:repeating-conic-gradient(#3a3a3a 0 25%,#2e2e2e 0 50%) 0 0/12px 12px;pointer-events:none}
 .tplc.blank .tplv{background:#1e1e1e}
+.tplm.multi .tplv{position:relative}.tplm.multi .tplc[aria-selected=true] .tplv::before{content:"✓";position:absolute;top:6px;right:6px;z-index:3;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;box-shadow:0 1px 4px #0008}
+.tplpicked{margin:0 0 4px;padding-left:20px;display:grid;gap:4px;color:var(--ink);font-size:12px}.tplpicked:empty{display:none}
+.tplbtns .btn.pri:disabled{opacity:.45;cursor:default}
 .tplc.blank .tplv::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;font-size:34px;font-weight:200;color:#777}
 .tplst{position:absolute;left:0;top:0;transform-origin:0 0}
 .tplside{border-left:1px solid #1d1d1d;background:#262626;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
@@ -748,8 +751,8 @@ const TEMPLATES=[
  {id:'summary',name:'Summary board',cat:'Summary',build:pSummary},
  {id:'stat',name:'Player stat card',cat:'Player stat',build:pStat},
  {id:'key',name:'Key players',cat:'Player Key',build:pKey}];
-const S={pages:[{id:'p1',name:'Draft pick',els:pLower()},{id:'p2',name:'In-game',els:pIngame()},{id:'p3',name:'Summary',els:pSummary()},{id:'p4',name:'Player stat',els:pStat()},{id:'p5',name:'Player Key',els:pKey()}],
- cur:'p2',program:'p1',cw:1920,ch:1080,clean:false,sel:null,extra:[],pin:false,open:{},secOff:{},colorOpen:true,readable:true,hist:[],fut:[],dirty:false,saved:null};
+const S={pages:[{id:'p1',name:'Scene 1',els:[],dur:2}],
+ cur:'p1',program:'p1',cw:1920,ch:1080,clean:false,sel:null,extra:[],pin:false,open:{},secOff:{},colorOpen:true,readable:true,hist:[],fut:[],dirty:false,saved:null};
 S.saved=JSON.stringify(S.pages);
 const page=()=>S.pages.find(p=>p.id===S.cur);
 const byId=id=>page().els.find(e=>e.id===id);
@@ -1497,7 +1500,7 @@ async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR
  if(!o&&!TOUR){o=await siteJSON('project');if(o)from='site';}
  if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?PROJ_FILE:from==='site'?'the website copy of project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
  if(S.bridgeOk===false)log('Bridge offline at '+bridge()+'. Run start-studio.bat for live Detect data and saving to disk.','warn');
- L.dsig=null;applyData(true);renderAll();renderPill();poll();}
+ L.dsig=null;applyData(true);renderAll();renderPill();poll();if(!o)browseTemplates(true);}
 setInterval(autoSample,500);
 setInterval(()=>{if(!OUT)checkBridge();},5000);
 function renderPill(){const src=L.src||dataSrc(),live=src==='live';
@@ -1601,32 +1604,38 @@ $('#cv').addEventListener('drop',ev=>{const k=ev.dataTransfer.getData('text/x-li
 // ---------- templates: each one opens as a new page ----------
 function useTemplate(id,name){const t=TEMPLATES.find(x=>x.id===id);if(!t&&id!=='blank')return;const base=(name||'').trim()||(t?t.name:'Scene '+(S.pages.length+1));let nm=base,n=2;while(S.pages.some(p=>p.name===nm))nm=base+' '+n++;
  mutate(()=>{const p={id:'p'+Date.now(),name:nm,els:t?t.build():[],dur:2};S.pages.push(p);S.cur=p.id;S.sel=null;S.extra=[];T.t=null;},t?'Template: '+t.name:'Scene added');V.fit=true;layoutStage();renderOpts();}
-function browseTemplates(){const cats=['All',...new Set(TEMPLATES.map(t=>t.cat||'Other'))];let cat='All',pick=TEMPLATES[0]?TEMPLATES[0].id:'blank';
+// first scenes of a new project: one scene per picked template, named after its category (matches the Match Controller list)
+function startWith(ids){const used={};S.pages=ids.map((id,i)=>{const t=TEMPLATES.find(x=>x.id===id);const base=t?(t.cat||t.name):'Scene';used[base]=(used[base]||0)+1;return {id:'p'+(Date.now()+i),name:used[base]>1?base+' '+used[base]:base,els:t?t.build():[],dur:2};});
+ S.cur=S.pages[0].id;S.sel=null;S.extra=[];S.hist=[];S.fut=[];S.setDirty=true;V.fit=true;changed();autoSample();}
+function browseTemplates(start){const cats=['All',...new Set(TEMPLATES.map(t=>t.cat||'Other'))];let cat='All',pick=TEMPLATES[0]?TEMPLATES[0].id:'blank';const picks=[];
  const built={};const els=id=>built[id]||(built[id]=(TEMPLATES.find(t=>t.id===id)||{build:()=>[]}).build());
  const thumb=id=>'<span class="tplv"><span class="tplst" style="width:'+S.cw+'px;height:'+S.ch+'px">'+(id==='blank'?'':pageHTML({els:els(id)},true))+'</span></span>';
  let q='';const list=()=>TEMPLATES.filter(t=>(cat==='All'||(t.cat||'Other')===cat)&&(!q||(t.name+' '+(t.cat||'')).toLowerCase().includes(q)));
  const nameOf=id=>id==='blank'?'Blank scene':TEMPLATES.find(t=>t.id===id).name;
  const count=id=>id==='blank'?0:els(id).length;
- const d=document.createElement('div');d.className='modal tplm';
- d.innerHTML='<div role="dialog" aria-modal="true" aria-label="New scene" class="tpld">'+
-  '<header class="tplh"><h2>New scene</h2><nav class="tplcats" role="tablist">'+cats.map(c=>'<button role="tab" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</nav><input class="in tplq" type="search" placeholder="Search templates" aria-label="Search templates" spellcheck="false"><button class="ib" data-x title="Close (Esc)">'+ic('x',16)+'</button></header>'+
+ const d=document.createElement('div');d.className='modal tplm'+(start?' multi':'');const TT=start?'Choose scenes':'New scene';
+ d.innerHTML='<div role="dialog" aria-modal="true" aria-label="'+TT+'" class="tpld">'+
+  '<header class="tplh"><h2>'+TT+'</h2><nav class="tplcats" role="tablist">'+cats.map(c=>'<button role="tab" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</nav><input class="in tplq" type="search" placeholder="Search templates" aria-label="Search templates" spellcheck="false"><button class="ib" data-x title="Close (Esc)">'+ic('x',16)+'</button></header>'+
   '<div class="tplbody"><section class="tplmain"><div class="tpll">Templates <em></em></div><div class="tplg" role="listbox" aria-label="Templates"></div></section>'+
-  '<aside class="tplside"><div class="tpll">Details</div><div class="tplpv"></div><label class="f">Name<input class="in" data-tn spellcheck="false"></label>'+
-  '<dl class="tplmeta"><dt>Size</dt><dd>'+S.cw+' × '+S.ch+' px</dd><dt>Layers</dt><dd data-tl></dd></dl>'+
-  '<div class="tplbtns"><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>Create</button></div></aside></div></div>';
+  '<aside class="tplside"><div class="tpll">'+(start?'Selected':'Details')+'</div><div class="tplpv"></div>'+(start?'<ol class="tplpicked"></ol>':'<label class="f">Name<input class="in" data-tn spellcheck="false"></label>')+
+  (start?'':'<dl class="tplmeta"><dt>Size</dt><dd>'+S.cw+' × '+S.ch+' px</dd><dt>Layers</dt><dd data-tl></dd></dl>')+
+  '<div class="tplbtns"><button class="btn" data-x>'+(start?'Skip':'Cancel')+'</button><button class="btn pri" data-go>Create</button></div></aside></div></div>';
  const g=d.querySelector('.tplg'),nm=d.querySelector('[data-tn]');
  const fit=()=>d.querySelectorAll('.tplv').forEach(v=>{v.firstChild.style.transform='scale('+(v.clientWidth/S.cw)+')';});
- const card=(id,cls)=>'<button class="tplc'+(cls||'')+'" role="option" data-tpl="'+esc(id)+'" aria-selected="'+(id===pick)+'">'+thumb(id)+'<b>'+esc(nameOf(id))+'</b><small>'+S.cw+' × '+S.ch+(id==='blank'?'':' · '+count(id)+' layers')+'</small></button>';
- const side=()=>{d.querySelector('.tplpv').innerHTML=thumb(pick);nm.value=nameOf(pick);d.querySelector('[data-tl]').textContent=count(pick);fit();};
+ const on=id=>start?picks.includes(id):id===pick;
+ const card=(id,cls)=>'<button class="tplc'+(cls||'')+'" role="option" data-tpl="'+esc(id)+'" aria-selected="'+on(id)+'">'+thumb(id)+'<b>'+esc(nameOf(id))+'</b><small>'+S.cw+' × '+S.ch+(id==='blank'?'':' · '+count(id)+' layers')+'</small></button>';
+ const side=()=>{d.querySelector('.tplpv').innerHTML=thumb(pick);
+  if(start){d.querySelector('.tplpicked').innerHTML=picks.map(id=>'<li>'+esc(nameOf(id))+'</li>').join('');const b=d.querySelector('[data-go]');b.disabled=!picks.length;b.textContent=picks.length>1?'Create '+picks.length+' scenes':'Create';}
+  else{nm.value=nameOf(pick);d.querySelector('[data-tl]').textContent=count(pick);}fit();};
  const draw=()=>{d.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-selected',b.dataset.cat===cat));const L=list();d.querySelector('.tpll em').textContent='('+L.length+')';
-  g.innerHTML=(cat==='All'&&!q?card('blank',' blank'):'')+L.map(t=>card(t.id)).join('')+(L.length||!q?'':'<p class="tplnone">No templates match “'+esc(q)+'”</p>');fit();const f=g.querySelector('[data-tpl]');if(f&&!g.querySelector('[data-tpl][aria-selected=true]'))select(f.dataset.tpl);};
- const select=id=>{pick=id;g.querySelectorAll('[data-tpl]').forEach(c=>c.setAttribute('aria-selected',c.dataset.tpl===id));side();};
- const go=()=>{const n=nm.value;d.remove();useTemplate(pick,n===nameOf(pick)?'':n);};
- d.onclick=ev=>{const c=ev.target.closest('[data-cat]');if(c){cat=c.dataset.cat;draw();return;}const t=ev.target.closest('[data-tpl]');if(t){select(t.dataset.tpl);return;}
+  g.innerHTML=(cat==='All'&&!q?card('blank',' blank'):'')+L.map(t=>card(t.id)).join('')+(L.length||!q?'':'<p class="tplnone">No templates match “'+esc(q)+'”</p>');fit();const f=g.querySelector('[data-tpl]');if(!start&&f&&!g.querySelector('[data-tpl][aria-selected=true]'))select(f.dataset.tpl);};
+ const select=(id,toggle)=>{pick=id;if(start&&toggle){const i=picks.indexOf(id);if(i<0)picks.push(id);else picks.splice(i,1);}g.querySelectorAll('[data-tpl]').forEach(c=>c.setAttribute('aria-selected',on(c.dataset.tpl)));side();};
+ const go=()=>{if(start){if(!picks.length)return;d.remove();startWith(picks);return;}const n=nm.value;d.remove();useTemplate(pick,n===nameOf(pick)?'':n);};
+ d.onclick=ev=>{const c=ev.target.closest('[data-cat]');if(c){cat=c.dataset.cat;draw();return;}const t=ev.target.closest('[data-tpl]');if(t){select(t.dataset.tpl,true);return;}
   if(ev.target.closest('[data-go]')){go();return;}if(ev.target===d||ev.target.closest('[data-x]'))d.remove();};
  d.querySelector('.tplq').oninput=ev=>{q=ev.target.value.trim().toLowerCase();draw();};
- d.ondblclick=ev=>{const t=ev.target.closest('[data-tpl]');if(t){select(t.dataset.tpl);go();}};
- d.onkeydown=ev=>{if(ev.key==='Escape'){d.remove();return;}if(ev.key==='Enter'&&!ev.target.closest('[data-x]')){ev.preventDefault();go();return;}
+ d.ondblclick=ev=>{if(start)return;const t=ev.target.closest('[data-tpl]');if(t){select(t.dataset.tpl);go();}};
+ d.onkeydown=ev=>{if(ev.key==='Escape'){d.remove();return;}if(ev.key===' '&&start&&ev.target.closest('[data-tpl]')){ev.preventDefault();select(ev.target.closest('[data-tpl]').dataset.tpl,true);return;}if(ev.key==='Enter'&&!ev.target.closest('[data-x]')){ev.preventDefault();go();return;}
   if(/^Arrow(Left|Right)$/.test(ev.key)&&!ev.target.matches('input')){const ids=[...g.querySelectorAll('[data-tpl]')].map(c=>c.dataset.tpl);let i=ids.indexOf(pick)+(ev.key==='ArrowRight'?1:-1);i=Math.max(0,Math.min(ids.length-1,i));select(ids[i]);g.querySelector('[data-tpl="'+ids[i]+'"]').focus();ev.preventDefault();}};
  document.body.appendChild(d);draw();side();const sc=g.querySelector('[aria-selected=true]');(sc||g.firstChild).focus();addEventListener('resize',fit);}
 
