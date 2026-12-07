@@ -453,13 +453,14 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .docp .dlen{display:flex;align-items:center;gap:6px;flex:none}
 .docp .dlen .in{width:54px}
 .docp .dlen i{font-style:normal;color:var(--mute);font-size:11px}
+.kgrp{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 28px;margin-top:6px}.kgrp h3{margin:12px 0 6px}.kgrp .keys{grid-template-columns:150px 1fr}.kgrp kbd{justify-self:start}
 </style>
 </head>
 <body>
 <div class="app">
  <header class="top">
   <span class="brand" title="Overlay Studio"><i>Ov</i></span>
-  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="object" aria-haspopup="menu">Layer</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="view" aria-haspopup="menu">View</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
+  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
@@ -966,7 +967,7 @@ const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],[
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
  view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
  window:[['Layers','F7','wlayers'],['Detect data','','wdata'],['Library','','wlib'],['-'],['Reset Essentials','','reset']],
- help:[['Keyboard shortcuts','?','keys'],['Quick start','','quick']]};
+ help:[['Keyboard shortcuts…','?','keys'],['Quick start','','quick'],['-'],['Preview','Tab','hide'],['Play animation','Space','play'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['Smart guides','Ctrl+U','snap'],['-'],['Group','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
  const dis={undo:!S.hist.length,redo:!S.fut.length,cut:!n,copy:!n,dup:!n,del:!n,paste:false,none:!n,group:!n,ungroup:!sels().some(id=>byId(id).kind==='group'),front:!n,fwd:!n,back:!n,toback:!n,tvis:!n,tlock:!n,unanim:!n,revert:!S.dirty,'':true};
  const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe,rulers:UI.rulers,guides:UI.guides,wlayers:UI.lp==='layers',wdata:UI.lp==='data',wlib:UI.lp==='lib'};
@@ -975,8 +976,14 @@ function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&
 function popAt(items,x,y){const m=$('#tmenu');m.innerHTML=items.map(([l,c,on])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"><span>${on?'✓ ':'   '}${esc(l)}</span><kbd></kbd></button>`).join('');m.style.left=Math.min(x,innerWidth-250)+'px';m.style.top=Math.min(y,innerHeight-240)+'px';m.style.display='block';m.dataset.k='ctx';const r=m.getBoundingClientRect();if(r.bottom>innerHeight-4)m.style.top=Math.max(4,innerHeight-4-r.height)+'px';}
 function closeMenu(){$('#tmenu').style.display='none';$('#tmenu').dataset.k='';document.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-expanded',false));}
 function showKeys(quick){const K=quick?[['Draw','U rectangle · T text · drop files to place'],['Select','Click = group · double-click = go inside · Ctrl+click = one layer'],['Move','Drag · arrows nudge 1 px · Shift+arrows 10 px · Alt+drag copies'],['Resize','Drag handles · Shift keeps proportions · Alt from center'],['Animate','Properties › Animation › pick a preset · Space previews'],['Preview','Tab: see the page as it will look on air · Esc returns']]:
- [['V','Move tool'],['U / M','Rectangle tool'],['T','Text tool'],['Ctrl+Shift+P','Place image or video'],['H / hold Space','Hand (pan)'],['Z','Zoom tool'],['Ctrl+0 / Ctrl+1','Fit / 100%'],['Ctrl + / −','Zoom in / out'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+C / X / V','Copy / cut / paste'],['Ctrl+J','Duplicate'],['Del','Delete'],['Ctrl+A / Ctrl+D','Select all / deselect'],['Ctrl+G / Ctrl+Shift+G','Group / ungroup'],['Ctrl+] / Ctrl+[','Forward / backward'],['Ctrl+Shift+] / [','Front / back'],['Arrows','Nudge 1 px (Shift: 10 px)'],['Ctrl+U','Smart guides on / off'],['Space (tap)','Play / pause animation'],['Tab / F1','Preview on / off'],['Ctrl+S','Save']];
- const d=document.createElement('div');d.className='modal';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${quick?'Quick start':'Keyboard shortcuts'}"><div style="display:flex;align-items:center"><h2 style="flex:1">${quick?'Quick start':'Keyboard shortcuts'}</h2><button class="ib" data-x title="Close">${ic('x',16)}</button></div><p class="lv">${quick?'Same ideas as Photoshop, Illustrator and After Effects.':'Same keys as Photoshop, Illustrator and After Effects where they exist.'}</p><div class="keys cols3" style="margin-top:12px">${K.map(([k,v])=>`<kbd style="justify-self:start">${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div></div>`;
+ [['Tools'],['V','Move'],['U / M','Rectangle'],['T','Text'],['Ctrl+Shift+P','Place image / video'],['H / hold Space','Hand (pan)'],['Z','Zoom'],
+  ['Select'],['Click','Select (group or layer, see Auto-select)'],['Double-click','Go inside a group'],['Ctrl+click','Select one layer'],['Shift+click','Add to selection'],['Ctrl+A','Select all'],['Ctrl+D','Deselect'],['Ctrl+Shift+I','Inverse'],['Esc','Deselect'],
+  ['Move & resize'],['Drag','Move'],['Alt+drag','Copy'],['Arrows','Nudge 1 px'],['Shift+arrows','Nudge 10 px'],['Hold Ctrl while dragging','Ignore smart guides'],['Shift+drag handle','Keep proportions'],['Alt+drag handle','Resize from center'],
+  ['Edit'],['Ctrl+Z','Undo'],['Ctrl+Shift+Z / Ctrl+Y','Redo'],['Ctrl+C','Copy'],['Ctrl+X','Cut'],['Ctrl+V','Paste (layers, or images from other apps)'],['Ctrl+J','Duplicate'],['Del','Delete'],
+  ['Layer'],['Ctrl+G','Group'],['Ctrl+Shift+G','Ungroup'],['Ctrl+]','Bring forward'],['Ctrl+[','Send backward'],['Ctrl+Shift+]','Bring to front'],['Ctrl+Shift+[','Send to back'],['Ctrl+,','Hide / show'],['Ctrl+/','Lock / unlock'],['F7','Layers / Detect data / Library'],
+  ['View'],['Ctrl + / −','Zoom in / out'],['Ctrl+scroll','Zoom at pointer'],['Ctrl+0','Fit on screen'],['Ctrl+1','Actual size'],['Ctrl+U','Smart guides on / off'],
+  ['Preview & file'],['Tab / F1','Preview on / off'],['Space (tap)','Play animation'],['Ctrl+S','Save'],['Drop files','Place on the canvas']];
+ const d=document.createElement('div');d.className='modal';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${quick?'Quick start':'Keyboard shortcuts'}"><div style="display:flex;align-items:center"><h2 style="flex:1">${quick?'Quick start':'Keyboard shortcuts'}</h2><button class="ib" data-x title="Close">${ic('x',16)}</button></div>${quick?`<div class="keys" style="margin-top:12px">${K.map(([k,v])=>`<kbd style="justify-self:start">${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div>`:`<div class="kgrp">${K.reduce((h,[k,v])=>v===undefined?h+(h?'</div></section>':'')+`<section><h3>${esc(k)}</h3><div class="keys">`:h+`<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`,'')}</div></section></div>`}</div>`;
  d.onclick=ev=>{if(ev.target===d||ev.target.closest('[data-x]'))d.remove();};d.onkeydown=ev=>{if(ev.key==='Escape')d.remove();};document.body.appendChild(d);d.querySelector('[data-x]').focus();}
 // ---------- commands ----------
 function run(c,el){const e=S.sel&&byId(S.sel);
