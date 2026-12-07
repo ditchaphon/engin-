@@ -556,7 +556,7 @@ body.clean .playb{display:none}
    <div class="pane props"><div class="ph"><span>Properties</span></div><div id="ins"></div></div>
    <div class="rz h" data-rz="split" title="Drag to resize" role="separator" aria-orientation="horizontal"></div>
    <div class="lpw" id="leftCol"><div class="lay">
-    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><button role="tab" data-lp="data" aria-selected="false">Data</button><em id="layCount"></em></div>
+    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><em id="layCount"></em></div>
     <div class="lopts" id="lopts"></div>
     <input class="lsearch" id="laySearch" placeholder="Search" aria-label="Search layers" spellcheck="false">
     <div class="tree" id="tree" role="tree"></div>
@@ -1124,11 +1124,11 @@ const MENUS={file:[['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
  view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
- window:[['Layers','F7','wlayers'],['Detect data','','wdata'],['Library','','wlib'],['-'],['Reset Essentials','','reset']],
+ window:[['Layers','F7','wlayers'],['-'],['Reset Essentials','','reset']],
  help:[['Keyboard shortcuts…','?','keys'],['Quick start','','quick'],['-'],['Preview','Tab','hide'],['Play animation','Space','play'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['Smart guides','Ctrl+U','snap'],['-'],['Group','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
  const dis={undo:!S.hist.length,redo:!S.fut.length,cut:!n,copy:!n,dup:!n,del:!n,paste:false,none:!n,group:!n,ungroup:!sels().some(id=>byId(id).kind==='group'),front:!n,fwd:!n,back:!n,toback:!n,tvis:!n,tlock:!n,unanim:!n,revert:!S.dirty,'':true};
- const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe,rulers:UI.rulers,guides:UI.guides,wlayers:UI.lp==='layers',wdata:UI.lp==='data',wlib:UI.lp==='lib'};
+ const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe,rulers:UI.rulers,guides:UI.guides,wlayers:UI.lp==='layers'};
  m.innerHTML=MENUS[k].map(([l,s,c])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"${dis[c]?' disabled':''}><span>${c in chk?(chk[c]?'✓ ':'   '):''}${esc(l)}</span><kbd>${s}</kbd></button>`).join('');
  const r=btn.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=r.bottom+2+'px';m.style.display='block';m.dataset.k=k;document.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-expanded',b===btn));}
 function popAt(items,x,y){const m=$('#tmenu');m.innerHTML=items.map(([l,c,on])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"><span>${on?'✓ ':'   '}${esc(l)}</span><kbd></kbd></button>`).join('');m.style.left=Math.min(x,innerWidth-250)+'px';m.style.top=Math.min(y,innerHeight-240)+'px';m.style.display='block';m.dataset.k='ctx';const r=m.getBoundingClientRect();if(r.bottom>innerHeight-4)m.style.top=Math.max(4,innerHeight-4-r.height)+'px';}
@@ -1138,7 +1138,7 @@ function showKeys(quick){const K=quick?[['Draw','U rectangle · T text · drop f
   ['Select'],['Click','Select (group or layer, see Auto-select)'],['Double-click','Go inside a group'],['Ctrl+click','Select one layer'],['Shift+click','Add to selection'],['Ctrl+A','Select all'],['Ctrl+D','Deselect'],['Ctrl+Shift+I','Inverse'],['Esc','Deselect'],
   ['Move & resize'],['Drag','Move'],['Alt+drag','Copy'],['Arrows','Nudge 1 px'],['Shift+arrows','Nudge 10 px'],['Hold Ctrl while dragging','Ignore smart guides'],['Shift+drag handle','Keep proportions'],['Alt+drag handle','Resize from center'],
   ['Edit'],['Ctrl+Z','Undo'],['Ctrl+Shift+Z / Ctrl+Y','Redo'],['Ctrl+C','Copy'],['Ctrl+X','Cut'],['Ctrl+V','Paste (layers, or images from other apps)'],['Ctrl+J','Duplicate'],['Del','Delete'],
-  ['Layer'],['Ctrl+G','Group'],['Ctrl+Shift+G','Ungroup'],['Ctrl+]','Bring forward'],['Ctrl+[','Send backward'],['Ctrl+Shift+]','Bring to front'],['Ctrl+Shift+[','Send to back'],['Ctrl+,','Hide / show'],['Ctrl+/','Lock / unlock'],['F7','Layers / Detect data / Library'],
+  ['Layer'],['Ctrl+G','Group'],['Ctrl+Shift+G','Ungroup'],['Ctrl+]','Bring forward'],['Ctrl+[','Send backward'],['Ctrl+Shift+]','Bring to front'],['Ctrl+Shift+[','Send to back'],['Ctrl+,','Hide / show'],['Ctrl+/','Lock / unlock'],['F7','Layers'],
   ['View'],['Ctrl + / −','Zoom in / out'],['Ctrl+scroll','Zoom at pointer'],['Ctrl+0','Fit on screen'],['Ctrl+1','Actual size'],['Ctrl+U','Smart guides on / off'],
   ['Preview & file'],['Tab / F1','Preview on / off'],['Space (tap)','Play animation'],['Ctrl+S','Save'],['Ctrl+O','Open'],['Ctrl+E','Export'],['Drop files','Place on the canvas']];
  const d=document.createElement('div');d.className='modal';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${quick?'Quick start':'Keyboard shortcuts'}"><div style="display:flex;align-items:center"><h2 style="flex:1">${quick?'Quick start':'Keyboard shortcuts'}</h2><button class="ib" data-x title="Close">${ic('x',16)}</button></div>${quick?`<div class="keys" style="margin-top:12px">${K.map(([k,v])=>`<kbd style="justify-self:start">${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div>`:`<div class="kgrp">${K.reduce((h,[k,v])=>v===undefined?h+(h?'</div></section>':'')+`<section><h3>${esc(k)}</h3><div class="keys">`:h+`<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`,'')}</div></section></div>`}</div>`;
@@ -1158,7 +1158,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'play':tlPlay();break;
   case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;case 'dfile':stopFile();break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
-  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'wdata':setLP('data');break;case 'wlib':setLP('lib');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
+  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();renderIns();toast(UI.snap?'Smart guides on':'Smart guides off');break;
   case 'hide':setClean(true);break;
   case 'keys':showKeys(false);break;case 'quick':showKeys(true);break;
@@ -1347,7 +1347,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style
  if(k==='Delete'||k==='Backspace'){ev.preventDefault();delSel();return;}
  if(k.startsWith('Arrow')){ev.preventDefault();const s=ev.shiftKey?10:1;nudge(k==='ArrowLeft'?-s:k==='ArrowRight'?s:0,k==='ArrowUp'?-s:k==='ArrowDown'?s:0);return;}
  if(k==='Escape'){selectSet([]);return;}
- if(k==='F7'){ev.preventDefault();setLP(UI.lp==='layers'?'data':'layers');return;}
+ if(k==='F7'){ev.preventDefault();setLP('layers');return;}
 
  if(k==='?'){showKeys(false);return;}
  const tools={v:'move',u:'rect',m:'rect',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
@@ -1375,42 +1375,10 @@ const FLN={'player.name':'Player name','player.hero':'Hero','player.hero_display
 const fl=k=>FLN[k]||(/^player\.items\[(\d)\]$/.test(k)?'Item '+(+k.match(/\d/)[0]+1):/^banned_heroes\[(\d)\]$/.test(k)?'Ban '+(+k.match(/\d/)[0]+1):k);
 // friendlier binding picker (plain names; the raw key stays in the tooltip)
 function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field" title="${esc(b.field)}">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,fl(k))).join('')}</optgroup>`).join('')}</select>`;}
-const DCOMP=[
- {g:'Player',who:'player',items:[['Player name','text','player.name'],['Hero name','text','player.hero'],['Hero portrait','image','player.hero'],['K / D / A','text','player.kda'],['Kills','text','player.kills'],['Deaths','text','player.deaths'],['Assists','text','player.assists'],['Gold','text','player.gold'],['Respawn timer','text','player.respawn_timer'],['Picking now (show / hide)','show','player.is_active'],...[0,1,2,3,4,5].map(i=>[`Item ${i+1}`,'image',`player.items[${i}]`])]},
- {g:'Team',who:'team',items:[['Team name','text','team.name'],['Series score','text','team.score'],['Team kills','text','team.kills'],['Team gold','text','team.gold']]},
- {g:'Match',items:[['Match time','text','match.time'],['Tournament name','text','tournament.name'],['Match title','text','match.title'],['Phase','text','phase']]},
- {g:'Draft',items:[['Draft timer','text','draft.seconds_remaining'],['Draft timer bar','bar','draft.seconds_remaining'],['Ban / pick label','text','draft.action'],...[0,1,2,3,4,5,6,7].map(i=>[`Ban ${i+1} portrait`,'image',`banned_heroes[${i}]`])]}];
-S.dp={player:'blue1',team:'blue',q:''};
-const DTG={text:'Text',image:'Asset',bar:'Fill',show:'Visible'};
-function dcBind(G,kind,field){const o={player:S.dp.player,team:S.dp.team};if(kind==='show')o.rule='IsTrue';return NB(DTG[kind],field,o);}
-function dcVal(G,it){try{const b=dcBind(G,it[1],it[2]),r=evalB(b);if(!r.has)return '—';if(it[1]==='image'||it[1]==='text'&&/^(player\.hero$|banned)/.test(it[2])){const A=findAsset('heroes',r.raw,'Default');return A&&A.label||r.raw;}return r.raw;}catch(_){return '—';}}
 function setLP(k){UI.lp=k;keepUI();renderLP();}
-function renderLP(){if(UI.lp==='lib')UI.lp='layers';const lay=$('#leftCol .lay');if(!lay)return;const d=UI.lp!=='layers';lay.classList.toggle('dmode',d);document.querySelectorAll('[data-lp]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lp===UI.lp));if(UI.lp==='data')renderDP();else if(UI.lp==='lib')renderLib();}
-function renderDP(){const box=$('#dpanel');if(!box||UI.lp!=='data'||S.tab!=='layouts')return;const q=S.dp.q.toLowerCase();
- const pl=PLAYERS.find(p=>p[0]===S.dp.player)||PLAYERS[0];
- let h=`<div class="dptop"><label class="f">Player<select class="in" data-dp="player">${PLAYERS.map(([v,l])=>opt(v,S.dp.player,`${l} · ${dpName(v)}`.replace(/ · $/,''))).join('')}</select></label>
-  <div class="f">Team<div class="seg"><button data-dp="team" data-v="blue" aria-pressed="${S.dp.team==='blue'}">Blue</button><button data-dp="team" data-v="red" aria-pressed="${S.dp.team==='red'}">Red</button></div></div></div>
-  <input class="lsearch" data-dp="q" placeholder="Search data" value="${esc(S.dp.q)}" aria-label="Search data" spellcheck="false">
-  `;
- DCOMP.forEach((G,gi)=>{const rows=G.items.map((it,ii)=>[it,ii]).filter(([it])=>!q||it[0].toLowerCase().includes(q));if(!rows.length)return;
-  h+=`<div class="dpg">${G.g}${G.who==='player'?` <em>${esc(pl[1])}</em>`:G.who==='team'?` <em>${S.dp.team==='blue'?'Blue':'Red'}</em>`:''}</div>`+rows.map(([it,ii])=>`<button class="drow" draggable="true" data-dc="${gi}|${ii}" title="Add “${esc(it[0])}”">${kic({text:'text',image:'image',bar:'progress',show:'group'}[it[1]])}<span>${esc(it[0])}</span><em>${esc(dcVal(G,it))}</em></button>`).join('');});
- const st=box.scrollTop,f=document.activeElement&&document.activeElement.dataset.dp==='q';box.innerHTML=h;box.scrollTop=st;if(f){const i=box.querySelector('[data-dp="q"]');i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
-function dpName(v){try{const r=evalB(NB('Text','player.name',{player:v}));return r.has?r.raw:'';}catch(_){return '';}}
+function renderLP(){UI.lp='layers';const lay=$('#leftCol .lay');if(!lay)return;const d=UI.lp!=='layers';lay.classList.toggle('dmode',d);document.querySelectorAll('[data-lp]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lp===UI.lp));}
 function viewCenter(){const r=$('#cv').getBoundingClientRect();const p=toW({clientX:r.left+r.width/2,clientY:r.top+r.height/2});return {x:Math.max(0,Math.min(S.cw,p.x)),y:Math.max(0,Math.min(S.ch,p.y))};}
-function dcAdd(key,pt){const [gi,ii]=key.split('|').map(Number),G=DCOMP[gi],it=G&&G.items[ii];if(!it)return;const [lab,kind,field]=it;
- const who=G.who==='player'?(PLAYERS.find(p=>p[0]===S.dp.player)||['',''])[1]+' · ':G.who==='team'?(S.dp.team==='blue'?'Blue':'Red')+' · ':'';
- const k={text:'text',image:'image',bar:'progress',show:'panel'}[kind],sz={text:[360,56],image:[160,160],progress:[400,12],panel:[200,200]}[k],c=pt||viewCenter();
- const extra={name:who+lab,binds:[dcBind(G,kind,field)]};if(k==='text')Object.assign(extra,{text:lab,size:40,align:'center'});if(kind==='show')Object.assign(extra,{color:'#F5C451',ca:.35});
- const e=addEl(k,{x:c.x-sz[0]/2,y:c.y-sz[1]/2,w:sz[0],h:sz[1]},extra);if(e){applyData&&applyData(true);renderStage();renderIns();toast(`Added ${extra.name}`);}}
-$('#leftCol').addEventListener('click',ev=>{const t=ev.target.closest('[data-lp]');if(t){setLP(t.dataset.lp);return;}
- const r=ev.target.closest('[data-dc]');if(r){dcAdd(r.dataset.dc);return;}
- const b=ev.target.closest('button[data-dp="team"]');if(b){S.dp.team=b.dataset.v;renderDP();}});
-$('#leftCol').addEventListener('change',ev=>{if(ev.target.dataset.dp==='player'){S.dp.player=ev.target.value;renderDP();}});
-$('#leftCol').addEventListener('input',ev=>{if(ev.target.dataset.dp==='q'){S.dp.q=ev.target.value;renderDP();}});
-$('#leftCol').addEventListener('dragstart',ev=>{const r=ev.target.closest&&ev.target.closest('[data-dc]');if(!r)return;ev.dataTransfer.setData('text/x-dc',r.dataset.dc);ev.dataTransfer.effectAllowed='copy';});
-$('#cv').addEventListener('dragover',ev=>{if([...ev.dataTransfer.types].includes('text/x-dc')){ev.preventDefault();ev.dataTransfer.dropEffect='copy';}});
-$('#cv').addEventListener('drop',ev=>{const k=ev.dataTransfer.getData('text/x-dc');if(!k)return;ev.preventDefault();dcAdd(k,toW(ev));});
-setInterval(()=>{if(UI.lp==='data'&&!document.hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dpanel select')))renderDP();},1000);
+$('#leftCol').addEventListener('click',ev=>{const t=ev.target.closest('[data-lp]');if(t){setLP(t.dataset.lp);return;}});
 renderLP();
 // ---------- right-click menus (canvas and layers), like Photoshop / Illustrator ----------
 function ctxItems(on){if(!on)return [['Paste','paste'],['Select all','all'],['-'],['Fit on screen','fit']];
