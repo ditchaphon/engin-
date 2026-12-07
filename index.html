@@ -524,7 +524,7 @@ body.clean .playb{display:none}
    <div class="pane props"><div class="ph"><span>Properties</span></div><div id="ins"></div></div>
    <div class="rz h" data-rz="split" title="Drag to resize" role="separator" aria-orientation="horizontal"></div>
    <div class="lpw" id="leftCol"><div class="lay">
-    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><button role="tab" data-lp="data" aria-selected="false">Detect data</button><button role="tab" data-lp="lib" aria-selected="false">Library</button><em id="layCount"></em></div>
+    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><button role="tab" data-lp="data" aria-selected="false">Detect data</button><em id="layCount"></em></div>
     <div class="lopts" id="lopts"></div>
     <input class="lsearch" id="laySearch" placeholder="Search" aria-label="Search layers" spellcheck="false">
     <div class="tree" id="tree" role="tree"></div>
@@ -964,7 +964,7 @@ function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return
   h+=sec('md',e.media==='video'?'Video':'Image',`
   ${e.media!=='solid'?`<button class="btn" data-cmd="upload">${e.src?'Replace':'Choose'} ${e.media==='video'?'video (MP4 / MOV / WebM)':'image (PNG / JPG / WebP)'}…</button>
   <label class="f">File<input class="in" data-k="asset" value="${esc(e.asset)}" placeholder="${e.binds.some(b=>b.target==='Asset')?'Comes from the data binding':'No file'}" spellcheck="false"></label>
-  <div class="f">Fit<div class="seg">${[['contain','Fit'],['cover','Fill'],['fill','Stretch']].map(([k,l])=>`<button data-cmd="fit" data-v="${k}" aria-pressed="${fit===k}">${l}</button>`).join('')}</div></div>
+  <div class="f">Fit<div class="seg">${[['contain','Fit'],['cover','Fill']].map(([k,l])=>`<button data-cmd="fit" data-v="${k}" aria-pressed="${fit===k}">${l}</button>`).join('')}</div></div>
   ${e.media==='video'?`<label class="ck"><input type="checkbox" data-k="loop"${e.loop?' checked':''}>Loop (muted)</label>`:''}`:''}`);}
  if(e.kind==='progress')h+=sec('pb','Bar',`<label class="f">Fill when no data: ${Math.round(e.ufill*100)}%<input type="range" min="0" max="100" data-k="ufill" data-pct value="${Math.round(e.ufill*100)}"></label>`);
  if(e.kind==='model')h+=sec('mo','3D model (older projects)',`<label class="f">Asset<input class="in" data-k="asset" value="${esc(e.asset)}" spellcheck="false"></label>`);
@@ -1186,7 +1186,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style
  if(k==='Delete'||k==='Backspace'){ev.preventDefault();delSel();return;}
  if(k.startsWith('Arrow')){ev.preventDefault();const s=ev.shiftKey?10:1;nudge(k==='ArrowLeft'?-s:k==='ArrowRight'?s:0,k==='ArrowUp'?-s:k==='ArrowDown'?s:0);return;}
  if(k==='Escape'){selectSet([]);return;}
- if(k==='F7'){ev.preventDefault();setLP(UI.lp==='layers'?'data':UI.lp==='data'?'lib':'layers');return;}
+ if(k==='F7'){ev.preventDefault();setLP(UI.lp==='layers'?'data':'layers');return;}
 
  if(k==='?'){showKeys(false);return;}
  const tools={v:'move',u:'rect',m:'rect',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
@@ -1224,7 +1224,7 @@ const DTG={text:'Text',image:'Asset',bar:'Fill',show:'Visible'};
 function dcBind(G,kind,field){const o={player:S.dp.player,team:S.dp.team};if(kind==='show')o.rule='IsTrue';return NB(DTG[kind],field,o);}
 function dcVal(G,it){try{const b=dcBind(G,it[1],it[2]),r=evalB(b);if(!r.has)return '—';if(it[1]==='image'||it[1]==='text'&&/^(player\.hero$|banned)/.test(it[2])){const A=findAsset('heroes',r.raw,'Default');return A&&A.label||r.raw;}return r.raw;}catch(_){return '—';}}
 function setLP(k){UI.lp=k;keepUI();renderLP();}
-function renderLP(){const lay=$('#leftCol .lay');if(!lay)return;const d=UI.lp!=='layers';lay.classList.toggle('dmode',d);document.querySelectorAll('[data-lp]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lp===UI.lp));if(UI.lp==='data')renderDP();else if(UI.lp==='lib')renderLib();}
+function renderLP(){if(UI.lp==='lib')UI.lp='layers';const lay=$('#leftCol .lay');if(!lay)return;const d=UI.lp!=='layers';lay.classList.toggle('dmode',d);document.querySelectorAll('[data-lp]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lp===UI.lp));if(UI.lp==='data')renderDP();else if(UI.lp==='lib')renderLib();}
 function renderDP(){const box=$('#dpanel');if(!box||UI.lp!=='data'||S.tab!=='layouts')return;const q=S.dp.q.toLowerCase();
  const pl=PLAYERS.find(p=>p[0]===S.dp.player)||PLAYERS[0];
  let h=`<div class="dptop"><label class="f">Player<select class="in" data-dp="player">${PLAYERS.map(([v,l])=>opt(v,S.dp.player,`${l} · ${dpName(v)}`.replace(/ · $/,''))).join('')}</select></label>
