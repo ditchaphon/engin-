@@ -454,13 +454,20 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .docp .dlen .in{width:54px}
 .docp .dlen i{font-style:normal;color:var(--mute);font-size:11px}
 .kgrp{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 28px;margin-top:6px}.kgrp h3{margin:12px 0 6px}.kgrp .keys{grid-template-columns:150px 1fr}.kgrp kbd{justify-self:start}
+.tpld{max-width:900px!important}
+.tplg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:14px}
+.tplc{display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid #3a3a3a;border-radius:6px;background:#262626;color:var(--ink);text-align:left}
+.tplc:hover,.tplc:focus-visible{border-color:var(--acc);background:#2c2c2c;outline:none}
+.tplv{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:3px;background:repeating-conic-gradient(#3a3a3a 0 25%,#2e2e2e 0 50%) 0 0/12px 12px;pointer-events:none}
+.tplst{position:absolute;left:0;top:0;transform-origin:0 0}
+.tplc b{font-weight:500;font-size:12px}
 </style>
 </head>
 <body>
 <div class="app">
  <header class="top">
   <span class="brand" title="Overlay Studio"><i>Ov</i></span>
-  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
+  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="tpl" aria-haspopup="menu">Template</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
@@ -605,6 +612,11 @@ function pSide(){const a=[];scoreboard(a,47);
  banTray(a,'blue',44,94,252,70);banTray(a,'red',1638,94,252,70);
  for(let i=0;i<5;i++){card(a,'blue',i,44,193+i*173,258,143);card(a,'red',i,1632,193+i*173,258,143);}
  return a;}
+// ---------- templates (add more here: {id, name, build}) ----------
+const TEMPLATES=[
+ {id:'lower',name:'League lower third',build:pLower},
+ {id:'bottom',name:'Bottom player cards',build:pBottom},
+ {id:'side',name:'Side player cards',build:pSide}];
 const S={pages:[{id:'p1',name:'League lower third',els:pLower()},{id:'p2',name:'Bottom player cards',els:pBottom()},{id:'p3',name:'Side player cards',els:pSide()}],
  cur:'p2',program:'p1',cw:1920,ch:1080,clean:false,sel:null,extra:[],pin:false,open:{},secOff:{},colorOpen:true,readable:true,hist:[],fut:[],dirty:false,saved:null};
 S.saved=JSON.stringify(S.pages);
@@ -964,11 +976,12 @@ const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],[
  edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Clear','Del','del'],['-'],['Document setup…','','canvas']],
  select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
+ tpl:[],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
  view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
  window:[['Layers','F7','wlayers'],['Detect data','','wdata'],['Library','','wlib'],['-'],['Reset Essentials','','reset']],
  help:[['Keyboard shortcuts…','?','keys'],['Quick start','','quick'],['-'],['Preview','Tab','hide'],['Play animation','Space','play'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['Smart guides','Ctrl+U','snap'],['-'],['Group','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']]};
-function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
+function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;MENUS.tpl=[['Browse templates…','','tplbrowse'],['-'],...TEMPLATES.map(t=>[t.name,'','tpl:'+t.id])];if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
  const dis={undo:!S.hist.length,redo:!S.fut.length,cut:!n,copy:!n,dup:!n,del:!n,paste:false,none:!n,group:!n,ungroup:!sels().some(id=>byId(id).kind==='group'),front:!n,fwd:!n,back:!n,toback:!n,tvis:!n,tlock:!n,unanim:!n,revert:!S.dirty,'':true};
  const chk={snap:UI.snap,grid:UI.grid,safe:UI.safe,rulers:UI.rulers,guides:UI.guides,wlayers:UI.lp==='layers',wdata:UI.lp==='data',wlib:UI.lp==='lib'};
  m.innerHTML=MENUS[k].map(([l,s,c])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"${dis[c]?' disabled':''}><span>${c in chk?(chk[c]?'✓ ':'   '):''}${esc(l)}</span><kbd>${s}</kbd></button>`).join('');
@@ -986,7 +999,7 @@ function showKeys(quick){const K=quick?[['Draw','U rectangle · T text · drop f
  const d=document.createElement('div');d.className='modal';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${quick?'Quick start':'Keyboard shortcuts'}"><div style="display:flex;align-items:center"><h2 style="flex:1">${quick?'Quick start':'Keyboard shortcuts'}</h2><button class="ib" data-x title="Close">${ic('x',16)}</button></div>${quick?`<div class="keys" style="margin-top:12px">${K.map(([k,v])=>`<kbd style="justify-self:start">${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div>`:`<div class="kgrp">${K.reduce((h,[k,v])=>v===undefined?h+(h?'</div></section>':'')+`<section><h3>${esc(k)}</h3><div class="keys">`:h+`<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`,'')}</div></section></div>`}</div>`;
  d.onclick=ev=>{if(ev.target===d||ev.target.closest('[data-x]'))d.remove();};d.onkeydown=ev=>{if(ev.key==='Escape')d.remove();};document.body.appendChild(d);d.querySelector('[data-x]').focus();}
 // ---------- commands ----------
-function run(c,el){const e=S.sel&&byId(S.sel);
+function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}if(c==='tplbrowse'){browseTemplates();return;}const e=S.sel&&byId(S.sel);
  switch(c){
   case 'save':save();break;case 'saveas':download('rov-overlay-project.json',JSON.stringify(projectObj(),null,1));toast('Project downloaded as rov-overlay-project.json');break;
   case 'open':pickFiles('.json,application/json').then(async([f])=>{if(!f)return;try{loadProject(JSON.parse(await f.text()));applyData(true);T.t=null;renderAll();S.setDirty=true;renderTop();toast(`Opened ${f.name}. Save to keep it as the project.`);log('Opened project '+f.name);}catch(er){toast('Cannot open: '+er.message);log('Open project: '+er.message,'error');}});break;
@@ -1390,6 +1403,16 @@ $('#dpanel').addEventListener('dragstart',ev=>{const b=ev.target.closest&&ev.tar
 $('#cv').addEventListener('dragover',ev=>{if([...ev.dataTransfer.types].includes('text/x-lib')){ev.preventDefault();ev.dataTransfer.dropEffect='copy';}});
 $('#cv').addEventListener('drop',ev=>{const k=ev.dataTransfer.getData('text/x-lib');if(k===''||!S.lib)return;ev.preventDefault();libAdd(+k,toW(ev));});
 
+
+// ---------- templates: each one opens as a new page ----------
+function useTemplate(id){const t=TEMPLATES.find(x=>x.id===id);if(!t)return;let name=t.name,n=2;while(S.pages.some(p=>p.name===name))name=t.name+' '+n++;
+ mutate(()=>{const p={id:'p'+Date.now(),name,els:t.build(),dur:2};S.pages.push(p);S.cur=p.id;S.sel=null;S.extra=[];T.t=null;},'Template: '+t.name);V.fit=true;layoutStage();renderOpts();}
+function browseTemplates(){const d=document.createElement('div');d.className='modal';
+ d.innerHTML='<div role="dialog" aria-modal="true" aria-label="Templates" class="tpld"><div style="display:flex;align-items:center"><h2 style="flex:1">Templates</h2><button class="ib" data-x title="Close">'+ic('x',16)+'</button></div><div class="tplg">'+
+  TEMPLATES.map(t=>'<button class="tplc" data-tpl="'+esc(t.id)+'"><span class="tplv"><span class="tplst" style="width:'+S.cw+'px;height:'+S.ch+'px">'+pageHTML({els:t.build()},true)+'</span></span><b>'+esc(t.name)+'</b></button>').join('')+'</div></div>';
+ const fit=()=>d.querySelectorAll('.tplv').forEach(v=>{const st=v.firstChild;st.style.transform='scale('+(v.clientWidth/S.cw)+')';});
+ d.onclick=ev=>{const c=ev.target.closest('[data-tpl]');if(c){d.remove();useTemplate(c.dataset.tpl);return;}if(ev.target===d||ev.target.closest('[data-x]'))d.remove();};
+ d.onkeydown=ev=>{if(ev.key==='Escape')d.remove();};document.body.appendChild(d);fit();d.querySelector('.tplc').focus();}
 
 boot();
 }
