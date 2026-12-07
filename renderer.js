@@ -103,7 +103,7 @@ function resolve(e, only) {
 const FPS = 30, rt = t => Math.round(t * FPS) / FPS;
 const AP = ['pos', 'sc', 'ro', 'op'], APD = { pos: [0, 0], sc: 1, ro: 0, op: 1 };
 const EZ = { linear: u => u, in: u => u * u * u, out: u => 1 - (1 - u) ** 3, inout: u => u < .5 ? 4 * u * u * u : 1 - ((-2 * u + 2) ** 3) / 2, hold: () => 0 };
-const EZN = { linear: 'Linear', in: 'Ease in', out: 'Ease out', inout: 'Easy ease', hold: 'Hold' };
+const EZN = { linear: 'Linear', in: 'Ease in', out: 'Ease out', inout: 'Ease in-out', hold: 'Cut' };
 const lerp = (a, b, u) => Array.isArray(a) ? a.map((x, i) => x + ((b[i] ?? x) - x) * u) : a + (b - a) * u;
 function kval(ks, t) {
   if (!ks || !ks.length) return null; if (t <= ks[0].t) return ks[0].v;

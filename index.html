@@ -217,6 +217,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .presets{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
 .presets button{height:32px;overflow:hidden;border-radius:4px;border:1px solid #4a4a4a;background:var(--p2);display:grid;place-items:center;gap:0;font-size:11px;padding:4px 2px;color:var(--ink)}
 .presets button:hover{border-color:var(--acc)}
+.presets button[aria-pressed=true]{border-color:var(--acc);background:#378ef033;box-shadow:inset 0 0 0 1px var(--acc)}
 .presets svg{width:16px;height:16px;color:var(--kf)}
 .presets [data-cmd=unanim] svg{color:var(--mute)}
 .presets [data-preset=fade]:hover svg{animation:pvFade .9s ease-out infinite}.presets [data-preset=left]:hover svg{animation:pvL .9s ease-out infinite}
@@ -1041,9 +1042,11 @@ const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;return 
 function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
-function animSec(n,more=''){const a=S.ap;return sec('an','Animation',` <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}" aria-label="${l}">${ic(i,16)}</button>`).join('')}<button data-cmd="unanim" title="None" aria-label="None">${ic('x',16)}</button></div>
- <details class="subd"><summary>Timing</summary><div class="f3">${num('ap.start','Delay (s)',a.start,{step:.05,min:0})}${num('ap.dur','Duration (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
- <div class="f2">${num('ap.dist','Distance',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>${more?'<div class="loopx">'+more+'</div>':''}`);}
+function animSec(n,more=''){const R=rootsOf(sels()).filter(e=>e.an),ks=[...new Set(R.map(e=>e.an.k))],cur=ks.length===1&&R.length===rootsOf(sels()).length?ks[0]:'';
+ if(R.length){const {k,...v}=R[0].an;Object.assign(S.ap,v);}const a=S.ap,slide=R.some(e=>SLIDES.includes(e.an.k));
+ return sec('an','Animation',` <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}" aria-label="${l}" aria-pressed="${k===cur}">${ic(i,16)}</button>`).join('')}<button data-cmd="unanim" title="None" aria-label="None">${ic('x',16)}</button></div>
+ ${R.length?`<details class="subd" open><summary>Timing</summary><div class="f${n>1?3:2}">${num('ap.start','Delay (s)',a.start,{step:.05,min:0})}${num('ap.dur','Duration (s)',a.dur,{step:.05,min:.05})}${n>1?num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0}):''}</div>
+ <div class="f2">${slide?num('ap.dist','Distance',a.dist,{step:10}):''}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>`:''}${more?'<div class="loopx">'+more+'</div>':''}`);}
 function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
  if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Scene</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Scene name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button><label class="dlen" title="Animation length"><span class="sc dl">Length</span><input class="in" type="number" data-k="pg.dur" value="${r2(pdur(p))}" step="0.1" min="0.1"><i>s</i></label></div></div>`;return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
@@ -1096,17 +1099,22 @@ function setMulti(k,v){const ss=sels().map(byId),roots=rootsOf(sels());if(!isFin
  if(k==='X'||k==='Y')moveBy(roots,k==='X'?Math.round(v-b.x):0,k==='Y'?Math.round(v-b.y):0);
  else if(k==='W'||k==='H')scaleSet(snapItems(roots),b,{x:b.x,y:b.y,w:k==='W'?Math.max(1,v):b.w,h:k==='H'?Math.max(1,v):b.h},true);
  else if(k==='R')ss.forEach(e=>e.rot=v);else if(k==='O')ss.forEach(e=>e.op=Math.max(0,Math.min(100,v))/100);}
-function applyPreset(kind){const roots=rootsOf(sels());if(!roots.length){toast('Select layers to animate.');return;}const a=S.ap,p=page();let end=0;
- mutate(()=>{roots.forEach((e,i)=>{const st=rt(Math.max(0,+a.start||0)+i*(+a.stag||0)),du=Math.max(.05,+a.dur||.5),en=rt(st+du),ez=a.ease||'out',d=+a.dist||0;
+const SLIDES=['left','right','top','bottom'];
+function animEl(e,i,kind,a){const st=rt(Math.max(0,+a.start||0)+i*(+a.stag||0)),du=Math.max(.05,+a.dur||.5),en=rt(st+du),ez=a.ease||'out',d=+a.dist||0;
   const K=(pp,list)=>{dropProp(e,pp);list.forEach(([t,v])=>setKey(e,pp,t,v));const ks=kfs(e,pp);ks.forEach((k,j)=>k.e=j<ks.length-1?ez:'linear');};
   const fade=()=>K('op',[[st,0],[en,1]]);
   if(kind==='fade')fade();
   else if(['left','right','top','bottom'].includes(kind)){const v={left:[-d,0],right:[d,0],top:[0,-d],bottom:[0,d]}[kind];K('pos',[[st,v],[en,[0,0]]]);fade();}
   else if(kind==='scale'){K('sc',[[st,.6],[en,1]]);fade();}
   else if(kind==='pop'){K('sc',[[st,0],[rt(st+du*.7),1.12],[en,1]]);K('op',[[st,0],[rt(st+du*.3),1]]);}
-  end=Math.max(end,en);});if(end>pdur(p))p.dur=rt(end+.1);},`Animation: ${PRESETS.find(x=>x[0]===kind)[2]}`);
+  e.an={k:kind,start:+a.start||0,dur:du,stag:+a.stag||0,dist:d,ease:ez};return en;}
+function applyPreset(kind){const roots=rootsOf(sels());if(!roots.length){toast('Select layers to animate.');return;}const p=page();let end=0;
+ mutate(()=>{roots.forEach((e,i)=>{end=Math.max(end,animEl(e,i,kind,S.ap));});if(end>pdur(p))p.dur=rt(end+.1);},`Animation: ${PRESETS.find(x=>x[0]===kind)[2]}`);
  tlStop(true);tlPlay(0);}
-function unanim(){const ss=sels().map(byId);if(!ss.some(hasAnim)){toast('The selection has no animation.');return;}mutate(()=>ss.forEach(e=>e.kf=null),'Animation removed');}
+// timing edits redo the layers' own preset right away
+function retime(key,v){const roots=rootsOf(sels()),p=page();let end=0;if(!roots.some(e=>e.an))return false;
+ roots.forEach((e,i)=>{if(e.an)end=Math.max(end,animEl(e,i,e.an.k,{...e.an,[key]:v}));});if(end>pdur(p))p.dur=rt(end+.1);return true;}
+function unanim(){const ss=sels().map(byId);if(!ss.some(hasAnim)){toast('The selection has no animation.');return;}mutate(()=>ss.forEach(e=>{e.kf=null;delete e.an;}),'Animation removed');}
 function frame(){applyAnim($('#stage'),page(),tnow());renderOverlay();}
 function setTime(t){const d=pdur(page());t=Math.max(0,Math.min(d,t));T.t=Math.abs(t-d)<1e-4?null:t;frame();}
 function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAnim(page())){toast('No animation in this scene');return;}
@@ -1252,7 +1260,7 @@ $('#ins').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.datas
 $('#ins').addEventListener('input',ev=>{const t=ev.target,ss=sels();
  if(t.dataset.pg){const p=page();begin();if(t.dataset.pg==='name'){p.name=t.value;renderPages();renderTop();}return;}
  const k=t.dataset.k;
- if(k&&k.startsWith('ap.')){S.ap[k.slice(3)]=t.type==='number'?+t.value:t.value;return;}
+ if(k&&k.startsWith('ap.')){const key=k.slice(3),v=t.type==='number'?+t.value:t.value;if(t.type==='number'&&isNaN(v))return;S.ap[key]=v;begin();if(retime(key,v)){T.t=null;frame();}return;}
  if(k==='pg.dur'){if(!(+t.value>0))return;begin();page().dur=Math.min(60,+t.value);return;}
  if(!ss.length)return;
  if(k&&k.startsWith('m.')){if(t.value==='')return;begin();setMulti(k.slice(2),+t.value);renderStage();return;}
@@ -1270,7 +1278,7 @@ $('#ins').addEventListener('input',ev=>{const t=ev.target,ss=sels();
 $('#ins').addEventListener('change',ev=>{const t=ev.target,e=S.sel&&byId(S.sel);pend=false;
  if(e&&(t.dataset.k==='font'||t.dataset.k==='fw')){mutate(()=>e[t.dataset.k]=t.dataset.k==='fw'?+t.value:t.value);return;}
  if(t.dataset.pg==='name'||t.dataset.k==='pg.dur'){changed();return;}
- if(t.dataset.k&&t.dataset.k.startsWith('ap.'))return;
+ if(t.dataset.k&&t.dataset.k.startsWith('ap.')){changed();return;}
  S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();renderTree();renderOverlay();
  if(t.dataset.bk&&['target','rule','field','player','team','custom'].includes(t.dataset.bk))renderIns();
  if(['pulse','loop','sh','up'].includes(t.dataset.k)||(e&&t.dataset.k==='sw'&&!!$('#ins [data-hex="scol"]')!==(e.sw>0)))renderIns();});
