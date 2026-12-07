@@ -450,7 +450,7 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 <div class="app">
  <header class="top">
   <span class="brand" title="Overlay Studio"><i>Ov</i></span>
-  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="object" aria-haspopup="menu">Layer</button><button class="btn ghost" data-tm="select" aria-haspopup="menu">Select</button><button class="btn ghost" data-tm="anim" aria-haspopup="menu">Animation</button><button class="btn ghost" data-tm="view" aria-haspopup="menu">View</button><button class="btn ghost" data-tm="window" aria-haspopup="menu">Window</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
+  <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="object" aria-haspopup="menu">Layer</button><button class="btn ghost" data-tm="select" aria-haspopup="menu">Select</button><button class="btn ghost" data-tm="view" aria-haspopup="menu">View</button><button class="btn ghost" data-tm="window" aria-haspopup="menu">Window</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
@@ -464,7 +464,7 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
   <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
   <section class="ctr">
    <div class="dtabbar"><div class="dtabs" id="pages" role="tablist"></div><button class="ib" id="addPage" title="New page"></button><button id="copyPage" hidden></button><button id="delPage" hidden></button></div>
-   <div class="cvw" id="cvw"><div class="rcorner" title="Rulers (Ctrl+R)"></div><canvas class="rul h" id="rulH" title="Drag down to add a guide"></canvas><canvas class="rul v" id="rulV" title="Drag right to add a guide"></canvas>
+   <div class="cvw" id="cvw"><div class="rcorner"></div><canvas class="rul h" id="rulH"></canvas><canvas class="rul v" id="rulV"></canvas>
     <div class="cv" id="cv"><div class="stage" id="stage"></div><div class="ovl" id="ovl"></div></div></div>
    <div class="status" id="status"></div>
   </section>
@@ -670,7 +670,7 @@ const ic=(k,s=16)=>sv(ICN[k]||'',s);
 const KI={group:'folder',text:'text',image:'image',panel:'rect',progress:'bar',video:'video',model:'cube'};
 const kic=k=>`<span class="ki ${k}">${ic(KI[k]||'rect',13)}</span>`;
 // ---------- UI state (per viewer, kept in this browser) ----------
-const UIK='rovStudio.ui3';let UI={rulers:true,guides:true,pp:56,data:'game',bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
+const UIK='rovStudio.ui3';let UI={pp:56,data:'game',bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
 try{UI={...UI,...JSON.parse(localStorage.getItem(UIK)||'{}')};}catch(_){}
 const keepUI=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI));}catch(_){}};
 Object.assign(S,{tool:'move',hover:null,lockWH:false,clip:null,pasteN:0,focusTL:false,ap:{start:0,dur:.5,stag:.08,dist:120,ease:'out'}});
@@ -688,7 +688,7 @@ function dropProp(e,p){if(!e.kf)return;delete e.kf[p];if(!AP.some(q=>kfs(e,q)))e
 // ---------- render overlay elements (nested: a group holds its layers, so group animation moves them) ----------
 // ---------- canvas view: zoom and pan ----------
 function fitZoom(){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const pad=S.clean?0:48;V.z=Math.max(.02,Math.min((W-pad)/S.cw,(H-pad)/S.ch));V.x=(W-S.cw*V.z)/2;V.y=(H-S.ch*V.z)/2;V.fit=!S.clean;}
-function layoutStage(){if(S.clean||V.fit)fitZoom();const st=$('#stage');st.style.width=S.cw+'px';st.style.height=S.ch+'px';st.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;st.className='stage bg-'+UI.bg;renderOverlay();renderStatus();drawRulers();}
+function layoutStage(){if(S.clean||V.fit)fitZoom();const st=$('#stage');st.style.width=S.cw+'px';st.style.height=S.ch+'px';st.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;st.className='stage bg-checker';renderOverlay();renderStatus();drawRulers();}
 function zoomAt(f,cx,cy){const cv=$('#cv');if(cx==null){cx=cv.clientWidth/2;cy=cv.clientHeight/2;}const z=Math.max(.02,Math.min(8,V.z*f));V.x=cx-(cx-V.x)*z/V.z;V.y=cy-(cy-V.y)*z/V.z;V.z=z;V.fit=false;layoutStage();renderOpts();}
 function zoomTo(z){zoomAt(z/V.z);}
 const cvRect=()=>$('#cv').getBoundingClientRect();
@@ -706,8 +706,8 @@ function boxGeom(e,t){const b=wbox(e,t),an=hasAnim(e);const s=an?aval(e,'sc',t):
 const boxDiv=(g,cls)=>`<div class="${cls}" style="left:${g.l}px;top:${g.t}px;width:${g.w}px;height:${g.h}px;${g.r?`transform:rotate(${g.r}deg)`:''}"></div>`;
 function handlesHTML(g,rot){const H=[['nw',0,0],['n',.5,0],['ne',1,0],['e',1,.5],['se',1,1],['s',.5,1],['sw',0,1],['w',0,.5]];let h='';
  if(!g.r)h+=H.map(([k,fx,fy])=>`<div class="hdl" data-h="${k}" style="left:${g.l+g.w*fx}px;top:${g.t+g.h*fy}px"></div>`).join('');
- if(rot){const cx=g.l+g.w/2,cy=g.t+g.h/2,a=(g.r||0)*Math.PI/180,d=g.h/2+22;const kx=cx+Math.sin(a)*d,ky=cy-Math.cos(a)*d;
-  h+=`<div class="rotln" style="left:${cx}px;top:${cy-d}px;height:${d-g.h/2}px;transform-origin:0 ${d}px;transform:rotate(${g.r||0}deg)"></div><div class="hdl rot" data-h="rot" title="Drag to rotate · Shift snaps to 15°" style="left:${kx}px;top:${ky}px"></div>`;}
+ if(false){const cx=g.l+g.w/2,cy=g.t+g.h/2,a=(g.r||0)*Math.PI/180,d=g.h/2+22;const kx=cx+Math.sin(a)*d,ky=cy-Math.cos(a)*d;
+  h+=`<div class="rotln" style="left:${cx}px;top:${cy-d}px;height:${d-g.h/2}px;transform-origin:0 ${d}px;transform:rotate(${g.r||0}deg)"></div>`;}
  return h;}
 function renderOverlay(){const o=$('#ovl');if(!o)return;if(S.clean||S.tab!=='layouts'){o.innerHTML='';return;}const t=tnow(),ss=sels();let h=guidesHTML();
  if(UI.grid||UI.safe){const a=toS(0,0),W=S.cw*V.z,H=S.ch*V.z;if(UI.grid){const g=60*V.z;h+=`<div class="cgrid" style="left:${a.x}px;top:${a.y}px;width:${W}px;height:${H}px;background-size:${g}px ${g}px"></div>`;}
@@ -837,7 +837,7 @@ function editText(e){commitText();if(!e||e.kind!=='text'||locked(e))return;const
  ta.onblur=()=>commitText();}
 function commitText(cancel){if(!TE)return;const {e,ta,orig}=TE;TE=null;ta.remove();if(cancel||e.text===orig){e.text=orig;renderStage();return;}const now=e.text;e.text=orig;mutate(()=>e.text=now);}
 // ---------- tools + options bar + status ----------
-const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['ellipse','Ellipse','E'],['text','Text','T'],['image','Image / video','Ctrl+Shift+P'],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
+const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['text','Text','T'],['image','Image / video','Ctrl+Shift+P'],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
 const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',bar:'bar',hand:'hand',zoom:'zoom'};
 function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>':`<button class="tool" data-tool="${k}" aria-pressed="${S.tool===k}" title="${l} Tool${s?` (${s.split(' ·')[0]})`:''}" aria-label="${l} Tool">${ic(TIC[k],18)}</button>`).join('')+`<div class="fsw" id="fsw"><button class="fsf" title="Fill"><input type="color" data-fs="color" aria-label="Fill colour"></button><button class="fss" title="Stroke"><input type="color" data-fs="scol" aria-label="Stroke colour"></button></div>`;renderFS();}
 function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
@@ -847,13 +847,13 @@ function renderOpts(){const o=$('#opts');if(!o)return;const n=rootsOf(sels()).le
  const left=S.tool==='move'?`<span class="lbl">Auto-select</span><div class="seg"><button data-o="auto" data-v="group" aria-pressed="${UI.auto==='group'}" title="Click picks the whole group (like Photoshop Auto-select: Group)">Group</button><button data-o="auto" data-v="layer" aria-pressed="${UI.auto==='layer'}" title="Click picks the single layer under the cursor">Layer</button></div>
   <span class="sep"></span><div class="algn">${A.map(([i,m,t],k)=>`${k===6?'<span class="sep"></span>':''}<button class="ib" data-align="${m}" title="${t}${n===1&&k<6?' (to canvas)':''}"${!n||(k>=6&&n<3)?' disabled':''}>${ic(i,16)}</button>`).join('')}</div>
   <span class="sep"></span><label class="ck" title="Snap to canvas and other layers while moving (Ctrl+U). Hold Ctrl to move freely."><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:'';
- o.innerHTML=`${left}<span class="sp"></span><select class="sel" data-o="bg" aria-label="Canvas background" title="Canvas background (preview only)">${[['game','BG: Game sample'],['checker','BG: Transparent'],['dark','BG: Dark'],['white','BG: White']].map(([v,l])=>opt(v,UI.bg,l)).join('')}</select>
+ o.innerHTML=`${left}<span class="sp"></span>
   <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><span class="zm">${Math.round(V.z*100)}%</span><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
 let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(light){const now=performance.now();if(now-stT<50)return;stT=now;}const c=S.cursor;
  if(!s.querySelector('.zf'))s.innerHTML=`<input class="zf" aria-label="Zoom" spellcheck="false"><span>Doc: <b class="sdoc"></b></span><span class="sp"></span><span class="sxy"></span>`;
- const zf=s.querySelector('.zf');if(document.activeElement!==zf)zf.value=Math.round(V.z*100)+'%';s.querySelector('.sdoc').textContent=`${S.cw} × ${S.ch} px`;s.querySelector('.sxy').innerHTML=c?`X <b>${Math.round(c.x)}</b>&nbsp; Y <b>${Math.round(c.y)}</b>`:'';const tz=document.querySelector('.dtabs .pg.on .tz');if(tz)tz.textContent='@ '+Math.round(V.z*100)+'%';}
+ const zf=s.querySelector('.zf');if(document.activeElement!==zf)zf.value=Math.round(V.z*100)+'%';s.querySelector('.sdoc').textContent=`${S.cw} × ${S.ch} px`;s.querySelector('.sxy').innerHTML=c?`X <b>${Math.round(c.x)}</b>&nbsp; Y <b>${Math.round(c.y)}</b>`:'';}
 // ---------- pages panel ----------
-function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" role="tab" aria-selected="${p.id===S.cur}" data-page="${p.id}" title="${esc(p.name)}"><b>${esc(p.name)}</b>${p.id===S.cur?`<span class="tz">@ ${Math.round(V.z*100)}%</span>`:''}<i>${p.els.length}</i></button>`).join('');$('#delPage').disabled=S.pages.length<2;}
+function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" role="tab" aria-selected="${p.id===S.cur}" data-page="${p.id}" title="${esc(p.name)}"><b>${esc(p.name)}</b><i>${p.els.length}</i></button>`).join('');$('#delPage').disabled=S.pages.length<2;}
 function openPage(id){if(id===S.cur)return;commitText();tlStop(true);S.cur=id;S.sel=null;S.extra=[];T.t=null;T.sel.clear();renderAll();}
 // ---------- layers panel (top layer first, like Photoshop) ----------
 let layQ='',lastRow=null;
@@ -880,14 +880,13 @@ function animSec(n,more=''){const a=S.ap;return sec('an','Animation',` <div clas
 function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
  if(!ss.length){const p=page(),g=gds();box.innerHTML=`<div class="ihd">${kic('panel')}<b style="flex:1;font-size:13px">Document</b></div>`+
   sec('pg','Artboard',`<label class="f">Name<input class="in" data-pg="name" value="${esc(p.name)}"></label><div class="f2"><label class="f">Size<button class="btn" data-cmd="canvas">${S.cw} × ${S.ch}</button></label>${num('pg.dur','Animation (s)',pdur(p),{step:.1,min:.1})}</div>`)+
-  sec('rg','Rulers & Grids',`<label class="ck"><input type="checkbox" data-cmd="rulers"${UI.rulers?' checked':''}>Rulers</label><label class="ck"><input type="checkbox" data-cmd="grid"${UI.grid?' checked':''}>Grid</label><label class="ck"><input type="checkbox" data-cmd="safe"${UI.safe?' checked':''}>Safe areas</label>`)+
-  sec('gd','Guides',`<label class="ck"><input type="checkbox" data-cmd="guides"${UI.guides?' checked':''}>Show guides</label><button class="btn" data-cmd="clrguides"${g.v.length+g.h.length?'':' disabled'}>Clear guides</button>`,g.v.length+g.h.length?String(g.v.length+g.h.length):'')+
+  sec('rg','Grids',`<label class="ck"><input type="checkbox" data-cmd="grid"${UI.grid?' checked':''}>Grid</label><label class="ck"><input type="checkbox" data-cmd="safe"${UI.safe?' checked':''}>Safe areas</label>`)+
   sec('sn','Snap Options',`<label class="ck"><input type="checkbox" data-cmd="snap"${UI.snap?' checked':''}>Smart guides</label>`)+
   sec('qa','Quick Actions',`<div class="f2"><button class="btn" data-cmd="canvas">Document setup</button><button class="btn" data-cmd="all">Select all</button></div><button class="btn" data-cmd="export">Export layout</button>`);return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
-  sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`)+
-  animSec(roots.length);return;}
+  sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`);
+  return;}
  const e=byId(S.sel),an=hasAnim(e),pos=an?aval(e,'pos',t):[0,0],X=e.x+pos[0],Y=e.y+pos[1],R=(+e.rot||0)+(an?aval(e,'ro',t):0),SC=(e.sx??1)*(an?aval(e,'sc',t):1)*100,OP=e.op*(an?aval(e,'op',t):1)*100;
  let h=`<div class="ihd">${kic(e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
  h+=sec('tf','Transform',`<div class="f2">${num('X','X',X,{})}${num('Y','Y',Y,{})}</div>
@@ -896,8 +895,7 @@ function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return
  let ap=`<div class="rr" style="display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:end">${num('O','Opacity %',OP,{min:0,max:100})}<input type="range" min="0" max="100" data-k="O" value="${Math.round(OP)}" aria-label="Opacity"></div>`;
  if(!['group','model'].includes(e.kind)&&!(e.kind!=='text'&&e.kind!=='progress'&&e.media!=='solid'))ap+=colorRow(e,'color',e.kind==='text'?'Text color':'Fill');
  if(!['group','model'].includes(e.kind)){const sw=docSwatches();if(sw.length&&(e.kind==='text'||e.kind==='progress'||e.media==='solid'))ap+=`<div class="f">Page colors<div class="docsw">${sw.map(c=>`<button data-sw="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div></div>`;
-  if(e.kind==='panel'||e.kind==='image'||e.kind==='video')ap+=`<div class="f">Shape<div class="seg"><button data-cmd="shape" data-v="" aria-pressed="${e.shape!=='ellipse'}">Rectangle</button><button data-cmd="shape" data-v="ellipse" aria-pressed="${e.shape==='ellipse'}">Ellipse</button></div></div>`;
-  if(e.kind!=='text')ap+=`<div class="f2">${e.shape==='ellipse'?'<span></span>':num('rad','Corner radius',e.rad||0,{min:0})}${num('sw','Stroke width',e.sw||0,{min:0})}</div>`;else ap+=`<div class="f2">${num('sw','Outline width',e.sw||0,{min:0})}<span></span></div>`;
+  if(e.kind!=='text')ap+=`<div class="f2">${num('sw','Stroke width',e.sw||0,{min:0})}<span></span></div>`;else ap+=`<div class="f2">${num('sw','Outline width',e.sw||0,{min:0})}<span></span></div>`;
   if(e.sw>0)ap+=colorRow(e,'scol',e.kind==='text'?'Outline color':'Stroke color');}
  ap+=`<label class="ck"><input type="checkbox" data-k="sh"${e.sh?' checked':''}>Drop shadow</label>`;
  if(e.sh)ap+=colorRow(e,'shc','Shadow color')+`<div class="f2">${num('shb','Blur',e.shb??12,{min:0})}${num('shy','Distance Y',e.shy??4)}</div>`;
@@ -910,16 +908,15 @@ function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return
   <label class="ck"><input type="checkbox" data-k="up"${e.up?' checked':''}>All caps</label>
   <label class="f">Other installed font (name)<input class="in" data-k="fontCustom" value="${esc(e.fontCustom||'')}" placeholder="e.g. Kanit" spellcheck="false"></label>
   ${e.fontFile?`<p class="lv">Font file: <b>${esc(e.fontFile)}</b>${e.fontOk===false?' (could not be read)':''}</p><button class="btn" data-cmd="rmfont">Remove font file</button>`:`<button class="btn" data-cmd="upfont">Use a TTF / OTF file…</button>`}`);}
- if(['panel','image','video'].includes(e.kind)){const fit=e.fit||(e.keep?'contain':'fill');
-  h+=sec('md','Fill / media',`<div class="seg">${[['solid','Color'],['image','Image'],['video','Video']].map(([k,l])=>`<button data-cmd="media" data-m="${k}" aria-pressed="${e.media===k}">${l}</button>`).join('')}</div>
+ if(['panel','image','video'].includes(e.kind)&&e.media!=='solid'){const fit=e.fit||(e.keep?'contain':'fill');
+  h+=sec('md',e.media==='video'?'Video':'Image',`
   ${e.media!=='solid'?`<button class="btn" data-cmd="upload">${e.src?'Replace':'Choose'} ${e.media==='video'?'video (MP4 / MOV / WebM)':'image (PNG / JPG / WebP)'}…</button>
   <label class="f">File<input class="in" data-k="asset" value="${esc(e.asset)}" placeholder="${e.binds.some(b=>b.target==='Asset')?'Comes from the data binding':'No file'}" spellcheck="false"></label>
   <div class="f">Fit<div class="seg">${[['contain','Fit'],['cover','Fill'],['fill','Stretch']].map(([k,l])=>`<button data-cmd="fit" data-v="${k}" aria-pressed="${fit===k}">${l}</button>`).join('')}</div></div>
-  ${e.media==='video'?`<label class="ck"><input type="checkbox" data-k="loop"${e.loop?' checked':''}>Loop (muted)</label>`:''}`:''}`,{solid:'Color',image:'Image',video:'Video'}[e.media]);}
+  ${e.media==='video'?`<label class="ck"><input type="checkbox" data-k="loop"${e.loop?' checked':''}>Loop (muted)</label>`:''}`:''}`);}
  if(e.kind==='progress')h+=sec('pb','Bar',`<label class="f">Fill when no data: ${Math.round(e.ufill*100)}%<input type="range" min="0" max="100" data-k="ufill" data-pct value="${Math.round(e.ufill*100)}"></label>`);
  if(e.kind==='model')h+=sec('mo','3D model (older projects)',`<label class="f">Asset<input class="in" data-k="asset" value="${esc(e.asset)}" spellcheck="false"></label>`);
  h+=sec('db','Data binding',`${e.binds.map((b,i)=>bindCard(e,b,i)).join('')||''}<button class="btn" data-cmd="addb">+ Add binding</button>`,e.binds.length?e.binds.length+' active':'');
- h+=animSec(1,`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse opacity</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
  const st=box.parentElement.scrollTop;box.innerHTML=h;box.parentElement.scrollTop=st;
  if(e.fontFile&&e.fontUrl&&e.fontOk===undefined){const fam='up'+e.id;new FontFace(fam,`url(${e.fontUrl})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();}).catch(()=>{e.fontOk=false;});}}
 function alignHTML(n){const A=[['al','l','Left'],['ac','c','Horizontal center'],['ar','r','Right'],['at','t','Top'],['am','m','Vertical center'],['ab','b','Bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
@@ -961,7 +958,7 @@ const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],[
  select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
- view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Rulers','Ctrl+R','rulers'],['Guides',"Ctrl+;",'guides'],['Clear guides','','clrguides'],['Grid',"Ctrl+'",'grid'],['Safe areas','','safe'],['Smart guides','Ctrl+U','snap']],
+ view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Grid',"Ctrl+'",'grid'],['Safe areas','','safe'],['Smart guides','Ctrl+U','snap']],
  window:[['Layers','F7','wlayers'],['Detect data','','wdata'],['Library','','wlib'],['-'],['Reset Essentials','','reset']],
  help:[['Keyboard shortcuts','?','keys'],['Quick start','','quick']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
@@ -990,7 +987,7 @@ function run(c,el){const e=S.sel&&byId(S.sel);
   case 'play':tlPlay();break;
   case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
-  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{rw:300,pp:56,rulers:true,guides:true});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'wdata':setLP('data');break;case 'wlib':setLP('lib');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
+  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'wdata':setLP('data');break;case 'wlib':setLP('lib');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();renderIns();toast(UI.snap?'Smart guides on':'Smart guides off');break;
   case 'hide':setClean(true);break;
   case 'keys':showKeys(false);break;case 'quick':showKeys(true);break;
@@ -1113,7 +1110,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style
  if(S.clean){if(k==='Tab'||k==='Escape'||k==='F1'){ev.preventDefault();setClean(false);}else if(k===' '){ev.preventDefault();pvReplay();}return;}
  if((k==='Tab'&&!typing)||k==='F1'){ev.preventDefault();setClean(true);return;}
  if(typing||S.tab!=='layouts')return;
- if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',"'":'grid',r:'rulers',';':'guides',i:ev.shiftKey?'sinv':''};
+ if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',"'":'grid',i:ev.shiftKey?'sinv':''};
   if(ev.code==='BracketRight'){ev.preventDefault();zOrder(ev.shiftKey?'front':'fwd');return;}if(ev.code==='BracketLeft'){ev.preventDefault();zOrder(ev.shiftKey?'toback':'back');return;}
   if(ev.code==='Digit0'||ev.code==='Numpad0'){ev.preventDefault();run('fit');return;}if(ev.code==='Digit1'||ev.code==='Numpad1'){ev.preventDefault();run('z100');return;}
   if(k==='='||k==='+'){ev.preventDefault();run('zin');return;}if(k==='-'||k==='_'){ev.preventDefault();run('zout');return;}if(lk==='p'&&ev.shiftKey){ev.preventDefault();run('place');return;}if(lk==='v'&&!ev.shiftKey&&!ev.altKey){clearTimeout(pasteT);pasteT=setTimeout(()=>{if(S.clip)paste();},120);return;}
@@ -1126,7 +1123,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style
  if(k==='F7'){ev.preventDefault();setLP(UI.lp==='layers'?'data':UI.lp==='data'?'lib':'layers');return;}
 
  if(k==='?'){showKeys(false);return;}
- const tools={v:'move',u:'rect',m:'rect',e:'ellipse',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
+ const tools={v:'move',u:'rect',m:'rect',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
  
  if(k==='Enter'&&S.sel&&byId(S.sel).kind==='text'){ev.preventDefault();editText(byId(S.sel));}});
 document.addEventListener('keyup',ev=>{if(ev.key!==' ')return;const was=spaceDown;spaceDown=false;$('#cv').classList.remove('pan');if(S.tool==='hand')$('#cv').classList.add('pan');
@@ -1134,7 +1131,7 @@ document.addEventListener('keyup',ev=>{if(ev.key!==' ')return;const was=spaceDow
 addEventListener('blur',()=>{spaceDown=false;$('#cv').classList.remove('pan');});
 new ResizeObserver(()=>{if(!OUT&&S.tab==='layouts'){layoutStage();renderOpts();}}).observe($('#cv'));
 // ---------- resizable panels (drag the dividers; double-click resets) ----------
-function applyPanels(){const M=$('#main');M.style.setProperty('--rw',UI.rw+'px');M.style.setProperty('--pp',UI.pp+'%');$('#cvw').classList.toggle('norul',!UI.rulers);document.body.classList.toggle('noguides',!UI.guides);}
+function applyPanels(){const M=$('#main');M.style.setProperty('--rw',UI.rw+'px');M.style.setProperty('--pp',UI.pp+'%');UI.rulers=false;UI.guides=false;$('#cvw').classList.add('norul');document.body.classList.add('noguides');}
 applyPanels();
 {const DEF={rw:300,pp:56};$('#main').querySelectorAll('.rz').forEach(h=>{const k=h.dataset.rz;
  h.addEventListener('pointerdown',ev=>{ev.preventDefault();cap(h,ev);h.classList.add('on');document.body.classList.add('rzing',k==='split'||k==='tl'?'rzrow':'rzcol');const x0=ev.clientX,y0=ev.clientY,o={...UI},colH=$('#rightCol').clientHeight;
