@@ -1004,8 +1004,8 @@ function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAn
  const tick=now=>{if(!T.play)return;let t=T.from+(now-T.start)/1000;if(t>=d){if(T.loop){T.from=0;T.start=now;t=0;}else{T.t=null;tlStop();return;}}T.t=t;frame();T.raf=requestAnimationFrame(tick);};T.raf=requestAnimationFrame(tick);}
 function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);if(was&&!quiet){frame();renderIns();}}
 // ---------- menus ----------
-const MENUS={file:[['Save','Ctrl+S','save'],['Open project file…','','open'],['Export layout for the main system…','','export'],['-'],['Canvas size…','','canvas'],['Place…','Ctrl+Shift+P','place'],['Load a Detect snapshot (.json)…','','snapfile'],['-'],['Revert to last save','','revert']],
- edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Clear','Del','del'],['-'],['Document setup…','','canvas']],
+const MENUS={file:[['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export…','Ctrl+E','export'],['-'],['Document Setup…','','canvas'],['Place…','Ctrl+Shift+P','place'],['Load Detect Data…','','snapfile'],['-'],['Revert','','revert']],
+ edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Clear','Del','del'],['-'],['Document Setup…','','canvas']],
  select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
@@ -1026,7 +1026,7 @@ function showKeys(quick){const K=quick?[['Draw','U rectangle · T text · drop f
   ['Edit'],['Ctrl+Z','Undo'],['Ctrl+Shift+Z / Ctrl+Y','Redo'],['Ctrl+C','Copy'],['Ctrl+X','Cut'],['Ctrl+V','Paste (layers, or images from other apps)'],['Ctrl+J','Duplicate'],['Del','Delete'],
   ['Layer'],['Ctrl+G','Group'],['Ctrl+Shift+G','Ungroup'],['Ctrl+]','Bring forward'],['Ctrl+[','Send backward'],['Ctrl+Shift+]','Bring to front'],['Ctrl+Shift+[','Send to back'],['Ctrl+,','Hide / show'],['Ctrl+/','Lock / unlock'],['F7','Layers / Detect data / Library'],
   ['View'],['Ctrl + / −','Zoom in / out'],['Ctrl+scroll','Zoom at pointer'],['Ctrl+0','Fit on screen'],['Ctrl+1','Actual size'],['Ctrl+U','Smart guides on / off'],
-  ['Preview & file'],['Tab / F1','Preview on / off'],['Space (tap)','Play animation'],['Ctrl+S','Save'],['Drop files','Place on the canvas']];
+  ['Preview & file'],['Tab / F1','Preview on / off'],['Space (tap)','Play animation'],['Ctrl+S','Save'],['Ctrl+O','Open'],['Ctrl+E','Export'],['Drop files','Place on the canvas']];
  const d=document.createElement('div');d.className='modal';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${quick?'Quick start':'Keyboard shortcuts'}"><div style="display:flex;align-items:center"><h2 style="flex:1">${quick?'Quick start':'Keyboard shortcuts'}</h2><button class="ib" data-x title="Close">${ic('x',16)}</button></div>${quick?`<div class="keys" style="margin-top:12px">${K.map(([k,v])=>`<kbd style="justify-self:start">${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div>`:`<div class="kgrp">${K.reduce((h,[k,v])=>v===undefined?h+(h?'</div></section>':'')+`<section><h3>${esc(k)}</h3><div class="keys">`:h+`<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`,'')}</div></section></div>`}</div>`;
  d.onclick=ev=>{if(ev.target===d||ev.target.closest('[data-x]'))d.remove();};d.onkeydown=ev=>{if(ev.key==='Escape')d.remove();};document.body.appendChild(d);d.querySelector('[data-x]').focus();}
 // ---------- commands ----------
@@ -1170,6 +1170,7 @@ function ctxCmd(c){run(c);}
 // keyboard (Adobe-style shortcuts)
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style.display!=='none'){closeMenu();ev.preventDefault();return;}if(OUT||TE||document.querySelector('.modal'))return;const ae=document.activeElement,typing=/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable;const c=ev.ctrlKey||ev.metaKey,k=ev.key,lk=k.toLowerCase();
  if(c&&lk==='s'){ev.preventDefault();save();return;}
+ if(c&&!ev.shiftKey&&(lk==='o'||lk==='e')&&!S.clean){ev.preventDefault();run(lk==='o'?'open':'export');return;}
  if(S.clean){if(k==='Tab'||k==='Escape'||k==='F1'){ev.preventDefault();setClean(false);}else if(k===' '){ev.preventDefault();pvReplay();}return;}
  if((k==='Tab'&&!typing)||k==='F1'){ev.preventDefault();setClean(true);return;}
  if(typing||S.tab!=='layouts')return;
