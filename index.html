@@ -409,7 +409,7 @@ body.output .app,body.output .showed,body.output .toast{display:none!important}
 }
 
 .dsrc{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:13px;background:var(--panel);flex:none}
-button.dsrc{padding:0 12px 0 10px;color:var(--ink);font:inherit;font-weight:500;cursor:pointer}button.dsrc:hover{border-color:#5a5a5a}
+button.dsrc{padding:0 12px 0 10px;color:var(--ink);font:inherit;font-weight:500;cursor:default}button.dsrc.file{cursor:pointer}button.dsrc.file:hover{border-color:#5a5a5a}
 .dsrc #dataTxt,.dsrc #pvTxt{white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}.pvsrc{padding:0 12px 0 10px;color:var(--ink)}
 .dsrc .dot.idle{background:#8a8a8a}
 .dsrc .dot.bad{background:var(--live)}.dsrc .dot.warn{background:var(--warn)}
@@ -598,10 +598,7 @@ const SAMPLES=(()=>{const game={...MOCK,phase:'in_game','draft.enabled':'false',
  for(const t of ['blue','red'])for(let i=1;i<=5;i++){const p=`player.${t}${i}.`;Object.assign(draft,{[p+'kda']:'0/0/0',[p+'kills']:'0',[p+'deaths']:'0',[p+'assists']:'0',[p+'gold']:''});if(t==='red'&&i>3){delete draft[p+'hero'];delete draft[p+'hero_display'];}}
  for(let i=4;i<8;i++)delete draft[`banned_heroes[${i}]`];
  const result={...MOCK,phase:'result','draft.enabled':'false','match.time':'21:37','team.blue.score':'2','team.red.score':'0','team.blue.kills':'27','team.red.kills':'15'};
- const stress={...MOCK,phase:'in_game','team.blue.name':'ทีมชื่อยาวมากเป็นพิเศษ Esports Club','team.red.name':'','tournament.name':'ROV ALL STAR 2026 · รอบชิงชนะเลิศ ระดับประเทศ','team.blue.kills':'108','team.red.kills':'99'};
- ['ชื่อผู้เล่นภาษาไทยยาวมาก','xX_VeryLongPlayerName_2026_Xx','','W','ผู้เล่น ห้า'].forEach((n,i)=>{stress[`player.blue${i+1}.name`]=n;});
- delete stress['player.red2.hero'];delete stress['player.red2.hero_display'];stress['player.red3.kda']='12/10/25';stress['player.red3.gold']='18.4K';
- return {game,draft,result,stress};})();
+ return {game,draft,result};})();
 
 // every field the original app offers, plus the ones ROV Detect sends today
 const FIELDS={Player:['player.name','player.hero','player.hero_display','player.kda','player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.alive','player.respawn_timer','player.is_active','player.is_next','player.pick_state','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation',...[0,1,2,3,4,5].map(i=>`player.items[${i}]`)],
@@ -1021,10 +1018,10 @@ let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(ligh
 // ---------- pages panel ----------
 function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" role="tab" aria-selected="${p.id===S.cur}" data-page="${p.id}" draggable="true" title="${esc(p.name)}"><b>${esc(p.name)}</b><i>${p.els.length}</i>${S.pages.length>1?`<span class="pgx" role="button" data-close="${p.id}" title="Close scene" aria-label="Close ${esc(p.name)}">${ic('x',12)}</span>`:''}</button>`).join('');$('#delPage').disabled=S.pages.length<2;}
 function openPage(id){if(id===S.cur)return;commitText();tlStop(true);S.cur=id;S.sel=null;S.extra=[];T.t=null;T.sel.clear();renderAll();autoSample();}
-// sample data follows the scene: Draft pick -> draft, Summary -> result, everything else -> in game (live / file / stress test are left alone)
+// sample data follows the scene: Draft pick -> draft, Summary -> result, everything else -> in game (a live game or a loaded file wins)
 const sceneSample=n=>/draft|ban|pick/i.test(n)?'draft':/summary|result|mvp/i.test(n)?'result':'game';
 const liveOk=()=>!!L.json&&!!L.lastNew&&Date.now()-L.lastNew<=(+S.cfg.staleSec||5)*1000;
-function dataSrc(){return UI.long?'stress':L.pasteJson?'file':liveOk()?'live':sceneSample(page().name);}
+function dataSrc(){return L.pasteJson?'file':liveOk()?'live':sceneSample(page().name);}
 function autoSample(){if(dataSrc()!==L.src)applyData(true);renderPill();}
 // ---------- layers panel (top layer first, like Photoshop) ----------
 let layQ='',lastRow=null;
@@ -1156,7 +1153,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'tvis':{const l=sels().map(byId);const v=!l.every(x=>x.vis);mutate(()=>l.forEach(x=>x.vis=v));break;}
   case 'tlock':{const l=sels().map(byId);const v=!l.every(x=>x.lock);mutate(()=>l.forEach(x=>x.lock=v));break;}
   case 'play':tlPlay();break;
-  case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;case 'dlong':setLong(!UI.long);break;case 'dfile':stopFile();break;
+  case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;case 'dfile':stopFile();break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
   case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'wdata':setLP('data');break;case 'wlib':setLP('lib');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();renderIns();toast(UI.snap?'Smart guides on':'Smart guides off');break;
@@ -1504,13 +1501,12 @@ async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR
 setInterval(autoSample,500);
 setInterval(()=>{if(!OUT)checkBridge();},5000);
 function renderPill(){const src=L.src||dataSrc(),live=src==='live';
- const txt=src==='stress'?'Sample · Long names':src==='file'?'File · '+(L.fileName||'snapshot'):live?'Live':'Sample',tip=live?'Receiving the game':src==='file'?'Previewing a snapshot file':'No game data · showing a sample for this scene';
- [['#dataDot','#dataTxt'],['#pvDot','#pvTxt']].forEach(([a,b])=>{const d=$(a),t=$(b);if(d)d.className='dot'+(live?'':' idle');if(t)t.textContent=txt;});const p=$('#dataPill');if(p)p.title=tip;}
+ const txt=src==='file'?'File · '+(L.fileName||'snapshot'):live?'Live':'Sample',tip=live?'Receiving the game':src==='file'?'Previewing a snapshot file':'No game data · showing a sample for this scene';
+ [['#dataDot','#dataTxt'],['#pvDot','#pvTxt']].forEach(([a,b])=>{const d=$(a),t=$(b);if(d)d.className='dot'+(live?'':' idle');if(t)t.textContent=txt;});const p=$('#dataPill');if(p){p.title=tip;p.classList.toggle('file',src==='file');}}
 function renderDataSel(){renderPill();}
-function setLong(on){UI.long=!!on;keepUI();applyData(true);renderPill();}
 function stopFile(){L.pasteJson=null;L.fileName='';applyData(true);renderPill();}
 async function loadSnapFile(){const [f]=await pickFiles('.json,application/json');if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('Top level must be an object.');L.pasteJson=j;L.fileName=f.name;applyData(true);renderPill();toast('Previewing '+f.name);}catch(e){toast('Cannot read the snapshot: '+e.message);}}
-$('#dataPill').addEventListener('click',ev=>{const r=ev.currentTarget.getBoundingClientRect();popAt([['Long names','dlong',!!UI.long],...(L.pasteJson?[['-'],['Stop using file','dfile']]:[])],r.left,r.bottom+4);});
+$('#dataPill').addEventListener('click',ev=>{if(!L.pasteJson)return;const r=ev.currentTarget.getBoundingClientRect();popAt([['Stop using file','dfile']],r.left,r.bottom+4);});
 // ---------- preview (how the page looks on air) ----------
 function pvReplay(){if(anyAnim(page())){tlStop(true);tlPlay(0);}}
 function renderPvBar(){$('#pvPage').innerHTML=S.pages.map(p=>opt(p.id,S.cur,p.name)).join('');}
