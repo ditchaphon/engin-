@@ -1466,8 +1466,9 @@ const IMGOK=/\.(png|jpe?g|webp|gif|svg|avif)$/i;
 async function siteJSON(name){try{const r=await fetch('project/'+name+'.json',{cache:'no-store'});return r.ok?await r.json():null;}catch(_){return null;}}
 async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR;document.title=TOUR+' – Overlay Studio';}
  try{o=await (await api('/api/project')).json();from='disk';S.bridgeOk=true;}catch(e){S.bridgeOk=/HTTP 404|No project/.test(e.message)?true:false;}
- if(!o){try{o=JSON.parse(localStorage.getItem(LSK)||'null');if(o)from='browser';}catch(_){}}
- if(!o&&!TOUR){o=await siteJSON('project');if(o)from='site';}
+ // the browser copy is only a fallback for when the bridge (disk) is offline
+ if(!o&&S.bridgeOk===false){try{o=JSON.parse(localStorage.getItem(LSK)||'null');if(o)from='browser';}catch(_){}}
+ if(!o&&!TOUR&&S.bridgeOk===false){o=await siteJSON('project');if(o)from='site';}
  if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?PROJ_FILE:from==='site'?'the website copy of project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
  if(S.bridgeOk===false)log('Bridge offline at '+bridge()+'. Run start-studio.bat for live Detect data and saving to disk.','warn');
  L.dsig=null;applyData(true);renderAll();renderPill();poll();if(!o)browseTemplates(true);}
