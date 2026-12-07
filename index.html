@@ -113,7 +113,7 @@ body.rzing #stage{pointer-events:none}
 .seg button[aria-pressed=true]{background:#555;color:#fff}
 .seg button svg{width:14px;height:14px}
 .sb .seg{display:flex}.sb .seg button{flex:1;height:26px}
-.zm{min-width:46px;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
+.zm{width:52px;height:22px;border:1px solid transparent;border-radius:3px;background:none;font:inherit;padding:0 2px;text-align:center;}.zm:hover{border-color:var(--line)}.zm:focus{border-color:var(--acc);background:var(--dark);outline:none}.zm{color:var(--ink);font-variant-numeric:tabular-nums}
 .sel{height:24px;border-radius:4px;border:1px solid #4a4a4a;background:var(--p2);padding:0 4px;font-size:12px}
 .cv{flex:1;position:relative;overflow:hidden;min-height:200px;background:#262626;touch-action:none}
 .cv.pan,.cv.pan *{cursor:grab!important}.cv.panning,.cv.panning *{cursor:grabbing!important}
@@ -843,12 +843,12 @@ function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>'
 function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
 const HINT={move:'Click selects a group · double-click goes inside · Ctrl+click picks one layer · Alt+drag copies · Shift adds to selection',rect:'Drag to draw a rectangle · Shift = square · click for default size',ellipse:'Drag to draw an ellipse · Shift = circle · click for default size',text:'Click or drag to add text, then type · Enter to finish',
  image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · bind its Fill to a timer in Properties › Data binding',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
-function renderOpts(){const o=$('#opts');if(!o)return;const n=rootsOf(sels()).length;const A=[['al','l','Align left'],['ac','c','Align horizontal centers'],['ar','r','Align right'],['at','t','Align top'],['am','m','Align vertical centers'],['ab','b','Align bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
+function renderOpts(){const o=$('#opts');if(!o)return;const zf=o.querySelector('.zm');if(zf&&document.activeElement===zf)return;const n=rootsOf(sels()).length;const A=[['al','l','Align left'],['ac','c','Align horizontal centers'],['ar','r','Align right'],['at','t','Align top'],['am','m','Align vertical centers'],['ab','b','Align bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
  const left=S.tool==='move'?`<span class="lbl">Auto-select</span><div class="seg"><button data-o="auto" data-v="group" aria-pressed="${UI.auto==='group'}" title="Click picks the whole group (like Photoshop Auto-select: Group)">Group</button><button data-o="auto" data-v="layer" aria-pressed="${UI.auto==='layer'}" title="Click picks the single layer under the cursor">Layer</button></div>
   <span class="sep"></span><div class="algn">${A.map(([i,m,t],k)=>`${k===6?'<span class="sep"></span>':''}<button class="ib" data-align="${m}" title="${t}${n===1&&k<6?' (to canvas)':''}"${!n||(k>=6&&n<3)?' disabled':''}>${ic(i,16)}</button>`).join('')}</div>
   <span class="sep"></span><label class="ck" title="Snap to canvas and other layers while moving (Ctrl+U). Hold Ctrl to move freely."><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:'';
  o.innerHTML=`${left}<span class="sp"></span>
-  <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><span class="zm">${Math.round(V.z*100)}%</span><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
+  <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><input class="zm" data-o="zf" value="${Math.round(V.z*100)}%" aria-label="Zoom" title="Zoom" spellcheck="false"><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
 let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(light){const now=performance.now();if(now-stT<50)return;stT=now;}const c=S.cursor;
  if(!s.querySelector('.sdoc'))s.innerHTML=`<span>Doc: <b class="sdoc"></b></span><span class="sp"></span><span class="sxy"></span>`;
  s.querySelector('.sdoc').textContent=`${S.cw} × ${S.ch} px`;s.querySelector('.sxy').innerHTML=c?`X <b>${Math.round(c.x)}</b>&nbsp; Y <b>${Math.round(c.y)}</b>`:'';}
@@ -1014,7 +1014,10 @@ $('#saveBtn').onclick=save;$('#expBtn').onclick=exportLayout;$('#pvBtn').onclick
 $('#tools').onclick=ev=>{const b=ev.target.closest('[data-tool]');if(b)setTool(b.dataset.tool);};
 $('#opts').addEventListener('click',ev=>{const a=ev.target.closest('[data-align]');if(a&&!a.disabled){align(a.dataset.align);return;}const b=ev.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
  if(o==='auto'){UI.auto=b.dataset.v;keepUI();renderOpts();}else if(o==='zin')zoomAt(1.25);else if(o==='zout')zoomAt(1/1.25);else if(o==='fit'){V.fit=true;layoutStage();renderOpts();}});
-$('#opts').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.o==='snap'){UI.snap=t.checked;keepUI();}else if(t.dataset.o==='grid'||t.dataset.o==='safe'){UI[t.dataset.o]=t.checked;keepUI();renderOverlay();}else if(t.dataset.o==='bg'){UI.bg=t.value;keepUI();layoutStage();}});
+$('#opts').addEventListener('keydown',ev=>{if(!ev.target.matches('.zm'))return;if(ev.key==='Enter')ev.target.blur();else if(ev.key==='Escape'){ev.target.value=Math.round(V.z*100)+'%';ev.target.blur();}ev.stopPropagation();});
+$('#opts').addEventListener('focusin',ev=>{if(ev.target.matches('.zm'))setTimeout(()=>ev.target.select(),0);});
+$('#opts').addEventListener('focusout',ev=>{if(ev.target.matches('.zm'))setTimeout(renderOpts,0);});
+$('#opts').addEventListener('change',ev=>{const t=ev.target;if(t.matches('.zm')){const v=parseFloat(t.value);if(v>0)zoomTo(Math.max(2,Math.min(800,v))/100);t.blur();return;}if(t.dataset.o==='snap'){UI.snap=t.checked;keepUI();}else if(t.dataset.o==='grid'||t.dataset.o==='safe'){UI[t.dataset.o]=t.checked;keepUI();renderOverlay();}else if(t.dataset.o==='bg'){UI.bg=t.value;keepUI();layoutStage();}});
 // pages
 ['addPage','copyPage','delPage'].forEach((id,i)=>$('#'+id).innerHTML=ic(['plus','copy','trash'][i],15));
 $('#pages').onclick=e=>{const pg=e.target.closest('[data-page]');if(pg)openPage(pg.dataset.page);};
