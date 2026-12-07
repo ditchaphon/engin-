@@ -45,20 +45,23 @@ button{cursor:pointer}
 .prg{color:var(--mute);font-size:11px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .prg b{color:var(--ink);font-weight:600}
 /* ---- workspace grid ---- */
-.main{--rw:300px;--pp:56%;display:grid;grid-template-columns:42px minmax(0,1fr) 4px var(--rw);grid-template-rows:minmax(0,1fr);min-height:0;background:var(--app)}
-.tools{grid-row:1/2;grid-column:1;background:var(--panel);border-right:1px solid #191919;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0}
+.main{--lw:250px;--rw:300px;--pp:56%;display:grid;grid-template-columns:var(--lw) 4px minmax(0,1fr) 4px var(--rw);grid-template-rows:minmax(0,1fr);min-height:0;background:var(--app)}
+.bar2{display:flex;align-items:stretch;background:var(--panel);border-bottom:1px solid #111;min-width:0}
+.bar2 .opts{flex:1;min-width:0;border-bottom:0}
+.tools{display:flex;flex-direction:row;align-items:center;gap:2px;padding:0 8px 0 6px;border-right:1px solid #191919;flex:none}
 .tool{width:32px;height:32px;border-radius:4px;border:0;background:none;color:var(--ink);display:grid;place-items:center;position:relative}
 .tool:hover{background:var(--hov)}
 .tool[aria-pressed=true]{background:#505050;box-shadow:inset 0 0 0 1px #666}
 .tool svg{width:18px;height:18px}
-.tools hr{width:22px;border:0;border-top:1px solid var(--line);margin:5px 0}
+.tools hr{width:1px;height:20px;border:0;border-left:1px solid var(--line);margin:0 4px}
 .side{background:var(--panel);display:flex;flex-direction:column;min-height:0}
-.left{grid-column:2;grid-row:1}
-.right{grid-column:4;grid-row:1;border-left:1px solid #191919}
+.left{grid-column:1;grid-row:1;border-right:1px solid #191919}
+.main>.rz[data-rz=left]{grid-column:2}
+.right{grid-column:5;grid-row:1;border-left:1px solid #191919}
 .rz{background:#191919;position:relative;z-index:3;touch-action:none;transition:background .12s}
 .rz.v{cursor:col-resize;grid-row:1}
 .rz.h{cursor:row-resize;height:4px;flex:none}
-.main>.rz[data-rz=right]{grid-column:3}
+.main>.rz[data-rz=right]{grid-column:4}
 .tlrz{grid-column:1/-1;grid-row:2}
 .rz:hover,.rz.on{background:var(--acc)}
 body.rzing{user-select:none}body.rzcol{cursor:col-resize}body.rzrow{cursor:row-resize}
@@ -102,7 +105,7 @@ body.rzing #stage{pointer-events:none}
 .row.d-before{border-top-color:var(--acc)}.row.d-after{border-bottom-color:var(--acc)}.row.d-into{background:var(--accs);box-shadow:inset 0 0 0 1px var(--acc)}
 .pf{display:flex;justify-content:flex-end;gap:2px;padding:3px 6px;border-top:1px solid #191919;background:var(--dark);flex:none}
 /* ---- canvas column ---- */
-.ctr{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-height:0}
+.ctr{grid-column:3;grid-row:1;display:flex;flex-direction:column;min-height:0}
 .opts{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:36px;padding:3px 8px;background:var(--panel);border-bottom:1px solid #191919}
 .opts .lbl{color:var(--mute);margin:0 4px 0 2px;white-space:nowrap}
 .opts .sep{width:1px;height:20px;background:var(--line);margin:0 6px}
@@ -293,7 +296,7 @@ kbd{font:600 10px Inter;background:var(--p2);border:1px solid #555;border-radius
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#f0f0f0;color:#1d1d1d;padding:8px 14px;border-radius:6px;font-weight:600;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px #000a;z-index:70;transition:opacity .2s;max-width:90vw}
 .toast button{border:0;background:none;color:#1d4ed8;font-weight:700}
 .showed{position:fixed;right:14px;top:14px;z-index:40;display:none}
-body.clean .top,body.clean .side,body.clean .rz,body.clean .tools,body.clean .opts,body.clean .status,body.clean .tl,body.clean .ovl{display:none!important}
+body.clean .top,body.clean .side,body.clean .rz,body.clean .tools,body.clean .opts,body.clean .bar2,body.clean .status,body.clean .tl,body.clean .ovl{display:none!important}
 body.clean .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);display:grid!important}
 body.clean .ctr{grid-column:1;grid-row:1}
 body.clean .app{grid-template-rows:minmax(0,1fr)}
@@ -425,7 +428,7 @@ body.clean .pvbar{display:flex}
 .doc{display:none}
 .opts{border-bottom:1px solid #111;background:var(--panel)}
 .dock{display:flex;flex-direction:column;min-height:0}
-.dock .pane.props{height:var(--pp);min-height:120px;display:flex;flex-direction:column;flex:none}
+.dock .pane.props{flex:1;min-height:0;display:flex;flex-direction:column}
 .dock #ins{flex:1;overflow:auto}
 .dock .lpw{flex:1;min-height:120px;display:flex;flex-direction:column}
 .dtabbar{display:flex;align-items:flex-end;height:30px;background:var(--dark);border-bottom:1px solid #111;padding:0 4px;gap:2px;flex:none;overflow:hidden}
@@ -450,8 +453,8 @@ body.clean .pvbar{display:flex}
 .ugd.h{height:7px;margin-top:-3px;cursor:ns-resize;background:linear-gradient(transparent 3px,#00c8ff 3px,#00c8ff 4px,transparent 4px)}
 .ugd.tmp{pointer-events:none}
 body.noguides .ugd{display:none}
-.fsw{position:relative;width:34px;height:34px;margin-top:auto;margin-bottom:6px}
-.fsw button{position:absolute;width:20px;height:20px;border:1px solid #888;border-radius:2px;padding:0;overflow:hidden}
+.fsw{position:relative;width:30px;height:30px;margin-left:4px;flex:none}
+.fsw button{position:absolute;width:18px;height:18px;border:1px solid #888;border-radius:2px;padding:0;overflow:hidden}
 .fsw .fsf{left:2px;top:2px;z-index:2}
 .fsw .fss{right:2px;bottom:2px;background:transparent!important;box-shadow:inset 0 0 0 4px var(--c,#fff),inset 0 0 0 5px #000}
 .fsw .fss.none{box-shadow:inset 0 0 0 1px #000;background:linear-gradient(to top right,transparent 45%,#e34850 45%,#e34850 55%,transparent 55%)!important}
@@ -472,7 +475,7 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .lthumb em{position:absolute;top:7px;right:7px;font-style:normal;font-size:10px;background:#000a;border-radius:8px;padding:0 5px;color:#ddd}
 .libempty{height:40px}
 .lay.dmode .libtop .lsearch{display:block}
-.dock .pane.props:has(.docp){height:auto;min-height:0}
+
 .docp{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .docp .dr{display:flex;align-items:center;gap:8px}
 .docp .dl{color:var(--mute);font-size:11px;flex:none}
@@ -541,9 +544,18 @@ body.clean .playb{display:none}
   <button class="ib playb" id="playBtn" title="Play animation (Space)" aria-label="Play animation"></button><button class="btn" id="pvBtn" title="Preview (Tab)">Preview</button>
   <button class="btn" id="saveBtn" title="Save (Ctrl+S)">Save</button>
  </header>
- <div class="opts" id="opts"></div>
+ <div class="bar2"><div class="tools" id="tools" role="toolbar" aria-label="Tools"></div><div class="opts" id="opts"></div></div>
  <main class="main" id="main">
-  <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
+  <aside class="side left dock" id="layCol">
+   <div class="lpw" id="leftCol"><div class="lay">
+    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><em id="layCount"></em></div>
+    <input class="lsearch" id="laySearch" placeholder="Search" aria-label="Search layers" spellcheck="false">
+    <div class="tree" id="tree" role="tree"></div>
+    <div class="dpanel" id="dpanel"></div>
+    <div class="pf"><button class="ib" id="lGroup" title="New group (Ctrl+G)"></button><button class="ib" id="lDup" title="Duplicate layer (Ctrl+J)"></button><button class="ib" id="lDel" title="Delete layer"></button></div>
+   </div></div>
+  </aside>
+  <div class="rz v" data-rz="left" title="Drag to resize" role="separator" aria-orientation="vertical"></div>
   <section class="ctr">
    <div class="dtabbar"><div class="dtabs" id="pages" role="tablist"></div><button class="ib" id="addPage" title="New scene"></button><button id="copyPage" hidden></button><button id="delPage" hidden></button></div>
    <div class="cvw" id="cvw"><div class="rcorner"></div><canvas class="rul h" id="rulH"></canvas><canvas class="rul v" id="rulV"></canvas>
@@ -552,14 +564,6 @@ body.clean .playb{display:none}
   <div class="rz v" data-rz="right" title="Drag to resize" role="separator" aria-orientation="vertical"></div>
   <aside class="side right dock" id="rightCol">
    <div class="pane props"><div class="ph"><span>Properties</span></div><div id="ins"></div></div>
-   <div class="rz h" data-rz="split" title="Drag to resize" role="separator" aria-orientation="horizontal"></div>
-   <div class="lpw" id="leftCol"><div class="lay">
-    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><em id="layCount"></em></div>
-    <input class="lsearch" id="laySearch" placeholder="Search" aria-label="Search layers" spellcheck="false">
-    <div class="tree" id="tree" role="tree"></div>
-    <div class="dpanel" id="dpanel"></div>
-    <div class="pf"><button class="ib" id="lGroup" title="New group (Ctrl+G)"></button><button class="ib" id="lDup" title="Duplicate layer (Ctrl+J)"></button><button class="ib" id="lDel" title="Delete layer"></button></div>
-   </div></div>
   </aside>
  </main>
 </div>
@@ -1162,7 +1166,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'play':tlPlay();break;
   case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;case 'dfile':stopFile();break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
-  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;
+  case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{lw:250,rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();renderIns();toast(UI.snap?'Smart guides on':'Smart guides off');break;
   case 'hide':setClean(true);break;
   case 'keys':showKeys(false);break;case 'quick':showKeys(true);break;
@@ -1362,10 +1366,10 @@ document.addEventListener('keyup',ev=>{if(ev.key!==' ')return;const was=spaceDow
 addEventListener('blur',()=>{spaceDown=false;$('#cv').classList.remove('pan');});
 new ResizeObserver(()=>{if(!OUT&&S.tab==='layouts'){layoutStage();renderOpts();}}).observe($('#cv'));
 // ---------- resizable panels (drag the dividers; double-click resets) ----------
-function applyPanels(){const M=$('#main');M.style.setProperty('--rw',UI.rw+'px');M.style.setProperty('--pp',UI.pp+'%');UI.rulers=false;UI.guides=false;$('#cvw').classList.add('norul');document.body.classList.add('noguides');}
+function applyPanels(){const M=$('#main');M.style.setProperty('--lw',UI.lw+'px');M.style.setProperty('--rw',UI.rw+'px');M.style.setProperty('--pp',UI.pp+'%');UI.rulers=false;UI.guides=false;$('#cvw').classList.add('norul');document.body.classList.add('noguides');}
 applyPanels();
-{const DEF={rw:300,pp:56};$('#main').querySelectorAll('.rz').forEach(h=>{const k=h.dataset.rz;
- h.addEventListener('pointerdown',ev=>{ev.preventDefault();cap(h,ev);h.classList.add('on');document.body.classList.add('rzing',k==='split'||k==='tl'?'rzrow':'rzcol');const x0=ev.clientX,y0=ev.clientY,o={...UI},colH=$('#rightCol').clientHeight;
+{const DEF={lw:250,rw:300,pp:56};$('#main').querySelectorAll('.rz').forEach(h=>{const k=h.dataset.rz;
+ h.addEventListener('pointerdown',ev=>{ev.preventDefault();cap(h,ev);h.classList.add('on');document.body.classList.add('rzing',k==='split'||k==='tl'?'rzrow':'rzcol');const x0=ev.clientX,y0=ev.clientY,o={...UI},colH=$('#rightCol').clientHeight||1;
   const mv=e=>{if(k==='left')UI.lw=Math.round(Math.max(170,Math.min(480,o.lw+e.clientX-x0)));else if(k==='right')UI.rw=Math.round(Math.max(250,Math.min(560,o.rw-(e.clientX-x0))));
    else if(k==='tl')UI.th=Math.round(Math.max(90,Math.min(innerHeight*.7,o.th-(e.clientY-y0))));else UI.pp=Math.max(15,Math.min(85,o.pp+(e.clientY-y0)/colH*100));applyPanels();};
   const up=()=>{h.classList.remove('on');document.body.classList.remove('rzing','rzrow','rzcol');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);keepUI();};
