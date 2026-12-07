@@ -199,6 +199,11 @@ textarea.in{height:52px;padding:5px 7px;resize:vertical}
 .in.anim{border-color:#8a6d1e;background:#2d2611}
 input[type=range]{width:100%;accent-color:var(--acc)}
 .sw{display:grid;grid-template-columns:30px minmax(0,1fr) 64px;gap:6px;align-items:end}
+.cr{display:flex;align-items:center;gap:6px;min-width:0}
+.crl{flex:none;width:40px;color:var(--mute);font-size:11px;font-weight:500}
+.cr .in[data-hex]{flex:1;min-width:0}
+.cr .fa{flex:none;width:64px}
+.subx{display:grid;gap:8px;padding-left:22px;margin-top:-3px}
 .swb{position:relative;width:30px;height:26px;border-radius:4px;border:1px solid #4a4a4a;overflow:hidden;background:repeating-conic-gradient(#888 0 25%,#ddd 0 50%) 0 0/8px 8px;cursor:pointer}
 .swb::after{content:"";position:absolute;inset:0;background:var(--c)}
 .swb{padding:0;display:block}.swb:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
@@ -1050,7 +1055,7 @@ function renderTree(){const p=page(),ss=sels();ss.forEach(id=>chain(byId(id)).sl
 const numi=(k,l,v,o={})=>`<label class="fi"${o.tip?` title="${o.tip}"`:''}><span class="sc">${l}</span><input class="in" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''} aria-label="${o.tip||l}">${o.suf?`<i>${o.suf}</i>`:''}</label>`;
 const num=(k,l,v,o={})=>`<label class="f"><span class="sc" title="Drag to change · Shift = ×10">${l}${o.btn||''}</span><input class="in${o.anim?' anim':''}" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''}></label>`;
 const ALPHA={color:'ca',scol:'sca',shc:'sha'};
-const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;return `<div class="f">${lab}<div class="sw"><button type="button" class="swb" data-cpick="${k}" style="--c:${rgba(h,al)}" aria-label="${lab}"></button><input class="in" data-hex="${k}" value="${h}" spellcheck="false" aria-label="${lab} hex"><label class="f" style="display:block"><input class="in" type="number" min="0" max="100" data-alpha="${a}" value="${Math.round(al*100)}" title="Alpha %" aria-label="${lab} alpha"></label></div></div>`;};
+const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;const n=lab||"Shadow";return `<div class="cr">${lab?`<span class="crl">${lab}</span>`:""}<button type="button" class="swb" data-cpick="${k}" style="--c:${rgba(h,al)}" aria-label="${n} color"></button><input class="in" data-hex="${k}" value="${h}" spellcheck="false" aria-label="${n} hex"><label class="fi fa" title="Opacity of this color"><input class="in" type="number" min="0" max="100" data-alpha="${a}" value="${Math.round(al*100)}" aria-label="${n} opacity"><i>%</i></label></div>`;};
 function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
@@ -1071,13 +1076,13 @@ function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels
   <div class="f2l">${numi('W','W',e.w,{min:1})}${numi('H','H',e.h,{min:1})}<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions" aria-pressed="${!!S.lockWH}">${IC.link}</button></div>
   <div class="f2">${numi('R','↻',R,{suf:'°',tip:'Rotate'})}${numi('S','⤢',SC,{min:1,suf:'%',tip:'Scale'})}</div>`);
  const opF=numi('O','◐',OP,{min:0,max:100,suf:'%',tip:'Opacity'});let ap='';
- if(!['group','model'].includes(e.kind)&&!(e.kind!=='text'&&e.kind!=='progress'&&e.media!=='solid'))ap+=colorRow(e,'color',e.kind==='text'?'Text color':'Fill');
+ if(!['group','model'].includes(e.kind)&&!(e.kind!=='text'&&e.kind!=='progress'&&e.media!=='solid'))ap+=colorRow(e,'color',e.kind==='text'?'Color':'Fill');
  if(!['group','model'].includes(e.kind)){const sw=docSwatches();if(sw.length&&(e.kind==='text'||e.kind==='progress'||e.media==='solid'))ap+=`<div class="f">Scene colors<div class="docsw">${sw.map(c=>`<button data-sw="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div></div>`;
   ap=`<div class="f2">${opF}${numi('sw','Stroke',e.sw||0,{min:0,suf:'px'})}</div>`+ap;
-  if(e.sw>0)ap+=colorRow(e,'scol',e.kind==='text'?'Outline color':'Stroke color');}
+  if(e.sw>0)ap+=colorRow(e,'scol','Stroke');}
  if(!ap.startsWith('<div class="f2">'+opF))ap=`<div class="f2">${opF}<span></span></div>`+ap;
  ap+=`<label class="ck"><input type="checkbox" data-k="sh"${e.sh?' checked':''}>Drop shadow</label>`;
- if(e.sh)ap+=colorRow(e,'shc','Shadow color')+`<div class="f2">${num('shb','Blur',e.shb??12,{min:0})}${num('shy','Distance Y',e.shy??4)}</div>`;
+ if(e.sh)ap+=`<div class="subx">${colorRow(e,'shc','')}<div class="f2">${numi('shb','Blur',e.shb??12,{min:0,suf:'px'})}${numi('shy','Y',e.shy??4,{suf:'px',tip:'Distance Y'})}</div></div>`;
  h+=sec('ap','Appearance',ap);
  if(e.kind==='text'){const hasT=e.binds.some(b=>b.target==='Text');
   h+=sec('tx','Character',`<label class="f">Text<textarea class="in" data-k="text">${esc(e.text)}</textarea></label>
