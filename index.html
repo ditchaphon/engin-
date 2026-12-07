@@ -481,9 +481,6 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .docp .dl{color:var(--mute);font-size:11px;flex:none}
 .docp .dr>.dl{width:34px}
 .docp .dsz{height:26px;padding:0 10px;flex:1;font-variant-numeric:tabular-nums}
-.docp .dlen{display:flex;align-items:center;gap:6px;flex:none}
-.docp .dlen .in{width:54px}
-.docp .dlen i{font-style:normal;color:var(--mute);font-size:11px}
 .kgrp{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 28px;margin-top:6px}.kgrp h3{margin:12px 0 6px}.kgrp .keys{grid-template-columns:150px 1fr}.kgrp kbd{justify-self:start}
 .tplm>.tpld{max-width:1080px;width:100%;height:min(720px,88vh);padding:0;display:flex;flex-direction:column;overflow:hidden}
 .tplh{display:flex;align-items:center;gap:18px;padding:14px 18px 0;border-bottom:1px solid #1d1d1d}
@@ -1052,7 +1049,7 @@ function animSec(n,more=''){const R=rootsOf(sels()).filter(e=>e.an),ks=[...new S
  ${R.length?`<details class="subd" open><summary>Timing</summary><div class="f${n>1?3:2}">${num('ap.start','Delay (s)',a.start,{step:.05,min:0})}${num('ap.dur','Duration (s)',a.dur,{step:.05,min:.05})}${n>1?num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0}):''}</div>
  <div class="f2">${slide?num('ap.dist','Distance',a.dist,{step:10}):''}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>`:''}${more?'<div class="loopx">'+more+'</div>':''}`);}
 function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
- if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Scene</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Scene name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button><label class="dlen" title="Animation length"><span class="sc dl">Length</span><input class="in" type="number" data-k="pg.dur" value="${r2(pdur(p))}" step="0.1" min="0.1"><i>s</i></label></div></div>`;return;}
+ if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Scene</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Scene name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button></div></div>`;return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
   sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotate °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`)+
@@ -1113,11 +1110,11 @@ function animEl(e,i,kind,a){const st=rt(Math.max(0,+a.start||0)+i*(+a.stag||0)),
   else if(kind==='pop'){K('sc',[[st,0],[rt(st+du*.7),1.12],[en,1]]);K('op',[[st,0],[rt(st+du*.3),1]]);}
   e.an={k:kind,start:+a.start||0,dur:du,stag:+a.stag||0,dist:d,ease:ez};return en;}
 function applyPreset(kind){const roots=rootsOf(sels());if(!roots.length){toast('Select layers to animate.');return;}const p=page();let end=0;
- mutate(()=>{roots.forEach((e,i)=>{end=Math.max(end,animEl(e,i,kind,S.ap));});if(end>pdur(p))p.dur=rt(end+.1);},`Animation: ${PRESETS.find(x=>x[0]===kind)[2]}`);
+ mutate(()=>{roots.forEach((e,i)=>{end=Math.max(end,animEl(e,i,kind,S.ap));});},`Animation: ${PRESETS.find(x=>x[0]===kind)[2]}`);
  tlStop(true);tlPlay(0);}
 // timing edits redo the layers' own preset right away
 function retime(key,v){const roots=rootsOf(sels()),p=page();let end=0;if(!roots.some(e=>e.an))return false;
- roots.forEach((e,i)=>{if(e.an)end=Math.max(end,animEl(e,i,e.an.k,{...e.an,[key]:v}));});if(end>pdur(p))p.dur=rt(end+.1);return true;}
+ roots.forEach((e,i)=>{if(e.an)end=Math.max(end,animEl(e,i,e.an.k,{...e.an,[key]:v}));});return true;}
 function unanim(){const ss=sels().map(byId);if(!ss.some(hasAnim)){toast('The selection has no animation.');return;}mutate(()=>ss.forEach(e=>{e.kf=null;delete e.an;}),'Animation removed');}
 function frame(){applyAnim($('#stage'),page(),tnow());renderOverlay();}
 function setTime(t){const d=pdur(page());t=Math.max(0,Math.min(d,t));T.t=Math.abs(t-d)<1e-4?null:t;frame();}
@@ -1265,7 +1262,6 @@ $('#ins').addEventListener('input',ev=>{const t=ev.target,ss=sels();
  if(t.dataset.pg){const p=page();begin();if(t.dataset.pg==='name'){p.name=t.value;renderPages();renderTop();}return;}
  const k=t.dataset.k;
  if(k&&k.startsWith('ap.')){const key=k.slice(3),v=t.type==='number'?+t.value:t.value;if(t.type==='number'&&isNaN(v))return;S.ap[key]=v;begin();if(retime(key,v)){T.t=null;frame();}return;}
- if(k==='pg.dur'){if(!(+t.value>0))return;begin();page().dur=Math.min(60,+t.value);return;}
  if(!ss.length)return;
  if(k&&k.startsWith('m.')){if(t.value==='')return;begin();setMulti(k.slice(2),+t.value);renderStage();return;}
  const e=byId(S.sel);
@@ -1281,7 +1277,7 @@ $('#ins').addEventListener('input',ev=>{const t=ev.target,ss=sels();
  if(k==='name'){renderTree();}renderStage();});
 $('#ins').addEventListener('change',ev=>{const t=ev.target,e=S.sel&&byId(S.sel);pend=false;
  if(e&&(t.dataset.k==='font'||t.dataset.k==='fw')){mutate(()=>e[t.dataset.k]=t.dataset.k==='fw'?+t.value:t.value);return;}
- if(t.dataset.pg==='name'||t.dataset.k==='pg.dur'){changed();return;}
+ if(t.dataset.pg==='name'){changed();return;}
  if(t.dataset.k&&t.dataset.k.startsWith('ap.')){changed();return;}
  S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();renderTree();renderOverlay();
  if(t.dataset.bk&&['target','rule','field','player','team','custom'].includes(t.dataset.bk))renderIns();

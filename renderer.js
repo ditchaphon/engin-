@@ -114,7 +114,8 @@ const kfs = (e, p) => e && e.kf && Array.isArray(e.kf[p]) && e.kf[p].length ? e.
 const hasAnim = e => !!(e && e.kf && AP.some(p => kfs(e, p)));
 const anyAnim = p => !!(p && p.els.some(hasAnim));
 function aval(e, p, t) { const v = kval(kfs(e, p), t); return v == null ? APD[p] : v; }
-const pdur = p => Math.max(.1, +(p && p.dur) || 2);
+// scene length = where its last animation ends (2 s when nothing is animated)
+const pdur = p => { let end = 0; if (p && p.els) p.els.forEach(e => AP.forEach(k => { const ks = kfs(e, k); if (ks) end = Math.max(end, ks[ks.length - 1].t); })); return end > 0 ? Math.max(.1, end) : 2; };
 function animCSS(e, t) {
   const [dx, dy] = aval(e, 'pos', t), s = aval(e, 'sc', t), r = (+e.rot || 0) + aval(e, 'ro', t);
   return { tf: `translate(${r2(dx)}px,${r2(dy)}px) rotate(${r2(r)}deg) scale(${r2((e.sx ?? 1) * s)},${r2((e.sy ?? 1) * s)})`, op: aval(e, 'op', t) };
