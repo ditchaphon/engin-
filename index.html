@@ -206,6 +206,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .presets button:hover{border-color:var(--acc)}
 .presets svg{width:16px;height:16px;color:var(--kf)}
 .bcard{border:1px solid var(--line);border-radius:5px;padding:9px;display:grid;gap:8px;background:var(--dark)}
+.bcard header .bt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lvbar{display:inline-block;width:72px;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden;vertical-align:middle;margin-right:8px}.lvbar i{display:block;height:100%;background:var(--acc)}.lvn{color:var(--mute)}
 .bcard header{display:flex;align-items:center;justify-content:space-between;font-weight:600}
 .lv{font-size:11px;color:var(--mute);margin:0}
 .lv b{color:var(--ink)}
@@ -526,7 +528,7 @@ body.clean .playb{display:none}
    <div class="pane props"><div class="ph"><span>Properties</span></div><div id="ins"></div></div>
    <div class="rz h" data-rz="split" title="Drag to resize" role="separator" aria-orientation="horizontal"></div>
    <div class="lpw" id="leftCol"><div class="lay">
-    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><button role="tab" data-lp="data" aria-selected="false">Detect data</button><em id="layCount"></em></div>
+    <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><button role="tab" data-lp="data" aria-selected="false">Data</button><em id="layCount"></em></div>
     <div class="lopts" id="lopts"></div>
     <input class="lsearch" id="laySearch" placeholder="Search" aria-label="Search layers" spellcheck="false">
     <div class="tree" id="tree" role="tree"></div>
@@ -575,7 +577,7 @@ const SAMPLES=(()=>{const game={...MOCK,phase:'in_game','draft.enabled':'false',
  ['ชื่อผู้เล่นภาษาไทยยาวมาก','xX_VeryLongPlayerName_2026_Xx','','W','ผู้เล่น ห้า'].forEach((n,i)=>{stress[`player.blue${i+1}.name`]=n;});
  delete stress['player.red2.hero'];delete stress['player.red2.hero_display'];stress['player.red3.kda']='12/10/25';stress['player.red3.gold']='18.4K';
  return {game,draft,result,stress};})();
-const DATASETS=[['live','Live · ROV Detect'],['draft','Sample · Draft'],['game','Sample · In game'],['result','Sample · Result'],['stress','Sample · Stress test'],['file','Snapshot file']];
+const DATASETS=[['live','Live game'],['draft','Sample · Draft'],['game','Sample · In game'],['result','Sample · Result'],['stress','Sample · Long names'],['file','From file']];
 // every field the original app offers, plus the ones ROV Detect sends today
 const FIELDS={Player:['player.name','player.hero','player.hero_display','player.kda','player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.alive','player.respawn_timer','player.is_active','player.is_next','player.pick_state','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation',...[0,1,2,3,4,5].map(i=>`player.items[${i}]`)],
  Team:['team.name','team.score','team.kills','team.gold'],
@@ -603,9 +605,9 @@ const kids=(els,g,list)=>list.forEach(c=>{c.parent=g.id;els.push(c);});
 // layouts follow the real Overlay Studio pages (2048x1152 canvas scaled to 1920x1080)
 const P=(o,par)=>{const e=E(o);if(par)e.parent=par.id;return e;};
 function boxed(a,par,name,x,y,w,h,fill='#111827',fa=1){a.push(P({name:name+' border',kind:'panel',x,y,w,h,fill:'#3A4458',fa},par));const b=P({name,kind:'panel',x:x+2,y:y+2,w:w-4,h:h-4,fill,fa},par);a.push(b);return b;}
-function banTray(a,t,x,y,w,h){const T=t==='blue'?'Blue':'Red';const g=E({name:`${T} bans - manual images`,kind:'group',x,y,w,h});a.push(g);
+function banTray(a,t,x,y,w,h){const T=t==='blue'?'Blue':'Red';const g=E({name:`${T} bans`,kind:'group',x,y,w,h});a.push(g);
  boxed(a,g,'Ban tray',x,y,w,h);const pad=6,iw=(w-pad*5)/4;
- for(let i=0;i<4;i++){const bx=x+pad+i*(iw+pad);boxed(a,g,`${T} ban ${i+1}`,bx,y+pad,iw,h-2*pad);a.push(P({name:`${T} ban ${i+1} - import image`,kind:'image',x:bx+2,y:y+pad+2,w:iw-4,h:h-2*pad-4,tint:t[0],bind:`banned_heroes[${(t==='blue'?0:4)+i}]`},g));}}
+ for(let i=0;i<4;i++){const bx=x+pad+i*(iw+pad);boxed(a,g,`${T} ban ${i+1}`,bx,y+pad,iw,h-2*pad);a.push(P({name:`${T} ban ${i+1}`,kind:'image',x:bx+2,y:y+pad+2,w:iw-4,h:h-2*pad-4,tint:t[0],bind:`banned_heroes[${(t==='blue'?0:4)+i}]`},g));}}
 function card(a,t,i,x,y,w,h){const T=t==='blue'?'Blue':'Red',c=t==='blue'?'#2F7BFF':'#FF3B4E',pk=`${t}${i+1}`;
  const g=E({name:`${T} ${i+1} player card`,kind:'group',x,y,w,h});a.push(g);
  boxed(a,g,'Card',x,y,w,h);const nh=Math.round(Math.min(44,h*.3));
@@ -622,26 +624,26 @@ function card(a,t,i,x,y,w,h){const T=t==='blue'?'Blue':'Red',c=t==='blue'?'#2F7B
 function scoreboard(a,y){const x=651,w=618,h=97;const g=E({name:'Scoreboard',kind:'group',x,y,w,h});a.push(g);
  boxed(a,g,'Scoreboard background',x,y,w,h,'#070B14',.94);const iy=y+5,ih=h-10;
  [['Blue score',656,79,'0','team.blue.score',52,'#2F7BFF'],['Blue team',744,146,'TEAM','team.blue.name',22,'#FFFFFF'],['Timer',899,121,'0','draft.seconds_remaining',56,'#FFFFFF'],['Red team',1029,146,'TEAM','team.red.name',22,'#FFFFFF'],['Red score',1184,79,'0','team.red.score',52,'#FF3B4E']]
- .forEach(([n,cx,cw,tx,b,sz,col])=>{boxed(a,g,n+' box',cx,iy,cw,ih);a.push(P({name:n+' - edit',kind:'text',x:cx+4,y:iy+(ih-sz)/2-2,w:cw-8,h:sz,text:tx,size:sz,color:col,bind:b},g));});
+ .forEach(([n,cx,cw,tx,b,sz,col])=>{boxed(a,g,n+' box',cx,iy,cw,ih);a.push(P({name:n+'',kind:'text',x:cx+4,y:iy+(ih-sz)/2-2,w:cw-8,h:sz,text:tx,size:sz,color:col,bind:b},g));});
  const tp=P({name:'Timer progress',kind:'progress',x:905,y:iy+ih-10,w:109,h:6,fill:'#F5A623'},g);tp.binds=[NB('Fill','draft.seconds_remaining')];a.push(tp);}
 // 01 - League lower third: full-width strip, bans on top corners, 5+5 cards, score box in the middle
 function pLower(){const a=[];
  boxed(a,null,'Lower strip background',4,754,1912,325,'#070B14',.94);
- a.push(E({name:'Tournament name - edit',kind:'text',x:660,y:768,w:600,h:60,text:'LEAGUE',size:50,color:'#F5C451',bind:'tournament.name'}));
+ a.push(E({name:'Tournament name',kind:'text',x:660,y:768,w:600,h:60,text:'LEAGUE',size:50,color:'#F5C451',bind:'tournament.name'}));
  banTray(a,'blue',7,757,321,80);banTray(a,'red',1592,757,321,80);
  for(let i=0;i<5;i++){card(a,'blue',i,15+i*158,839,151,228);card(a,'red',i,1124+i*158,839,151,228);}
  const sc=E({name:'Score box',kind:'group',x:805,y:839,w:310,h:228});a.push(sc);
  boxed(a,sc,'Score panel',805,839,310,228);
  boxed(a,sc,'Draft timer box',911,856,97,66);
- a.push(P({name:'Draft timer - edit',kind:'text',x:913,y:860,w:93,h:50,text:'19',size:46,bind:'draft.seconds_remaining'},sc));
+ a.push(P({name:'Draft timer',kind:'text',x:913,y:860,w:93,h:50,text:'19',size:46,bind:'draft.seconds_remaining'},sc));
  const tp=P({name:'Timer progress',kind:'progress',x:917,y:912,w:85,h:6,fill:'#F5A623'},sc);tp.binds=[NB('Fill','draft.seconds_remaining')];a.push(tp);
- boxed(a,sc,'Blue logo',820,942,68,68);a.push(P({name:'Blue logo - import image',kind:'image',x:822,y:944,w:64,h:64,tint:'b'},sc));
- boxed(a,sc,'Blue score box',894,950,40,54);a.push(P({name:'Blue score - edit',kind:'text',x:894,y:954,w:40,h:44,text:'0',size:40,color:'#2F7BFF',bind:'team.blue.score'},sc));
+ boxed(a,sc,'Blue logo',820,942,68,68);a.push(P({name:'Blue logo',kind:'image',x:822,y:944,w:64,h:64,tint:'b'},sc));
+ boxed(a,sc,'Blue score box',894,950,40,54);a.push(P({name:'Blue score',kind:'text',x:894,y:954,w:40,h:44,text:'0',size:40,color:'#2F7BFF',bind:'team.blue.score'},sc));
  a.push(P({name:'VS',kind:'text',x:935,y:960,w:50,h:34,text:'VS',size:28,color:'#8A94A6'},sc));
- boxed(a,sc,'Red score box',986,950,40,54);a.push(P({name:'Red score - edit',kind:'text',x:986,y:954,w:40,h:44,text:'0',size:40,color:'#FF3B4E',bind:'team.red.score'},sc));
- boxed(a,sc,'Red logo',1032,942,68,68);a.push(P({name:'Red logo - import image',kind:'image',x:1034,y:944,w:64,h:64,tint:'r'},sc));
- a.push(P({name:'Blue team - edit',kind:'text',x:815,y:1030,w:140,h:28,text:'TEAM',size:22,align:'left',bind:'team.blue.name'},sc));
- a.push(P({name:'Red team - edit',kind:'text',x:965,y:1030,w:140,h:28,text:'TEAM',size:22,align:'right',bind:'team.red.name'},sc));
+ boxed(a,sc,'Red score box',986,950,40,54);a.push(P({name:'Red score',kind:'text',x:986,y:954,w:40,h:44,text:'0',size:40,color:'#FF3B4E',bind:'team.red.score'},sc));
+ boxed(a,sc,'Red logo',1032,942,68,68);a.push(P({name:'Red logo',kind:'image',x:1034,y:944,w:64,h:64,tint:'r'},sc));
+ a.push(P({name:'Blue team',kind:'text',x:815,y:1030,w:140,h:28,text:'TEAM',size:22,align:'left',bind:'team.blue.name'},sc));
+ a.push(P({name:'Red team',kind:'text',x:965,y:1030,w:140,h:28,text:'TEAM',size:22,align:'right',bind:'team.red.name'},sc));
  return a;}
 // 02 - Bottom player cards: top scoreboard, bans above the cards, tall cards along the bottom
 function pBottom(){const a=[];scoreboard(a,47);
@@ -660,26 +662,26 @@ const TX=(a,g,name,x,y,w,h,text,size,o={})=>{const e=P({name,kind:'text',x,y,w,h
 function pIngame(){const a=[];const g=E({name:'Top bar',kind:'group',x:560,y:16,w:800,h:126});a.push(g);
  boxed(a,g,'Top bar background',560,16,800,84,'#070B14',.94);
  a.push(P({name:'Blue strip',kind:'panel',x:560,y:16,w:6,h:84,fill:BLUE},g));a.push(P({name:'Red strip',kind:'panel',x:1354,y:16,w:6,h:84,fill:RED},g));
- TX(a,g,'Blue team - edit',580,38,200,40,'TEAM',30,{align:'left',bind:'team.blue.name'});
- boxed(a,g,'Blue kills box',790,24,90,68);TX(a,g,'Blue kills - edit',792,32,86,52,'0',48,{color:BLUE,bind:'team.blue.kills'});
- TX(a,g,'Match time - edit',890,36,140,46,'00:00',40,{bind:'match.time'});
- boxed(a,g,'Red kills box',1040,24,90,68);TX(a,g,'Red kills - edit',1042,32,86,52,'0',48,{color:RED,bind:'team.red.kills'});
- TX(a,g,'Red team - edit',1140,38,200,40,'TEAM',30,{align:'right',bind:'team.red.name'});
+ TX(a,g,'Blue team',580,38,200,40,'TEAM',30,{align:'left',bind:'team.blue.name'});
+ boxed(a,g,'Blue kills box',790,24,90,68);TX(a,g,'Blue kills',792,32,86,52,'0',48,{color:BLUE,bind:'team.blue.kills'});
+ TX(a,g,'Match time',890,36,140,46,'00:00',40,{bind:'match.time'});
+ boxed(a,g,'Red kills box',1040,24,90,68);TX(a,g,'Red kills',1042,32,86,52,'0',48,{color:RED,bind:'team.red.kills'});
+ TX(a,g,'Red team',1140,38,200,40,'TEAM',30,{align:'right',bind:'team.red.name'});
  boxed(a,g,'Gold bar background',660,104,600,38,'#070B14',.9);
- TX(a,g,'Blue gold - edit',676,110,220,26,'0',22,{align:'left',color:GOLD,bind:'team.blue.gold'});
+ TX(a,g,'Blue gold',676,110,220,26,'0',22,{align:'left',color:GOLD,bind:'team.blue.gold'});
  TX(a,g,'Gold label',900,112,120,22,'GOLD',16,{color:MUTE});
- TX(a,g,'Red gold - edit',1024,110,220,26,'0',22,{align:'right',color:GOLD,bind:'team.red.gold'});
+ TX(a,g,'Red gold',1024,110,220,26,'0',22,{align:'right',color:GOLD,bind:'team.red.gold'});
  return a;}
 // Summary: end-of-game board, both teams with hero, player, K/D/A and gold
 function pSummary(){const a=[];const g=E({name:'Summary board',kind:'group',x:160,y:110,w:1600,h:860});a.push(g);
  boxed(a,g,'Board background',160,110,1600,860,'#070B14',.94);
- TX(a,g,'Title - edit',560,130,800,44,'MATCH SUMMARY',36,{color:GOLD,bind:'tournament.name'});
- TX(a,g,'Blue team - edit',190,190,500,56,'TEAM',44,{align:'left',color:BLUE,bind:'team.blue.name'});
- TX(a,g,'Blue score - edit',830,186,90,64,'0',56,{color:BLUE,bind:'team.blue.score'});
+ TX(a,g,'Title',560,130,800,44,'MATCH SUMMARY',36,{color:GOLD,bind:'tournament.name'});
+ TX(a,g,'Blue team',190,190,500,56,'TEAM',44,{align:'left',color:BLUE,bind:'team.blue.name'});
+ TX(a,g,'Blue score',830,186,90,64,'0',56,{color:BLUE,bind:'team.blue.score'});
  TX(a,g,'Score dash',920,190,80,56,'-',44,{color:MUTE});
- TX(a,g,'Red score - edit',1000,186,90,64,'0',56,{color:RED,bind:'team.red.score'});
- TX(a,g,'Red team - edit',1230,190,500,56,'TEAM',44,{align:'right',color:RED,bind:'team.red.name'});
- TX(a,g,'Match time - edit',860,252,200,30,'00:00',24,{color:MUTE,bind:'match.time'});
+ TX(a,g,'Red score',1000,186,90,64,'0',56,{color:RED,bind:'team.red.score'});
+ TX(a,g,'Red team',1230,190,500,56,'TEAM',44,{align:'right',color:RED,bind:'team.red.name'});
+ TX(a,g,'Match time',860,252,200,30,'00:00',24,{color:MUTE,bind:'match.time'});
  for(const [t,x0] of [['blue',180],['red',980]]){const TT=t==='blue'?'Blue':'Red';
   TX(a,g,TT+' player heading',x0+120,294,260,22,'PLAYER',16,{align:'left',color:MUTE});TX(a,g,TT+' K/D/A heading',x0+390,294,180,22,'K / D / A',16,{color:MUTE});TX(a,g,TT+' gold heading',x0+580,294,160,22,'GOLD',16,{color:MUTE});
   for(let i=0;i<5;i++){const pk=`${t}${i+1}`,y=324+i*124;const r=E({name:`${TT} ${i+1} row`,kind:'group',x:x0,y,w:760,h:112});r.parent=g.id;a.push(r);
@@ -759,24 +761,28 @@ const h2=n=>Math.round(n).toString(16).padStart(2,'0').toUpperCase();
 function hsv(h){const n=parseInt(h.slice(1,7),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let H=0;if(d){H=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;H*=60;if(H<0)H+=360;}return [H,mx?d/mx:0,mx];}
 function fromHsv(H,s,v){const f=k=>{const x=(k+H/60)%6;return v-v*s*Math.max(0,Math.min(x,4-x,1));};return '#'+h2(f(5)*255)+h2(f(3)*255)+h2(f(1)*255);}
 // ---------- bindings ----------
-function liveText(e,b){const r=evalB(b),R=resolve(e,[b]);const out=b.target==='Visible'?(R.show?'shown':'hidden'):b.target==='Fill'?Math.round(R.pct*100)+'%':b.target==='Opacity'?Math.round(R.op*100)+'%':r.val;return `<b>${esc(r.has?r.raw:'unavailable')}</b> → ${esc(out)}`;}
+function liveText(e,b){const r=evalB(b),R=resolve(e,[b]);if(!r.has)return '<span class="lvn">—</span>';if(b.target==='Fill'){const p=Math.round(R.pct*100);return `<span class="lvbar"><i style="width:${p}%"></i></span><b>${esc(r.raw)}</b>`;}const out=b.target==='Visible'?(R.show?'Shown':'Hidden'):b.target==='Opacity'?Math.round(R.op*100)+'%':r.val;return `<b>${esc(out)}</b>`;}
 const opt=(v,cur,lab)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(lab??v)}</option>`;
 const r2=v=>Math.round(v*100)/100;
 const sec=(id,title,body,meta='')=>`<details class="sec" data-sec="${id}"${S.secOff[id]?'':' open'}><summary>${title}${meta?`<em>${meta}</em>`:''}</summary><div class="sb">${body}</div></details>`;
-function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,k==='custom.'?'Custom JSON field':k)).join('')}</optgroup>`).join('')}</select>`;}
-function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.startsWith('team.'),isC=b.field==='custom.',hero=(b.target==='Asset'||b.target==='Text')&&/^(player\.hero$|banned_heroes)/.test(b.field);
- return `<div class="bcard"><header>Binding ${i+1}<button class="btn ghost" data-cmd="rmb" data-i="${i}" style="height:26px">Remove binding</button></header>
- <div class="f2"><label class="f">Affects<select class="in" data-b="${i}" data-bk="target" id="b${i}-target">${TARGETS.map(t=>opt(t,b.target)).join('')}</select></label><label class="f">Show when<select class="in" data-b="${i}" data-bk="rule" id="b${i}-rule">${RULES.map(r=>opt(r,b.rule)).join('')}</select></label></div>
- <label class="f">Detect data${keySel(b,i)}</label>
- ${isC?`<label class="f">Custom JSON field<input class="in" data-b="${i}" data-bk="custom" id="b${i}-custom" value="${esc(b.custom)}" spellcheck="false" placeholder="e.g. tournament.name"></label>`:''}
+function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,k==='custom.'?'Other (JSON key)':k)).join('')}</optgroup>`).join('')}</select>`;}
+const TGL={Text:'Text',Visible:'Show / hide',Fill:'Bar fill',Asset:'Image',Opacity:'Opacity'};
+const RLL={Value:'Has data',IsTrue:'Is true',IsFalse:'Is false',Equals:'Equals…',NotEquals:'Is not…',Contains:'Contains…'};
+function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.startsWith('team.'),isC=b.field==='custom.';
+ const showRule=b.target==='Visible'||b.target==='Opacity'||b.rule!=='Value';
+ const who=isP?' · '+(PLAYERS.find(([v])=>v===b.player)||['',b.player])[1]:isT?' · '+(b.team==='red'?'Red':'Blue'):'';
+ const ttl=esc((isC?(b.custom||'JSON key'):fl(b.field))+who+' → '+(TGL[b.target]||b.target));
+ return `<div class="bcard"><header><span class="bt" title="${ttl}">${ttl}</span><button class="ib" data-cmd="rmb" data-i="${i}" title="Remove" aria-label="Remove">${ic('trash',14)}</button></header>
+ <label class="f">Data${keySel(b,i)}</label>
+ ${isC?`<label class="f">JSON key<input class="in" data-b="${i}" data-bk="custom" id="b${i}-custom" value="${esc(b.custom)}" spellcheck="false" placeholder="tournament.name"></label>`:''}
  ${isP?`<label class="f">Player<select class="in" data-b="${i}" data-bk="player" id="b${i}-player">${PLAYERS.map(([v,l])=>opt(v,b.player,l)).join('')}</select></label>`:''}
  ${isT?`<label class="f">Team<select class="in" data-b="${i}" data-bk="team" id="b${i}-team">${opt('blue',b.team,'Blue')}${opt('red',b.team,'Red')}</select></label>`:''}
- 
- ${['Equals','NotEquals','Contains'].includes(b.rule)?`<label class="f">Compare to<input class="in" data-b="${i}" data-bk="cmp" id="b${i}-cmp" value="${esc(b.cmp)}"></label>`:''}
- ${b.target==='Text'||b.target==='Asset'?`<div class="f2"><label class="f">Format<input class="in" data-b="${i}" data-bk="fmt" id="b${i}-fmt" value="${esc(b.fmt)}" spellcheck="false"></label><label class="f">If missing<input class="in" data-b="${i}" data-bk="miss" id="b${i}-miss" value="${esc(b.miss)}"></label></div>`:''}
- ${b.target==='Fill'?`<div class="f3"><label class="f">Fallback max (s)<input class="in" type="number" data-b="${i}" data-bk="fbMax" value="${esc(b.fbMax)}"></label><label class="f">Ban max (s)<input class="in" type="number" data-b="${i}" data-bk="banMax" value="${esc(b.banMax)}"></label><label class="f">Pick max (s)<input class="in" type="number" data-b="${i}" data-bk="pickMax" value="${esc(b.pickMax)}"></label></div>`:''}
- 
- <div class="lv" data-lv="${i}">Live value: ${liveText(e,b)}</div></div>`;}
+ <label class="f">Use for<select class="in" data-b="${i}" data-bk="target" id="b${i}-target">${TARGETS.map(t=>opt(t,b.target,TGL[t])).join('')}</select></label>
+ ${showRule?`<label class="f">Show when<select class="in" data-b="${i}" data-bk="rule" id="b${i}-rule">${RULES.map(r=>opt(r,b.rule,RLL[r])).join('')}</select></label>`:''}
+ ${['Equals','NotEquals','Contains'].includes(b.rule)?`<label class="f">Value<input class="in" data-b="${i}" data-bk="cmp" id="b${i}-cmp" value="${esc(b.cmp)}"></label>`:''}
+ ${b.target==='Text'||b.target==='Asset'?`<div class="f2"><label class="f">Show as<input class="in" data-b="${i}" data-bk="fmt" id="b${i}-fmt" value="${esc(b.fmt)}" spellcheck="false" title="{0} = the value"></label><label class="f">When empty<input class="in" data-b="${i}" data-bk="miss" id="b${i}-miss" value="${esc(b.miss)}"></label></div>`:''}
+ ${b.target==='Fill'?`<div class="f2"><label class="f">Full bar (s)<input class="in" type="number" data-b="${i}" data-bk="fbMax" value="${esc(b.fbMax)}"></label></div><details class="subd"><summary>Ban / pick</summary><div class="f2"><label class="f">Ban (s)<input class="in" type="number" data-b="${i}" data-bk="banMax" value="${esc(b.banMax)}"></label><label class="f">Pick (s)<input class="in" type="number" data-b="${i}" data-bk="pickMax" value="${esc(b.pickMax)}"></label></div></details>`:''}
+ <div class="lv" data-lv="${i}">${liveText(e,b)}</div></div>`;}
 // ================= Layouts workspace: Adobe-style editor (tools · layers · properties) =================
 const ICN={move:'<path d="M5 3l13 8-6 1.5L9 19z"/>',rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',ellipse:'<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',text:'<path d="M5 7V4h14v3M12 4v16M9 20h6"/>',
  image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',bar:'<rect x="3" y="9" width="18" height="6" rx="1"/><path d="M6 12h7"/>',
@@ -971,11 +977,11 @@ const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',b
 function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>':`<button class="tool" data-tool="${k}" aria-pressed="${S.tool===k}" title="${l} Tool${s?` (${s.split(' ·')[0]})`:''}" aria-label="${l} Tool">${ic(TIC[k],18)}</button>`).join('')+`<div class="fsw" id="fsw"><button class="fsf" title="Fill"><input type="color" data-fs="color" aria-label="Fill colour"></button><button class="fss" title="Stroke"><input type="color" data-fs="scol" aria-label="Stroke colour"></button></div>`;renderFS();}
 function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
 const HINT={move:'Click selects a group · double-click goes inside · Ctrl+click picks one layer · Alt+drag copies · Shift adds to selection',rect:'Drag to draw a rectangle · Shift = square · click for default size',ellipse:'Drag to draw an ellipse · Shift = circle · click for default size',text:'Click or drag to add text, then type · Enter to finish',
- image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · bind its Fill to a timer in Properties › Data binding',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
+ image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · set Use for: Bar fill in Properties › Data',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
 function renderOpts(){const o=$('#opts');if(!o)return;const zf=o.querySelector('.zm');if(zf&&document.activeElement===zf)return;const n=rootsOf(sels()).length;const A=[['al','l','Align left'],['ac','c','Align horizontal centers'],['ar','r','Align right'],['at','t','Align top'],['am','m','Align vertical centers'],['ab','b','Align bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
- const left=S.tool==='move'?`<span class="lbl">Auto-select</span><div class="seg"><button data-o="auto" data-v="group" aria-pressed="${UI.auto==='group'}" title="Click picks the whole group (like Photoshop Auto-select: Group)">Group</button><button data-o="auto" data-v="layer" aria-pressed="${UI.auto==='layer'}" title="Click picks the single layer under the cursor">Layer</button></div>
+ const left=S.tool==='move'?`<span class="lbl">Auto-select</span><div class="seg"><button data-o="auto" data-v="group" aria-pressed="${UI.auto==='group'}" title="Click selects the whole group">Group</button><button data-o="auto" data-v="layer" aria-pressed="${UI.auto==='layer'}" title="Click selects a single layer">Layer</button></div>
   <span class="sep"></span><div class="algn">${A.map(([i,m,t],k)=>`${k===6?'<span class="sep"></span>':''}<button class="ib" data-align="${m}" title="${t}${n===1&&k<6?' (to canvas)':''}"${!n||(k>=6&&n<3)?' disabled':''}>${ic(i,16)}</button>`).join('')}</div>
-  <span class="sep"></span><label class="ck" title="Snap to canvas and other layers while moving (Ctrl+U). Hold Ctrl to move freely."><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:'';
+  <span class="sep"></span><label class="ck" title="Smart guides (Ctrl+U)"><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:'';
  o.innerHTML=`${left}<span class="sp"></span>
   <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><input class="zm" data-o="zf" value="${Math.round(V.z*100)}%" aria-label="Zoom" title="Zoom" spellcheck="false"><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
 let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(light){const now=performance.now();if(now-stT<50)return;stT=now;}const c=S.cursor;
@@ -1006,45 +1012,45 @@ const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;return 
 function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
-function animSec(n,more=''){const a=S.ap;return sec('an','Animation',` <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}">${ic(i,16)}${l}</button>`).join('')}<button data-cmd="unanim" title="Remove all keyframes from the selection">${ic('x',16)}Remove</button></div>
- <details class="subd"><summary>Timing</summary><div class="f3">${num('ap.start','Start (s)',a.start,{step:.05,min:0})}${num('ap.dur','Length (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
- <div class="f2">${num('ap.dist','Distance (px)',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>${more?'<div class="loopx">'+more+'</div>':''}`);}
+function animSec(n,more=''){const a=S.ap;return sec('an','Animation',` <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}">${ic(i,16)}${l}</button>`).join('')}<button data-cmd="unanim" title="No animation">${ic('x',16)}None</button></div>
+ <details class="subd"><summary>Timing</summary><div class="f3">${num('ap.start','Delay (s)',a.start,{step:.05,min:0})}${num('ap.dur','Duration (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
+ <div class="f2">${num('ap.dist','Distance',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>${more?'<div class="loopx">'+more+'</div>':''}`);}
 function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
  if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Scene</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Scene name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button><label class="dlen" title="Animation length"><span class="sc dl">Length</span><input class="in" type="number" data-k="pg.dur" value="${r2(pdur(p))}" step="0.1" min="0.1"><i>s</i></label></div></div>`;return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
-  sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotation °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`)+
+  sec('tf','Transform',`<div class="f2">${num('m.X','X',b.x)}${num('m.Y','Y',b.y)}</div><div class="f2">${num('m.W','W',b.w,{min:1})}${num('m.H','H',b.h,{min:1})}</div><div class="f2">${num('m.R','Rotate °',same('rot'),{ph:'Mixed'})}${num('m.O','Opacity %',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed'})}</div>`)+
   animSec(roots.length);return;}
  const e=byId(S.sel),an=hasAnim(e),pos=an?aval(e,'pos',t):[0,0],X=e.x+pos[0],Y=e.y+pos[1],R=(+e.rot||0)+(an?aval(e,'ro',t):0),SC=(e.sx??1)*(an?aval(e,'sc',t):1)*100,OP=e.op*(an?aval(e,'op',t):1)*100;
  let h=`<div class="ihd">${kic(e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
  h+=sec('tf','Transform',`<div class="f2">${num('X','X',X,{})}${num('Y','Y',Y,{})}</div>
   <div class="f2">${num('W','W',e.w,{min:1})}${num('H','H',e.h,{min:1,btn:`<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions">${IC.link}</button>`})}</div>
-  <div class="f2">${num('R','Rotation °',R,{})}${num('S','Scale %',SC,{min:1})}</div>`,`${Math.round(X)}, ${Math.round(Y)} · ${Math.round(e.w)}×${Math.round(e.h)}`);
+  <div class="f2">${num('R','Rotate °',R,{})}${num('S','Scale %',SC,{min:1})}</div>`,`${Math.round(X)}, ${Math.round(Y)} · ${Math.round(e.w)}×${Math.round(e.h)}`);
  let ap=`<div class="rr" style="display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:end">${num('O','Opacity %',OP,{min:0,max:100})}<input type="range" min="0" max="100" data-k="O" value="${Math.round(OP)}" aria-label="Opacity"></div>`;
  if(!['group','model'].includes(e.kind)&&!(e.kind!=='text'&&e.kind!=='progress'&&e.media!=='solid'))ap+=colorRow(e,'color',e.kind==='text'?'Text color':'Fill');
  if(!['group','model'].includes(e.kind)){const sw=docSwatches();if(sw.length&&(e.kind==='text'||e.kind==='progress'||e.media==='solid'))ap+=`<div class="f">Scene colors<div class="docsw">${sw.map(c=>`<button data-sw="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div></div>`;
-  if(e.kind!=='text')ap+=`<div class="f2">${num('sw','Stroke width',e.sw||0,{min:0})}<span></span></div>`;else ap+=`<div class="f2">${num('sw','Outline width',e.sw||0,{min:0})}<span></span></div>`;
+  if(e.kind!=='text')ap+=`<div class="f2">${num('sw','Stroke',e.sw||0,{min:0})}<span></span></div>`;else ap+=`<div class="f2">${num('sw','Stroke',e.sw||0,{min:0})}<span></span></div>`;
   if(e.sw>0)ap+=colorRow(e,'scol',e.kind==='text'?'Outline color':'Stroke color');}
  ap+=`<label class="ck"><input type="checkbox" data-k="sh"${e.sh?' checked':''}>Drop shadow</label>`;
  if(e.sh)ap+=colorRow(e,'shc','Shadow color')+`<div class="f2">${num('shb','Blur',e.shb??12,{min:0})}${num('shy','Distance Y',e.shy??4)}</div>`;
  h+=sec('ap','Appearance',ap);
  if(e.kind==='text'){const hasT=e.binds.some(b=>b.target==='Text');
-  h+=sec('tx','Character',`<label class="f">Text${hasT?' (replaced by live data on air)':''}<textarea class="in" data-k="text">${esc(e.text)}</textarea></label>
-  <div class="f2"><label class="f">Font<select class="in" data-k="font">${FONTS2.map(f=>opt(f,e.font||'(Default)',f==='(Default)'?'Default (Barlow Condensed)':f)).join('')}</select></label><label class="f">Weight<select class="in" data-k="fw">${WEIGHTS.map(([v,l])=>opt(String(v),String(e.fw??700),l)).join('')}</select></label></div>
-  <div class="f2">${num('size','Size (px)',e.size,{min:1})}${num('ls','Tracking (px)',e.ls||0,{step:.5})}</div>
+  h+=sec('tx','Character',`<label class="f">Text<textarea class="in" data-k="text">${esc(e.text)}</textarea></label>
+  <div class="f2"><label class="f">Font<select class="in" data-k="font">${FONTS2.map(f=>opt(f,e.font||'(Default)',f==='(Default)'?'Barlow Condensed (default)':f)).join('')}</select></label><label class="f">Weight<select class="in" data-k="fw">${WEIGHTS.map(([v,l])=>opt(String(v),String(e.fw??700),l)).join('')}</select></label></div>
+  <div class="f2">${num('size','Size',e.size,{min:1})}${num('ls','Tracking',e.ls||0,{step:.5})}</div>
   <div class="seg">${[['left','Left'],['center','Center'],['right','Right']].map(([k,l])=>`<button data-cmd="talign" data-v="${k}" aria-pressed="${(e.align||'center')===k}">${l}</button>`).join('')}</div>
   <label class="ck"><input type="checkbox" data-k="up"${e.up?' checked':''}>All caps</label>
-  <label class="f">Other installed font (name)<input class="in" data-k="fontCustom" value="${esc(e.fontCustom||'')}" placeholder="e.g. Kanit" spellcheck="false"></label>
-  ${e.fontFile?`<p class="lv">Font file: <b>${esc(e.fontFile)}</b>${e.fontOk===false?' (could not be read)':''}</p><button class="btn" data-cmd="rmfont">Remove font file</button>`:`<button class="btn" data-cmd="upfont">Use a TTF / OTF file…</button>`}`);}
+  <label class="f">Installed font<input class="in" data-k="fontCustom" value="${esc(e.fontCustom||'')}" placeholder="Font name" spellcheck="false"></label>
+  ${e.fontFile?`<p class="lv">Font file: <b>${esc(e.fontFile)}</b>${e.fontOk===false?' (could not be read)':''}</p><button class="btn" data-cmd="rmfont">Remove font file</button>`:`<button class="btn" data-cmd="upfont">Load font file…</button>`}`);}
  if(['panel','image','video'].includes(e.kind)&&e.media!=='solid'){const fit=e.fit||(e.keep?'contain':'fill');
   h+=sec('md',e.media==='video'?'Video':'Image',`
-  ${e.media!=='solid'?`<button class="btn" data-cmd="upload">${e.src?'Replace':'Choose'} ${e.media==='video'?'video (MP4 / MOV / WebM)':'image (PNG / JPG / WebP)'}…</button>
-  <label class="f">File<input class="in" data-k="asset" value="${esc(e.asset)}" placeholder="${e.binds.some(b=>b.target==='Asset')?'Comes from the data binding':'No file'}" spellcheck="false"></label>
-  <div class="f">Fit<div class="seg">${[['contain','Fit'],['cover','Fill']].map(([k,l])=>`<button data-cmd="fit" data-v="${k}" aria-pressed="${fit===k}">${l}</button>`).join('')}</div></div>
+  ${e.media!=='solid'?`<button class="btn" data-cmd="upload">${e.src?'Replace':'Choose'} ${e.media==='video'?'video':'image'}…</button>
+  <label class="f">File<input class="in" data-k="asset" value="${esc(e.asset)}" placeholder="${e.binds.some(b=>b.target==='Asset')?'From data':'No file'}" spellcheck="false"></label>
+  <div class="f">Scaling<div class="seg">${[['contain','Fit'],['cover','Fill']].map(([k,l])=>`<button data-cmd="fit" data-v="${k}" aria-pressed="${fit===k}">${l}</button>`).join('')}</div></div>
   ${e.media==='video'?`<label class="ck"><input type="checkbox" data-k="loop"${e.loop?' checked':''}>Loop (muted)</label>`:''}`:''}`);}
  if(e.kind==='progress')h+=sec('pb','Bar',`<label class="f">Fill when no data: ${Math.round(e.ufill*100)}%<input type="range" min="0" max="100" data-k="ufill" data-pct value="${Math.round(e.ufill*100)}"></label>`);
- h+=sec('db','Data binding',`${e.binds.map((b,i)=>bindCard(e,b,i)).join('')||''}<button class="btn" data-cmd="addb">+ Add binding</button>`,e.binds.length?e.binds.length+' active':'');
- h+=animSec(1,`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse opacity</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
+ h+=sec('db','Data',`${e.binds.map((b,i)=>bindCard(e,b,i)).join('')||''}<button class="btn" data-cmd="addb">+ Add data</button>`,e.binds.length?String(e.binds.length):'');
+ h+=animSec(1,`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
  const st=box.parentElement.scrollTop;box.innerHTML=h;box.parentElement.scrollTop=st;
  if(e.fontFile&&e.fontUrl&&e.fontOk===undefined){const fam='up'+e.id;new FontFace(fam,`url(${e.fontUrl})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();}).catch(()=>{e.fontOk=false;});}}
 function alignHTML(n){const A=[['al','l','Left'],['ac','c','Horizontal center'],['ar','r','Right'],['at','t','Top'],['am','m','Vertical center'],['ab','b','Bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
@@ -1081,12 +1087,12 @@ function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAn
  const tick=now=>{if(!T.play)return;let t=T.from+(now-T.start)/1000;if(t>=d){if(T.loop){T.from=0;T.start=now;t=0;}else{T.t=null;tlStop();return;}}T.t=t;frame();T.raf=requestAnimationFrame(tick);};T.raf=requestAnimationFrame(tick);}
 function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);syncPlay();if(was&&!quiet){frame();renderIns();}}
 // ---------- menus ----------
-const MENUS={file:[['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export…','Ctrl+E','export'],['-'],['Document Setup…','','canvas'],['Place…','Ctrl+Shift+P','place'],['Load Detect Data…','','snapfile'],['-'],['Revert','','revert']],
- edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Clear','Del','del'],['-'],['Document Setup…','','canvas']],
+const MENUS={file:[['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export…','Ctrl+E','export'],['-'],['Document Setup…','','canvas'],['Place…','Ctrl+Shift+P','place'],['Preview with File…','','snapfile'],['-'],['Revert','','revert']],
+ edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Delete','Del','del'],['-'],['Document Setup…','','canvas']],
  select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
  object:[['New group from selection','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']],
  anim:[['Play animation','Space','play'],['Remove animation from selection','','unanim']],
- view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit artboard in window','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
+ view:[['Preview','Tab','hide'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['-'],['Smart guides','Ctrl+U','snap']],
  window:[['Layers','F7','wlayers'],['Detect data','','wdata'],['Library','','wlib'],['-'],['Reset Essentials','','reset']],
  help:[['Keyboard shortcuts…','?','keys'],['Quick start','','quick'],['-'],['Preview','Tab','hide'],['Play animation','Space','play'],['-'],['Zoom in','Ctrl++','zin'],['Zoom out','Ctrl+−','zout'],['Fit on screen','Ctrl+0','fit'],['Actual size','Ctrl+1','z100'],['Smart guides','Ctrl+U','snap'],['-'],['Group','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock']]};
 function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&m.style.display!=='none'){closeMenu();return;}const n=sels().length;
@@ -1223,7 +1229,7 @@ $('#ins').addEventListener('input',ev=>{const t=ev.target,ss=sels();
  if(!ss.length)return;
  if(k&&k.startsWith('m.')){if(t.value==='')return;begin();setMulti(k.slice(2),+t.value);renderStage();return;}
  const e=byId(S.sel);
- if(t.dataset.b!==undefined){begin();e.binds[+t.dataset.b][t.dataset.bk]=t.value;const lv=document.querySelector(`[data-lv="${t.dataset.b}"]`);if(lv)lv.innerHTML='Live value: '+liveText(e,e.binds[+t.dataset.b]);renderStage();return;}
+ if(t.dataset.b!==undefined){begin();e.binds[+t.dataset.b][t.dataset.bk]=t.value;const lv=document.querySelector(`[data-lv="${t.dataset.b}"]`);if(lv)lv.innerHTML=liveText(e,e.binds[+t.dataset.b]);renderStage();return;}
  if(t.dataset.col){begin();e[t.dataset.col]=t.value.toUpperCase();const hx=$(`[data-hex="${t.dataset.col}"]`);if(hx)hx.value=e[t.dataset.col];t.parentElement.style.setProperty('--c',rgba(e[t.dataset.col],e[ALPHA[t.dataset.col]]??1));renderStage();return;}
  if(t.dataset.hex){const m=t.value.trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return;begin();const c=t.dataset.hex;e[c]='#'+m[1].toUpperCase();const ci=$(`[data-col="${c}"]`);if(ci){ci.value=e[c].toLowerCase();ci.parentElement.style.setProperty('--c',rgba(e[c],e[ALPHA[c]]??1));}renderStage();return;}
  if(t.dataset.alpha){if(t.value==='')return;begin();const a=t.dataset.alpha;e[a]=Math.max(0,Math.min(100,+t.value))/100;const c=Object.keys(ALPHA).find(x=>ALPHA[x]===a);const ci=$(`[data-col="${c}"]`);if(ci)ci.parentElement.style.setProperty('--c',rgba(e[c]||'#FFFFFF',e[a]));renderStage();return;}
@@ -1238,7 +1244,7 @@ $('#ins').addEventListener('change',ev=>{const t=ev.target,e=S.sel&&byId(S.sel);
  if(t.dataset.pg==='name'||t.dataset.k==='pg.dur'){changed();return;}
  if(t.dataset.k&&t.dataset.k.startsWith('ap.'))return;
  S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();renderTree();renderOverlay();
- if(t.dataset.bk&&['target','rule','field'].includes(t.dataset.bk))renderIns();
+ if(t.dataset.bk&&['target','rule','field','player','team','custom'].includes(t.dataset.bk))renderIns();
  if(['pulse','loop','sh','up'].includes(t.dataset.k)||(e&&t.dataset.k==='sw'&&!!$('#ins [data-hex="scol"]')!==(e.sw>0)))renderIns();});
 $('#ins').addEventListener('click',ev=>{const pr=ev.target.closest('[data-preset]');if(pr){applyPreset(pr.dataset.preset);return;}
  const al=ev.target.closest('[data-align]');if(al&&!al.disabled){align(al.dataset.align);return;}
@@ -1290,9 +1296,9 @@ applyPanels();
  h.addEventListener('dblclick',()=>{if(k==='left')UI.lw=DEF.lw;else if(k==='right')UI.rw=DEF.rw;else UI.pp=DEF.pp;applyPanels();keepUI();});});}
 
 // ---------- Detect data panel: ready-made layers that already show live ROV Detect values ----------
-const FLN={'player.name':'Player name','player.hero':'Hero','player.hero_display':'Hero (display name)','player.kda':'K / D / A','player.kda.kills':'Kills (KDA)','player.kda.deaths':'Deaths (KDA)','player.kda.assists':'Assists (KDA)','player.kills':'Kills','player.deaths':'Deaths','player.assists':'Assists','player.gold':'Gold','player.alive':'Is alive','player.respawn_timer':'Respawn timer','player.is_active':'Is picking now','player.is_next':'Picks next','player.pick_state':'Pick state','player.rating':'Rating','player.damage_dealt':'Damage dealt','player.damage_taken':'Damage taken','player.teamfight_participation':'Teamfight %',
+const FLN={'player.name':'Player name','player.hero':'Hero','player.hero_display':'Hero (display name)','player.kda':'K / D / A','player.kda.kills':'Kills (KDA)','player.kda.deaths':'Deaths (KDA)','player.kda.assists':'Assists (KDA)','player.kills':'Kills','player.deaths':'Deaths','player.assists':'Assists','player.gold':'Gold','player.alive':'Alive','player.respawn_timer':'Respawn timer','player.is_active':'Picking now','player.is_next':'Picking next','player.pick_state':'Pick state','player.rating':'Rating','player.damage_dealt':'Damage dealt','player.damage_taken':'Damage taken','player.teamfight_participation':'Teamfight %',
  'team.name':'Team name','team.score':'Series score','team.kills':'Team kills','team.gold':'Team gold','draft.seconds_remaining':'Draft timer (s)','draft.action':'Draft action (ban / pick)','draft.enabled':'Draft running','draft.timer_estimated':'Timer is estimated','draft.active_players':'Players picking now','draft.next_players':'Players picking next',
- 'match.time':'Match time','match.duration_seconds':'Match time (s)','scene':'Scene','phase':'Phase','match_id':'Match ID','tournament.name':'Tournament name','match.title':'Match title','custom.':'Custom JSON field'};
+ 'match.time':'Match time','match.duration_seconds':'Match time (s)','scene':'Scene','phase':'Phase','match_id':'Match ID','tournament.name':'Tournament name','match.title':'Match title','custom.':'Other (JSON key)'};
 const fl=k=>FLN[k]||(/^player\.items\[(\d)\]$/.test(k)?'Item '+(+k.match(/\d/)[0]+1):/^banned_heroes\[(\d)\]$/.test(k)?'Ban '+(+k.match(/\d/)[0]+1):k);
 // friendlier binding picker (plain names; the raw key stays in the tooltip)
 function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field" title="${esc(b.field)}">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,fl(k))).join('')}</optgroup>`).join('')}</select>`;}
@@ -1374,7 +1380,7 @@ function applyData(force){const base=UI.data==='live'?flatten(L.json):UI.data===
  for(const k in base){const m=k.match(/^player\.(\w+)\.hero$/);if(m){const A=findAsset('heroes',base[k],'Default');base[`player.${m[1]}.hero_display`]=(A&&A.label)||base[k];}}
  const sig=JSON.stringify(base);if(!force&&sig===L.dsig)return;L.dsig=sig;D=base;OR.setData(D);onData();}
 function onData(){
- if(S.tab==='layouts'){renderStage();const e=S.sel&&byId(S.sel);if(e)e.binds.forEach((b,i)=>{const lv=document.querySelector(`[data-lv="${i}"]`);if(lv)lv.innerHTML='Live value: '+liveText(e,b);});}}
+ if(S.tab==='layouts'){renderStage();const e=S.sel&&byId(S.sel);if(e)e.binds.forEach((b,i)=>{const lv=document.querySelector(`[data-lv="${i}"]`);if(lv)lv.innerHTML=liveText(e,b);});}}
 const isStale=()=>UI.data==='live'&&(!L.lastNew||Date.now()-L.lastNew>(+S.cfg.staleSec||5)*1000);
 let pollT=null;
 async function poll(){clearTimeout(pollT);
@@ -1495,7 +1501,7 @@ function renderLOpts(){const b=$('#lopts');if(!b)return;const ss=sels().map(byId
 $('#lopts').addEventListener('change',ev=>{if(ev.target.id!=='lOp')return;const v=Math.max(0,Math.min(100,+ev.target.value||0))/100;mutate(()=>sels().map(byId).forEach(e=>e.op=v));});
 $('#lopts').addEventListener('click',ev=>{if(ev.target.closest('#lLock'))run('tlock');});
 // ---------- document tab menu ----------
-$('#pages').addEventListener('contextmenu',ev=>{const t=ev.target.closest('[data-page]');if(!t)return;ev.preventDefault();openPage(t.dataset.page);popAt([['New scene','pgnew'],['Duplicate scene','pgdup'],['Rename…','pgren'],['-'],['Close (delete) scene','pgdel']],ev.clientX,ev.clientY);});
+$('#pages').addEventListener('contextmenu',ev=>{const t=ev.target.closest('[data-page]');if(!t)return;ev.preventDefault();openPage(t.dataset.page);popAt([['New scene','pgnew'],['Duplicate scene','pgdup'],['Rename…','pgren'],['-'],['Delete scene','pgdel']],ev.clientX,ev.clientY);});
 
 // ---------- paste graphics from Photoshop / Illustrator / browser ----------
 const SVG_RE=/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i;
