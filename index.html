@@ -409,8 +409,9 @@ body.output .app,body.output .showed,body.output .toast{display:none!important}
 }
 
 .dsrc{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:13px;background:var(--panel);flex:none}
-.dsrc select{background:transparent;border:0;color:var(--ink);font:inherit;font-weight:500;height:24px;cursor:pointer;max-width:170px}
-.dsrc select option{background:var(--panel)}
+button.dsrc{padding:0 12px 0 10px;color:var(--ink);font:inherit;font-weight:500;cursor:pointer}button.dsrc:hover{border-color:#5a5a5a}
+.dsrc #dataTxt,.dsrc #pvTxt{white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}.pvsrc{padding:0 12px 0 10px;color:var(--ink)}
+.dsrc .dot.idle{background:#8a8a8a}
 .dsrc .dot.bad{background:var(--live)}.dsrc .dot.warn{background:var(--warn)}
 .pvbar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:40;display:none;gap:6px;align-items:center;padding:6px;border-radius:10px;background:#1e1e1ee6;border:1px solid #ffffff1f;box-shadow:0 6px 24px #0008}
 .pvbar select{height:28px;border-radius:6px;border:1px solid var(--line);background:var(--dark);color:var(--ink);padding:0 8px;font:inherit}
@@ -535,7 +536,7 @@ body.clean .playb{display:none}
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
   <span class="saved" id="savedTxt"></span>
-  <label class="dsrc" title="Preview data"><span class="dot" id="dataDot"></span><select id="dataSel" aria-label="Preview data"></select></label>
+  <button class="dsrc" id="dataPill" aria-haspopup="menu" title="Preview data"><span class="dot" id="dataDot"></span><span id="dataTxt">Sample</span></button>
   <button class="ib playb" id="playBtn" title="Play animation (Space)" aria-label="Play animation"></button><button class="btn" id="pvBtn" title="Preview (Tab)">Preview</button>
   <button class="btn" id="saveBtn" title="Save (Ctrl+S)">Save</button>
  </header>
@@ -562,7 +563,7 @@ body.clean .playb{display:none}
   </aside>
  </main>
 </div>
-<div class="pvbar" id="pvbar"><select id="pvPage" aria-label="Scene"></select><select id="pvData" aria-label="Preview data"></select><button class="btn" id="pvPlay" title="Play the entrance animation again (Space)">Replay</button><button class="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
+<div class="pvbar" id="pvbar"><select id="pvPage" aria-label="Scene"></select><span class="dsrc pvsrc"><span class="dot" id="pvDot"></span><span id="pvTxt">Sample</span></span><button class="btn" id="pvPlay" title="Play the entrance animation again (Space)">Replay</button><button class="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
 <div class="pop" id="tmenu" style="display:none" role="menu"></div>
 <input type="file" id="file" hidden>
 <div class="toast" id="toast" style="opacity:0;pointer-events:none"></div>
@@ -601,7 +602,7 @@ const SAMPLES=(()=>{const game={...MOCK,phase:'in_game','draft.enabled':'false',
  ['ชื่อผู้เล่นภาษาไทยยาวมาก','xX_VeryLongPlayerName_2026_Xx','','W','ผู้เล่น ห้า'].forEach((n,i)=>{stress[`player.blue${i+1}.name`]=n;});
  delete stress['player.red2.hero'];delete stress['player.red2.hero_display'];stress['player.red3.kda']='12/10/25';stress['player.red3.gold']='18.4K';
  return {game,draft,result,stress};})();
-const DATASETS=[['live','Live game'],['draft','Sample · Draft'],['game','Sample · In game'],['result','Sample · Result'],['stress','Sample · Long names'],['file','From file']];
+
 // every field the original app offers, plus the ones ROV Detect sends today
 const FIELDS={Player:['player.name','player.hero','player.hero_display','player.kda','player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.alive','player.respawn_timer','player.is_active','player.is_next','player.pick_state','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation',...[0,1,2,3,4,5].map(i=>`player.items[${i}]`)],
  Team:['team.name','team.score','team.kills','team.gold'],
@@ -916,11 +917,17 @@ function zOrder(mode){const p=page(),roots=rootsOf(sels());if(!roots.length)retu
 function moveLayers(list,tg,zone){const p=page(),m=chMap(p);list.forEach(e=>{const k=e.parent||'_';m[k]=m[k].filter(x=>x!==e);});
  let par,idx;if(zone==='into'){par=tg.id;m[par]=m[par]||[];idx=m[par].length;}else{par=tg.parent||null;const a=m[par||'_'];const i=a.indexOf(tg);idx=zone==='before'?i+1:i;}
  const ord=[...list].sort((a,b)=>p.els.indexOf(a)-p.els.indexOf(b));m[par||'_'].splice(idx,0,...ord);ord.forEach(e=>e.parent=par||null);rebuild(p,m);}
-function align(mode){const roots=rootsOf(sels());if(!roots.length)return;const one=roots.length===1,ref=one?{x:0,y:0,w:S.cw,h:S.ch}:unionBox(roots);
+// Align reference (like Illustrator's key object):
+//  one layer in a group  -> the rest of its group (e.g. text centred on the box behind it)
+//  one top-level layer   -> the canvas
+//  several layers        -> the biggest of them, which stays put (e.g. rectangle + text: the text moves onto the rectangle)
+function alignRef(roots){if(roots.length===1){const e=roots[0];if(e.parent){const sib=page().els.filter(x=>x.parent===e.parent&&x.id!==e.id&&x.kind!=='group');const p=byId(e.parent);return {box:sib.length?unionBox(sib):{x:p.x,y:p.y,w:p.w,h:p.h},label:'Aligned to group'};}return {box:{x:0,y:0,w:S.cw,h:S.ch},label:'Aligned to canvas'};}
+ const key=[...roots].sort((a,b)=>b.w*b.h-a.w*a.h)[0];return {box:{x:key.x,y:key.y,w:key.w,h:key.h},label:'Aligned to '+key.name};}
+function align(mode){const roots=rootsOf(sels());if(!roots.length)return;const one=roots.length===1,AR=alignRef(roots),ref=AR.box;
  if((mode==='dh'||mode==='dv')&&roots.length<3){toast('Select 3 or more layers to distribute.');return;}
  mutate(()=>{if(mode==='dh'||mode==='dv'){const k=mode==='dh'?['x','w']:['y','h'];const s=[...roots].sort((a,b)=>(a[k[0]]+a[k[1]]/2)-(b[k[0]]+b[k[1]]/2));const c0=s[0][k[0]]+s[0][k[1]]/2,c1=s.at(-1)[k[0]]+s.at(-1)[k[1]]/2,step=(c1-c0)/(s.length-1);
    s.forEach((e,i)=>{const d=c0+i*step-(e[k[0]]+e[k[1]]/2);moveBy([e],mode==='dh'?d:0,mode==='dv'?d:0);});return;}
-  roots.forEach(e=>{let dx=0,dy=0;if(mode==='l')dx=ref.x-e.x;if(mode==='c')dx=ref.x+ref.w/2-(e.x+e.w/2);if(mode==='r')dx=ref.x+ref.w-(e.x+e.w);if(mode==='t')dy=ref.y-e.y;if(mode==='m')dy=ref.y+ref.h/2-(e.y+e.h/2);if(mode==='b')dy=ref.y+ref.h-(e.y+e.h);moveBy([e],Math.round(dx),Math.round(dy));});},one?'Aligned to canvas':'Aligned');}
+  roots.forEach(e=>{let dx=0,dy=0;if(mode==='l')dx=ref.x-e.x;if(mode==='c')dx=ref.x+ref.w/2-(e.x+e.w/2);if(mode==='r')dx=ref.x+ref.w-(e.x+e.w);if(mode==='t')dy=ref.y-e.y;if(mode==='m')dy=ref.y+ref.h/2-(e.y+e.h/2);if(mode==='b')dy=ref.y+ref.h-(e.y+e.h);moveBy([e],Math.round(dx),Math.round(dy));});},AR.label);}
 function nudge(dx,dy){const roots=rootsOf(sels()).filter(e=>!locked(e));if(!roots.length)return;const t=tnow();
  mutate(()=>roots.forEach(e=>{if(keying(e,'pos')){const v=aval(e,'pos',t);setKey(e,'pos',t,[v[0]+dx,v[1]+dy]);}else moveBy([e],dx,dy);}));}
 function scaleSet(items,b0,nb,scaleText){const kx=b0.w?nb.w/b0.w:1,ky=b0.h?nb.h/b0.h:1;items.forEach(({e,o})=>{e.x=r2(nb.x+(o.x-b0.x)*kx);e.y=r2(nb.y+(o.y-b0.y)*ky);e.w=Math.max(1,r2(o.w*kx));e.h=Math.max(1,r2(o.h*ky));if(scaleText&&e.kind==='text')e.size=Math.max(4,r2(o.size*Math.min(kx,ky)));});}
@@ -1004,7 +1011,7 @@ const HINT={move:'Click selects a group · double-click goes inside · Ctrl+clic
  image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · set Use for: Bar fill in Properties › Data',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
 function renderOpts(){const o=$('#opts');if(!o)return;const zf=o.querySelector('.zm');if(zf&&document.activeElement===zf)return;const n=rootsOf(sels()).length;const A=[['al','l','Align left'],['ac','c','Align horizontal centers'],['ar','r','Align right'],['at','t','Align top'],['am','m','Align vertical centers'],['ab','b','Align bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
  const left=S.tool==='move'?`<span class="lbl">Auto-select</span><div class="seg"><button data-o="auto" data-v="group" aria-pressed="${UI.auto==='group'}" title="Click selects the whole group">Group</button><button data-o="auto" data-v="layer" aria-pressed="${UI.auto==='layer'}" title="Click selects a single layer">Layer</button></div>
-  <span class="sep"></span><div class="algn">${A.map(([i,m,t],k)=>`${k===6?'<span class="sep"></span>':''}<button class="ib" data-align="${m}" title="${t}${n===1&&k<6?' (to canvas)':''}"${!n||(k>=6&&n<3)?' disabled':''}>${ic(i,16)}</button>`).join('')}</div>
+  ${n?`<span class="sep"></span><div class="algn">${A.filter((_,k)=>k<6||n>=3).map(([i,m,t],k)=>`${k===6?'<span class="sep"></span>':''}<button class="ib" data-align="${m}" title="${t}${k<6?(n===1?(rootsOf(sels())[0]?.parent?' (to group)':' (to canvas)'):' (to the biggest layer)'):''}">${ic(i,16)}</button>`).join('')}</div>`:''}
   <span class="sep"></span><label class="ck" title="Smart guides (Ctrl+U)"><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:'';
  o.innerHTML=`${left}<span class="sp"></span>
   <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><input class="zm" data-o="zf" value="${Math.round(V.z*100)}%" aria-label="Zoom" title="Zoom" spellcheck="false"><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
@@ -1016,7 +1023,9 @@ function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${
 function openPage(id){if(id===S.cur)return;commitText();tlStop(true);S.cur=id;S.sel=null;S.extra=[];T.t=null;T.sel.clear();renderAll();autoSample();}
 // sample data follows the scene: Draft pick -> draft, Summary -> result, everything else -> in game (live / file / stress test are left alone)
 const sceneSample=n=>/draft|ban|pick/i.test(n)?'draft':/summary|result|mvp/i.test(n)?'result':'game';
-function autoSample(){if(!['draft','game','result'].includes(UI.data))return;const k=sceneSample(page().name);if(k!==UI.data)setData(k);}
+const liveOk=()=>!!L.json&&!!L.lastNew&&Date.now()-L.lastNew<=(+S.cfg.staleSec||5)*1000;
+function dataSrc(){return UI.long?'stress':L.pasteJson?'file':liveOk()?'live':sceneSample(page().name);}
+function autoSample(){if(dataSrc()!==L.src)applyData(true);renderPill();}
 // ---------- layers panel (top layer first, like Photoshop) ----------
 let layQ='',lastRow=null;
 function layRows(){const p=page(),q=layQ.trim().toLowerCase();if(q)return p.els.slice().reverse().filter(e=>e.name.toLowerCase().includes(q)).map(e=>[e,0]);
@@ -1077,8 +1086,6 @@ function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return
  h+=animSec(1,`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
  const st=box.parentElement.scrollTop;box.innerHTML=h;box.parentElement.scrollTop=st;
  if(e.fontFile&&e.fontUrl&&e.fontOk===undefined){const fam='up'+e.id;new FontFace(fam,`url(${e.fontUrl})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();}).catch(()=>{e.fontOk=false;});}}
-function alignHTML(n){const A=[['al','l','Left'],['ac','c','Horizontal center'],['ar','r','Right'],['at','t','Top'],['am','m','Vertical center'],['ab','b','Bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
- return `<div class="algn">${A.map(([i,m,t],k)=>`<button class="ib" data-align="${m}" title="${t}"${k>=6&&n<3?' disabled':''}>${ic(i,16)}</button>`).join('')}</div>`;}
 // property edits from the panel
 // edits always change the layout; animation comes from presets
 const keying=()=>false;
@@ -1149,7 +1156,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'tvis':{const l=sels().map(byId);const v=!l.every(x=>x.vis);mutate(()=>l.forEach(x=>x.vis=v));break;}
   case 'tlock':{const l=sels().map(byId);const v=!l.every(x=>x.lock);mutate(()=>l.forEach(x=>x.lock=v));break;}
   case 'play':tlPlay();break;
-  case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;
+  case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;case 'dlong':setLong(!UI.long);break;case 'dfile':stopFile();break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
   case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'wdata':setLP('data');break;case 'wlib':setLP('lib');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;case 'lpd':setLP('data');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();renderIns();toast(UI.snap?'Smart guides on':'Smart guides off');break;
@@ -1442,22 +1449,22 @@ const L={raw:null,json:null,seq:null,mtime:null,lastNew:0,lastOk:0,err:'',paste:
 let DRAW={};
 const numS=(k,v)=>/(seconds_remaining|respawn_timer)$/.test(k)?String(Math.max(0,Math.ceil(v))):Number.isInteger(v)?String(v):String(+v.toFixed(2));
 const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
-function applyData(force){const base=UI.data==='live'?flatten(L.json):UI.data==='file'?flatten(L.pasteJson):{...(SAMPLES[UI.data]||SAMPLES.game)};DRAW={...base};
+function applyData(force){const src=dataSrc();if(src!==L.src){L.src=src;force=true;}const base=src==='live'?flatten(L.json):src==='file'?flatten(L.pasteJson):{...(SAMPLES[src]||SAMPLES.game)};DRAW={...base};
  for(const k in base){const m=k.match(/^player\.(\w+)\.hero$/);if(m){const A=findAsset('heroes',base[k],'Default');base[`player.${m[1]}.hero_display`]=(A&&A.label)||base[k];}}
  const sig=JSON.stringify(base);if(!force&&sig===L.dsig)return;L.dsig=sig;D=base;OR.setData(D);onData();}
 function onData(){
  if(S.tab==='layouts'){renderStage();const e=S.sel&&byId(S.sel);if(e)e.binds.forEach((b,i)=>{const lv=document.querySelector(`[data-lv="${i}"]`);if(lv)lv.innerHTML=liveText(e,b);});}}
-const isStale=()=>UI.data==='live'&&(!L.lastNew||Date.now()-L.lastNew>(+S.cfg.staleSec||5)*1000);
+
 let pollT=null;
 async function poll(){clearTimeout(pollT);
- if(UI.data==='live'){try{const q=S.cfg.snapPath?'?path='+encodeURIComponent(S.cfg.snapPath):'';const r=await api('/api/snapshot'+q);const txt=await r.text();const mt=r.headers.get('X-Mtime');L.lastOk=Date.now();
+ {try{const q=S.cfg.snapPath?'?path='+encodeURIComponent(S.cfg.snapPath):'';const r=await api('/api/snapshot'+q);const txt=await r.text();const mt=r.headers.get('X-Mtime');L.lastOk=Date.now();
    if(txt!==L.raw){if(!txt.trim()||txt.length>8e6)throw new Error('Empty or oversized JSON.');let j;try{j=JSON.parse(txt);}catch(e){throw new Error('Input error: '+e.message);}
     if(j.players!==undefined&&!Array.isArray(j.players))throw new Error('players must be an array.');if(j.draft!==undefined&&(typeof j.draft!=='object'||Array.isArray(j.draft)))throw new Error('draft must be an object.');
-    const seq=j.overlay_transport&&j.overlay_transport.sequence;if(L.raw===null||seq!==L.seq||mt!==L.mtime)L.lastNew=Date.now();L.raw=txt;L.json=j;L.seq=seq;L.mtime=mt;
+    const seq=j.overlay_transport&&j.overlay_transport.sequence;if(L.raw===null?Date.now()-(+mt||0)<=(+S.cfg.staleSec||5)*1000:(seq!==L.seq||mt!==L.mtime))L.lastNew=Date.now();L.raw=txt;L.json=j;L.seq=seq;L.mtime=mt;
     if(L.err){log('Live file receiving again.');}L.err='';applyData();}
    else L.err='';}
   catch(e){if(L.err!==e.message){L.err=e.message;log('Live JSON: '+e.message,'error');}}}
- pollT=setTimeout(poll,Math.max(100,+S.cfg.poll||200));}
+ pollT=setTimeout(poll,L.err?2000:Math.max(100,+S.cfg.poll||200));}
 // ---------- project save / load ----------
 function markDirty(){S.setDirty=true;renderTop();}
 const cfgOut=()=>{const c={...S.cfg};return c;};
@@ -1493,17 +1500,17 @@ async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR
  if(!o&&!TOUR){o=await siteJSON('project');if(o)from='site';}
  if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?PROJ_FILE:from==='site'?'the website copy of project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
  if(S.bridgeOk===false)log('Bridge offline at '+bridge()+'. Run start-studio.bat for live Detect data and saving to disk.','warn');
- L.dsig=null;applyData(true);renderAll();renderDataSel();poll();autoSample();}
-setInterval(renderPill,500);
+ L.dsig=null;applyData(true);renderAll();renderPill();poll();}
+setInterval(autoSample,500);
 setInterval(()=>{if(!OUT)checkBridge();},5000);
-function renderPill(){const d=$('#dataDot');if(!d)return;let cls='',tip;
- if(UI.data==='live'){if(!L.json){cls='bad';tip=L.err||'Waiting for ROV Detect (run start-studio.bat)';}else if(isStale()){cls='warn';tip='Detect data is stale';}else tip='Receiving ROV Detect';}
- else if(UI.data==='file'){tip=L.pasteJson?'Snapshot file':'No snapshot file loaded';cls=L.pasteJson?'':'warn';}else tip='Sample data';
- d.className='dot '+cls;d.parentElement.title=tip;}
-function renderDataSel(){const o=DATASETS.filter(([k])=>k!=='file'||L.pasteJson).map(([k,l])=>opt(k,UI.data,l)).join('');['#dataSel','#pvData'].forEach(id=>{const e=$(id);if(e)e.innerHTML=o;});renderPill();}
-function setData(k){UI.data=k;keepUI();L.raw=null;L.dsig=null;if(k==='live')L.json=null;applyData(true);renderDataSel();poll();}
-async function loadSnapFile(){const [f]=await pickFiles('.json,application/json');if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('Top level must be an object.');L.pasteJson=j;setData('file');toast('Previewing '+f.name);}catch(e){toast('Cannot read the snapshot: '+e.message);}}
-['#dataSel','#pvData'].forEach(id=>$(id).addEventListener('change',ev=>setData(ev.target.value)));
+function renderPill(){const src=L.src||dataSrc(),live=src==='live';
+ const txt=src==='stress'?'Sample · Long names':src==='file'?'File · '+(L.fileName||'snapshot'):live?'Live':'Sample',tip=live?'Receiving the game':src==='file'?'Previewing a snapshot file':'No game data · showing a sample for this scene';
+ [['#dataDot','#dataTxt'],['#pvDot','#pvTxt']].forEach(([a,b])=>{const d=$(a),t=$(b);if(d)d.className='dot'+(live?'':' idle');if(t)t.textContent=txt;});const p=$('#dataPill');if(p)p.title=tip;}
+function renderDataSel(){renderPill();}
+function setLong(on){UI.long=!!on;keepUI();applyData(true);renderPill();}
+function stopFile(){L.pasteJson=null;L.fileName='';applyData(true);renderPill();}
+async function loadSnapFile(){const [f]=await pickFiles('.json,application/json');if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('Top level must be an object.');L.pasteJson=j;L.fileName=f.name;applyData(true);renderPill();toast('Previewing '+f.name);}catch(e){toast('Cannot read the snapshot: '+e.message);}}
+$('#dataPill').addEventListener('click',ev=>{const r=ev.currentTarget.getBoundingClientRect();popAt([['Long names','dlong',!!UI.long],...(L.pasteJson?[['-'],['Stop using file','dfile']]:[])],r.left,r.bottom+4);});
 // ---------- preview (how the page looks on air) ----------
 function pvReplay(){if(anyAnim(page())){tlStop(true);tlPlay(0);}}
 function renderPvBar(){$('#pvPage').innerHTML=S.pages.map(p=>opt(p.id,S.cur,p.name)).join('');}
