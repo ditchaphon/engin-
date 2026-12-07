@@ -965,16 +965,16 @@ function startTransform(ev,h,p){const roots=rootsOf(sels());if(!roots.length)ret
  if(h==='rot'){const e=roots[0],g=boxGeom(e,tnow()),r=cvRect();G={mode:'rotate',e,cx:r.left+g.l+g.w/2,cy:r.top+g.t+g.h/2,r0:g.r,a0:null,moved:false};cap($('#cv'),ev);return;}
  G={mode:'resize',h,p0:p,b0:unionBox(roots.map(e=>({x:e.x,y:e.y,w:e.w,h:e.h}))),items:snapItems(roots),scaleText:roots.length>1||roots[0].kind==='group',moved:false};cap($('#cv'),ev);}
 function finishDraw(shift){const {p0,p1}=G;let x=Math.min(p0.x,p1.x),y=Math.min(p0.y,p1.y),w=Math.abs(p1.x-p0.x),h=Math.abs(p1.y-p0.y);if(shift){const m=Math.max(w,h);w=h=m;}
- const kind={rect:'panel',ellipse:'panel',text:'text',image:'image',bar:'progress'}[S.tool];const def={panel:[300,160],text:[400,60],image:[200,200],progress:[300,10]}[kind];
+ const kind={rect:'panel',ellipse:'panel',text:'text',image:'image',video:'video',bar:'progress'}[S.tool];const def={panel:[300,160],text:[400,60],image:[200,200],video:[480,270],progress:[300,10]}[kind];
  const tiny=w*V.z<6&&h*V.z<6;if(tiny){w=def[0];h=def[1];x=p0.x-(kind==='text'?0:w/2);y=p0.y-h/2;}
  const extra=kind==='text'&&!tiny?{size:Math.max(12,Math.round(h*.8))}:S.tool==='ellipse'?{shape:'ellipse',name:'Ellipse'}:{};const e=addEl(kind,{x,y,w,h},extra);setTool('move');
- if(e&&kind==='text')setTimeout(()=>editText(e),0);if(e&&kind==='image'){fileMode='media';$('#file').accept=MEDIA_ACCEPT;$('#file').click();}}
+ if(e&&kind==='text')setTimeout(()=>editText(e),0);if(e&&(kind==='image'||kind==='video')){fileMode='media';$('#file').accept=acceptFor(kind);$('#file').click();}}
 const cvEl=()=>$('#cv');
 function onCvDown(ev){if(S.clean||ev.target.closest('.tedit'))return;closeMenu();commitText();S.focusTL=false;const p=toW(ev);
  if(ev.button===1||spaceDown||S.tool==='hand'){ev.preventDefault();startPan(ev);return;}if(ev.button!==0)return;
  if(S.tool==='zoom'){const r=cvRect();zoomAt(ev.altKey?1/1.6:1.6,ev.clientX-r.left,ev.clientY-r.top);return;}
  const hd=ev.target.closest('.hdl');if(hd){startTransform(ev,hd.dataset.h,p);return;}
- if(['rect','ellipse','text','image','bar'].includes(S.tool)){G={mode:'draw',p0:p,p1:p};cap(cvEl(),ev);return;}
+ if(['rect','ellipse','text','image','video','bar'].includes(S.tool)){G={mode:'draw',p0:p,p1:p};cap(cvEl(),ev);return;}
  const leaf=hitLeaf(ev);
  if(!leaf){if(!ev.shiftKey&&sels().length)selectSet([]);G={mode:'marquee',p0:p,p1:p,base:ev.shiftKey?sels():[]};cap(cvEl(),ev);return;}
  const tg=pickTarget(leaf,ev);
@@ -1016,10 +1016,10 @@ function editText(e){commitText();if(!e||e.kind!=='text'||locked(e))return;const
  ta.onblur=()=>commitText();}
 function commitText(cancel){if(!TE)return;const {e,ta,orig}=TE;TE=null;ta.remove();if(cancel||e.text===orig){e.text=orig;renderStage();return;}const now=e.text;e.text=orig;mutate(()=>e.text=now);}
 // ---------- tools + options bar + status ----------
-const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['text','Text','T'],['image','Image / video','Ctrl+Shift+P'],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
-const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',bar:'bar',hand:'hand',zoom:'zoom'};
+const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['text','Text','T'],['image','Image',''],['video','Video',''],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
+const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',video:'video',bar:'bar',hand:'hand',zoom:'zoom'};
 function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>':`<button class="tool" data-tool="${k}" aria-pressed="${S.tool===k}" title="${l} Tool${s?` (${s.split(' ·')[0]})`:''}" aria-label="${l} Tool">${ic(TIC[k],18)}</button>`).join('')+`<div class="fsw" id="fsw"><button class="fsf" title="Fill" aria-label="Fill" data-fsb="color"></button><button class="fss" title="Stroke" aria-label="Stroke" data-fsb="scol"></button></div>`;renderFS();}
-function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
+function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','video','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
 const HINT={move:'Click selects a group · double-click goes inside · Ctrl+click picks one layer · Alt+drag copies · Shift adds to selection',rect:'Drag to draw a rectangle · Shift = square · click for default size',ellipse:'Drag to draw an ellipse · Shift = circle · click for default size',text:'Click or drag to add text, then type · Enter to finish',
  image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · set Use for: Bar fill in Properties › Data',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
 function renderOpts(){const o=$('#opts');if(!o)return;const zf=o.querySelector('.zm');if(zf&&document.activeElement===zf)return;const n=rootsOf(sels()).length;const A=[['al','l','Align left'],['ac','c','Align horizontal centers'],['ar','r','Align right'],['at','t','Align top'],['am','m','Align vertical centers'],['ab','b','Align bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
@@ -1189,7 +1189,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'talign':mutate(()=>e.align=el.dataset.v);break;
   case 'media':mutate(()=>{e.media=el.dataset.m;});break;
   case 'fitm':mutate(()=>{e.fit=el.dataset.v;e.keep=el.dataset.v==='contain';});break;
-  case 'upload':fileMode=e.kind==='model'?'model':'media';$('#file').accept=MEDIA_ACCEPT;$('#file').click();break;
+  case 'upload':fileMode=e.kind==='model'?'model':'media';$('#file').accept=acceptFor(e.kind);$('#file').click();break;
   case 'upfont':fileMode='font';$('#file').accept='.ttf,.otf';$('#file').click();break;
   case 'rmfont':mutate(()=>{e.fontFile='';e.fontUrl='';e.fontOk=undefined;});break;
   case 'addb':mutate(()=>e.binds.push(NB(e.kind==='text'?'Text':e.kind==='progress'?'Fill':['image','video','model'].includes(e.kind)?'Asset':'Visible',e.kind==='text'?'player.name':e.kind==='progress'?'draft.seconds_remaining':'player.hero')));break;
@@ -1256,7 +1256,7 @@ $('#cv').addEventListener('pointerleave',()=>{if(S.hover&&!G){S.hover=null;rende
 $('#cv').addEventListener('dblclick',onCvDbl);
 $('#cv').addEventListener('wheel',ev=>{if(S.clean)return;ev.preventDefault();const r=cvRect();if(ev.ctrlKey||ev.metaKey||ev.altKey)zoomAt(Math.exp(-ev.deltaY*.0018),ev.clientX-r.left,ev.clientY-r.top);else{V.x-=ev.shiftKey?ev.deltaY:ev.deltaX;V.y-=ev.shiftKey?0:ev.deltaY;V.fit=false;layoutStage();renderOpts();}},{passive:false});
 $('#cv').addEventListener('dragover',ev=>{if([...ev.dataTransfer.items||[]].some(i=>i.kind==='file')){ev.preventDefault();ev.dataTransfer.dropEffect='copy';}});
-const MEDIA_ACCEPT='image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif,video/mp4,video/quicktime,video/webm,.svg,.mov',isMedia=f=>/^(image|video)\//.test(f.type)||/\.(mov|mp4|webm|png|jpe?g|webp|gif|svg|avif)$/i.test(f.name);
+const acceptFor=k=>k==='image'?MEDIA_ACCEPT.split(',').filter(x=>!/video|mov/.test(x)).join(','):k==='video'?MEDIA_ACCEPT.split(',').filter(x=>/video|mov/.test(x)).join(','):MEDIA_ACCEPT,MEDIA_ACCEPT='image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif,video/mp4,video/quicktime,video/webm,.svg,.mov',isMedia=f=>/^(image|video)\//.test(f.type)||/\.(mov|mp4|webm|png|jpe?g|webp|gif|svg|avif)$/i.test(f.name);
 $('#cv').addEventListener('drop',ev=>{const fs=[...ev.dataTransfer.files].filter(isMedia);if(!fs.length)return;ev.preventDefault();placeFiles(fs,toW(ev));});
 // drop files anywhere in the window (not only on the canvas)
 addEventListener('dragover',ev=>{if(!S.clean&&[...ev.dataTransfer.types].includes('Files')){ev.preventDefault();ev.dataTransfer.dropEffect='copy';}});
@@ -1271,7 +1271,8 @@ $('#file').onchange=ev=>{const f=ev.target.files[0],e=S.sel&&byId(S.sel);ev.targ
  if(fileMode==='model'){mutate(()=>{e.asset=f.name;});return;}
  const vid=/^video\//.test(f.type)||/\.(mov|mp4|webm)$/i.test(f.name);
  uploadFile(f,'assets/media').then(async u=>{let msg=`Placed ${f.name}`;if(/\.mov$/i.test(f.name)&&u.path){try{u=await convertMov(u.path);msg='MOV converted with transparency.';}catch(er){msg='FFmpeg failed: '+er.message;log(msg,'error');}}
-  mutate(()=>{e.src=u.src;e.asset=u.path||f.name;e.media=vid?'video':'image';if(e.kind==='panel'&&!e.fit){e.fit='cover';}},msg);});};
+  mutate(()=>{e.src=u.src;e.asset=u.path||f.name;e.media=vid?'video':'image';if(e.kind==='panel'&&!e.fit){e.fit='cover';}
+   const want=vid?'video':'image';if((e.kind==='image'||e.kind==='video')&&e.kind!==want){const old=e.kind;e.kind=want;if(new RegExp('^'+(old==='video'?'Video':'Image')+' \\d+$').test(e.name))e.name=nextName(want);}},msg);});};
 // properties panel
 const begin=()=>{if(!pend){snap();pend=true;}};
 $('#ins').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.sec)S.secOff[d.dataset.sec]=!d.open;},true);
