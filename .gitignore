@@ -3,3 +3,4 @@ project/assets/media/converted/
 project/.test*
 node_modules/
 FFMPEG/
+tours/

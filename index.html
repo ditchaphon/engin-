@@ -22,6 +22,7 @@ button{cursor:pointer}
 .top>*{flex:none}
 .top>.sp{flex:1}
 .brand{font-weight:700;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.brand #tourTxt{font-weight:600;font-size:11px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .brand i{width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,#378ef0,#7c5cff);display:grid;place-items:center;font:800 11px Inter;color:#fff;font-style:normal}
 .brand span{color:var(--mute);font-weight:500}
 .brand b{color:var(--warn)}
@@ -390,6 +391,7 @@ body.clean .pvbar{display:flex}
 @media (max-width:900px){.pvbar{flex-wrap:wrap;justify-content:center;width:calc(100% - 24px)}}
 /* ---- Photoshop / Illustrator workspace ---- */
 .top,.opts,.tools,.dtabbar,.cvw,.status,.tree,.ptabs,.pf,.lopts span,.ph{-webkit-user-select:none;user-select:none}
+.brand #tourTxt{font-weight:600;font-size:11px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .brand i{width:26px;height:26px;border-radius:4px;background:#0f2a4a;border:1.5px solid #4aa8ff;color:#4aa8ff;font:700 12px Inter}
 .doc{display:none}
 .opts{border-bottom:1px solid #111;background:var(--panel)}
@@ -500,7 +502,7 @@ body.clean .playb{display:none}
 <body>
 <div class="app">
  <header class="top">
-  <span class="brand" title="Overlay Studio"><i>Ov</i></span>
+  <span class="brand" title="Overlay Studio"><i>Ov</i><span id="tourTxt"></span></span>
   <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" id="tplBtn" aria-haspopup="dialog">Template</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
   <span class="doc" id="docTxt"></span><b id="star" style="color:var(--warn)"></b>
   <span class="sp"></span>
@@ -646,12 +648,78 @@ function pSide(){const a=[];scoreboard(a,47);
  banTray(a,'blue',44,94,252,70);banTray(a,'red',1638,94,252,70);
  for(let i=0;i<5;i++){card(a,'blue',i,44,193+i*173,258,143);card(a,'red',i,1632,193+i*173,258,143);}
  return a;}
+// ---------- scenes that match the Tournament Manager list: Draft pick / In-game / Summary / Player stat / Player Key ----------
+const BLUE='#2F7BFF',RED='#FF3B4E',GOLD='#F5C451',MUTE='#8A94A6';
+const TX=(a,g,name,x,y,w,h,text,size,o={})=>{const e=P({name,kind:'text',x,y,w,h,text,size,...o},g);a.push(e);return e;};
+// In-game: top bar with team names, team kills and match time, team gold underneath
+function pIngame(){const a=[];const g=E({name:'Top bar',kind:'group',x:560,y:16,w:800,h:126});a.push(g);
+ boxed(a,g,'Top bar background',560,16,800,84,'#070B14',.94);
+ a.push(P({name:'Blue strip',kind:'panel',x:560,y:16,w:6,h:84,fill:BLUE},g));a.push(P({name:'Red strip',kind:'panel',x:1354,y:16,w:6,h:84,fill:RED},g));
+ TX(a,g,'Blue team - edit',580,38,200,40,'TEAM',30,{align:'left',bind:'team.blue.name'});
+ boxed(a,g,'Blue kills box',790,24,90,68);TX(a,g,'Blue kills - edit',792,32,86,52,'0',48,{color:BLUE,bind:'team.blue.kills'});
+ TX(a,g,'Match time - edit',890,36,140,46,'00:00',40,{bind:'match.time'});
+ boxed(a,g,'Red kills box',1040,24,90,68);TX(a,g,'Red kills - edit',1042,32,86,52,'0',48,{color:RED,bind:'team.red.kills'});
+ TX(a,g,'Red team - edit',1140,38,200,40,'TEAM',30,{align:'right',bind:'team.red.name'});
+ boxed(a,g,'Gold bar background',660,104,600,38,'#070B14',.9);
+ TX(a,g,'Blue gold - edit',676,110,220,26,'0',22,{align:'left',color:GOLD,bind:'team.blue.gold'});
+ TX(a,g,'Gold label',900,112,120,22,'GOLD',16,{color:MUTE});
+ TX(a,g,'Red gold - edit',1024,110,220,26,'0',22,{align:'right',color:GOLD,bind:'team.red.gold'});
+ return a;}
+// Summary: end-of-game board, both teams with hero, player, K/D/A and gold
+function pSummary(){const a=[];const g=E({name:'Summary board',kind:'group',x:160,y:110,w:1600,h:860});a.push(g);
+ boxed(a,g,'Board background',160,110,1600,860,'#070B14',.94);
+ TX(a,g,'Title - edit',560,130,800,44,'MATCH SUMMARY',36,{color:GOLD,bind:'tournament.name'});
+ TX(a,g,'Blue team - edit',190,190,500,56,'TEAM',44,{align:'left',color:BLUE,bind:'team.blue.name'});
+ TX(a,g,'Blue score - edit',830,186,90,64,'0',56,{color:BLUE,bind:'team.blue.score'});
+ TX(a,g,'Score dash',920,190,80,56,'-',44,{color:MUTE});
+ TX(a,g,'Red score - edit',1000,186,90,64,'0',56,{color:RED,bind:'team.red.score'});
+ TX(a,g,'Red team - edit',1230,190,500,56,'TEAM',44,{align:'right',color:RED,bind:'team.red.name'});
+ TX(a,g,'Match time - edit',860,252,200,30,'00:00',24,{color:MUTE,bind:'match.time'});
+ for(const [t,x0] of [['blue',180],['red',980]]){const TT=t==='blue'?'Blue':'Red';
+  TX(a,g,TT+' player heading',x0+120,294,260,22,'PLAYER',16,{align:'left',color:MUTE});TX(a,g,TT+' K/D/A heading',x0+390,294,180,22,'K / D / A',16,{color:MUTE});TX(a,g,TT+' gold heading',x0+580,294,160,22,'GOLD',16,{color:MUTE});
+  for(let i=0;i<5;i++){const pk=`${t}${i+1}`,y=324+i*124;const r=E({name:`${TT} ${i+1} row`,kind:'group',x:x0,y,w:760,h:112});r.parent=g.id;a.push(r);
+   boxed(a,r,'Row',x0,y,760,112);a.push(P({name:'Team strip',kind:'panel',x:x0,y,w:4,h:112,fill:t==='blue'?BLUE:RED},r));
+   a.push(P({name:'Hero portrait',kind:'image',x:x0+8,y:y+6,w:100,h:100,tint:t[0],bind:`player.${pk}.hero`},r));
+   TX(a,r,'Player name',x0+120,y+24,260,40,'Player',30,{align:'left',bind:`player.${pk}.name`});
+   TX(a,r,'Hero name',x0+120,y+66,260,26,'Hero',20,{align:'left',color:MUTE,bind:`player.${pk}.hero`});
+   TX(a,r,'K/D/A',x0+390,y+36,180,40,'0/0/0',30,{bind:`player.${pk}.kda`});
+   TX(a,r,'Gold',x0+580,y+38,160,36,'0',28,{color:GOLD,bind:`player.${pk}.gold`});}}
+ return a;}
+// Player stat: one player's card with hero, K/D/A, gold, damage, teamfight and items
+function pStat(){const a=[],pk='blue1';const g=E({name:'Player stat card',kind:'group',x:40,y:640,w:760,h:400});a.push(g);
+ boxed(a,g,'Card background',40,640,760,400,'#070B14',.94);a.push(P({name:'Team strip',kind:'panel',x:40,y:640,w:760,h:4,fill:BLUE},g));
+ a.push(P({name:'Hero portrait',kind:'image',x:48,y:652,w:260,h:380,tint:'b',bind:`player.${pk}.hero`},g));
+ TX(a,g,'Player name',324,656,460,52,'Player',44,{align:'left',bind:`player.${pk}.name`});
+ TX(a,g,'Hero name',324,710,460,30,'Hero',24,{align:'left',color:MUTE,bind:`player.${pk}.hero`});
+ [['K / D / A','kda','0/0/0'],['Gold','gold','0'],['Damage','damage_dealt','0'],['Teamfight','teamfight_participation','0']].forEach(([l,k,tx],j)=>{const x=324+(j%2)*234,y=754+Math.floor(j/2)*92;
+  boxed(a,g,l+' box',x,y,224,84);TX(a,g,l+' label',x+12,y+8,200,20,l.toUpperCase(),16,{align:'left',color:MUTE});TX(a,g,l,x+12,y+32,200,42,tx,34,{align:'left',color:k==='gold'?GOLD:'#FFFFFF',bind:`player.${pk}.${k}`});});
+ for(let i=0;i<6;i++){boxed(a,g,`Item ${i+1} box`,324+i*78,946,70,70);a.push(P({name:`Item ${i+1}`,kind:'image',x:326+i*78,y:948,w:66,h:66,tint:'n',bind:`player.${pk}.items[${i}]`},g));}
+ return a;}
+// Player Key: head-to-head of the key player from each team
+function pKey(){const a=[],b='blue1',r='red1';const g=E({name:'Key players',kind:'group',x:360,y:548,w:1200,h:492});a.push(g);
+ boxed(a,g,'Title box',760,548,400,48,'#070B14',.94);TX(a,g,'Title',764,554,392,36,'KEY PLAYERS',30,{color:GOLD});
+ boxed(a,g,'Panel background',360,600,1200,440,'#070B14',.94);
+ a.push(P({name:'Blue hero portrait',kind:'image',x:368,y:608,w:280,h:424,tint:'b',bind:`player.${b}.hero`},g));
+ a.push(P({name:'Red hero portrait',kind:'image',x:1272,y:608,w:280,h:424,tint:'r',bind:`player.${r}.hero`},g));
+ a.push(P({name:'Blue strip',kind:'panel',x:648,y:600,w:4,h:440,fill:BLUE},g));a.push(P({name:'Red strip',kind:'panel',x:1268,y:600,w:4,h:440,fill:RED},g));
+ TX(a,g,'Blue player name',668,620,290,44,'Player',36,{align:'left',color:BLUE,bind:`player.${b}.name`});
+ TX(a,g,'Red player name',962,620,290,44,'Player',36,{align:'right',color:RED,bind:`player.${r}.name`});
+ [['K / D / A','kda','0/0/0'],['Gold','gold','0'],['Damage','damage_dealt','0'],['Teamfight','teamfight_participation','0']].forEach(([l,k,tx],j)=>{const y=690+j*84;
+  boxed(a,g,l+' row',664,y,592,72);
+  TX(a,g,'Blue '+l,676,y+16,200,40,tx,32,{align:'left',bind:`player.${b}.${k}`});
+  TX(a,g,l+' label',860,y+24,200,24,l.toUpperCase(),18,{color:MUTE});
+  TX(a,g,'Red '+l,1044,y+16,200,40,tx,32,{align:'right',bind:`player.${r}.${k}`});});
+ return a;}
 // ---------- templates (add more here: {id, name, cat, build}) ----------
 const TEMPLATES=[
- {id:'lower',name:'League lower third',cat:'Lower third',build:pLower},
- {id:'bottom',name:'Bottom player cards',cat:'Player cards',build:pBottom},
- {id:'side',name:'Side player cards',cat:'Player cards',build:pSide}];
-const S={pages:[{id:'p1',name:'League lower third',els:pLower()},{id:'p2',name:'Bottom player cards',els:pBottom()},{id:'p3',name:'Side player cards',els:pSide()}],
+ {id:'lower',name:'League lower third',cat:'Draft pick',build:pLower},
+ {id:'bottom',name:'Bottom player cards',cat:'Draft pick',build:pBottom},
+ {id:'side',name:'Side player cards',cat:'Draft pick',build:pSide},
+ {id:'ingame',name:'In-game top bar',cat:'In-game',build:pIngame},
+ {id:'summary',name:'Summary board',cat:'Summary',build:pSummary},
+ {id:'stat',name:'Player stat card',cat:'Player stat',build:pStat},
+ {id:'key',name:'Key players',cat:'Player Key',build:pKey}];
+const S={pages:[{id:'p1',name:'Draft pick',els:pLower()},{id:'p2',name:'In-game',els:pIngame()},{id:'p3',name:'Summary',els:pSummary()},{id:'p4',name:'Player stat',els:pStat()},{id:'p5',name:'Player Key',els:pKey()}],
  cur:'p2',program:'p1',cw:1920,ch:1080,clean:false,sel:null,extra:[],pin:false,open:{},secOff:{},colorOpen:true,readable:true,hist:[],fut:[],dirty:false,saved:null};
 S.saved=JSON.stringify(S.pages);
 const page=()=>S.pages.find(p=>p.id===S.cur);
@@ -698,7 +766,7 @@ function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.sta
  ${isC?`<label class="f">Custom JSON field<input class="in" data-b="${i}" data-bk="custom" id="b${i}-custom" value="${esc(b.custom)}" spellcheck="false" placeholder="e.g. tournament.name"></label>`:''}
  ${isP?`<label class="f">Player<select class="in" data-b="${i}" data-bk="player" id="b${i}-player">${PLAYERS.map(([v,l])=>opt(v,b.player,l)).join('')}</select></label>`:''}
  ${isT?`<label class="f">Team<select class="in" data-b="${i}" data-bk="team" id="b${i}-team">${opt('blue',b.team,'Blue')}${opt('red',b.team,'Red')}</select></label>`:''}
- ${hero?`<label class="f">Hero asset profile<select class="in" data-b="${i}" data-bk="profile">${S.heroes.profiles.map(p=>opt(p.id,b.profile,p.name)).join('')}</select></label>`:''}
+ 
  ${['Equals','NotEquals','Contains'].includes(b.rule)?`<label class="f">Compare to<input class="in" data-b="${i}" data-bk="cmp" id="b${i}-cmp" value="${esc(b.cmp)}"></label>`:''}
  ${b.target==='Text'||b.target==='Asset'?`<div class="f2"><label class="f">Format<input class="in" data-b="${i}" data-bk="fmt" id="b${i}-fmt" value="${esc(b.fmt)}" spellcheck="false"></label><label class="f">If missing<input class="in" data-b="${i}" data-bk="miss" id="b${i}-miss" value="${esc(b.miss)}"></label></div>`:''}
  ${b.target==='Fill'?`<div class="f3"><label class="f">Fallback max (s)<input class="in" type="number" data-b="${i}" data-bk="fbMax" value="${esc(b.fbMax)}"></label><label class="f">Ban max (s)<input class="in" type="number" data-b="${i}" data-bk="banMax" value="${esc(b.banMax)}"></label><label class="f">Pick max (s)<input class="in" type="number" data-b="${i}" data-bk="pickMax" value="${esc(b.pickMax)}"></label></div>`:''}
@@ -1263,13 +1331,17 @@ const OUT=false;
 const nk=s=>String(s??'').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
 const defRoster=()=>({use:true,aBlue:true,tournament:'',title:'',a:{name:'',score:'',players:['','','','','']},b:{name:'',score:'',players:['','','','','']}});
 Object.assign(S,{cfg:{source:'mock',bridge:'',snapPath:'',poll:200,staleSec:5,hideStale:false,bg:'transparent',ffmpeg:''},roster:defRoster(),
- heroes:{profiles:[{id:'Default',name:'Default',entries:[]}]},items:{entries:[]},tab:'layouts',heroProf:'Default',
+ tab:'layouts',
  catSel:{heroes:null,items:null},catQ:{heroes:'',items:''},catDraft:{},catDir:{heroes:'ASSET\\Overlay asset\\PICK 158.290',items:''},catRep:true,
  setDirty:false,bridgeOk:null,progRev:null,progAt:null,dFilter:''});
 // ---------- bridge (server.js) ----------
 const bridge=()=>(S.cfg.bridge||(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)&&location.protocol==='http:'?location.origin:'http://127.0.0.1:5600')).replace(/\/+$/,'');
 const assetURL=p=>(bridge()===location.origin?'':bridge()+'/')+encPath(p)+'?v='+Date.now();
-async function api(p,o={}){const r=await fetch(bridge()+p,{cache:'no-store',...o});if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).error||m;}catch(_){}throw new Error(m);}return r;}
+// Tournament Manager opens the studio with ?tour=<id>; every file goes to that tour's own folder.
+const TOUR=(new URLSearchParams(location.search).get('tour')||'').trim();
+const PROJ_FILE=TOUR?'tours/'+TOUR+'/project.json':'project/project.json',LSK='rovStudio.project'+(TOUR?':'+TOUR:'');
+const withTour=p=>TOUR&&p.startsWith('/api/')?p+(p.includes('?')?'&':'?')+'tour='+encodeURIComponent(TOUR):p;
+async function api(p,o={}){const r=await fetch(bridge()+withTour(p),{cache:'no-store',...o});if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).error||m;}catch(_){}throw new Error(m);}return r;}
 const putJSON=(p,o)=>api(p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
 const encPath=p=>String(p).split('/').map(encodeURIComponent).join('/');
 async function checkBridge(){try{await api('/api/health');S.bridgeOk=true;}catch(_){S.bridgeOk=false;}}
@@ -1301,9 +1373,9 @@ async function poll(){clearTimeout(pollT);
   catch(e){if(L.err!==e.message){L.err=e.message;log('Live JSON: '+e.message,'error');}}}
  pollT=setTimeout(poll,Math.max(100,+S.cfg.poll||200));}
 // ---------- project save / load ----------
-function markDirty(){S.setDirty=true;OR.setAssets(S.heroes,S.items);renderTop();}
+function markDirty(){S.setDirty=true;renderTop();}
 const cfgOut=()=>{const c={...S.cfg};return c;};
-function projectObj(){return {app:'rov-overlay-studio-web',version:2,width:S.cw,height:S.ch,pages:S.pages,program:S.program,cur:S.cur,cfg:cfgOut(),roster:S.roster,heroes:S.heroes,items:S.items,readable:S.readable};}
+function projectObj(){return {app:'rov-overlay-studio-web',version:2,width:S.cw,height:S.ch,pages:S.pages,program:S.program,cur:S.cur,cfg:cfgOut(),roster:S.roster,readable:S.readable};}
 function loadProject(o){if(!o||typeof o!=='object')throw new Error('Not a project file.');if(!Array.isArray(o.pages)||!o.pages.length)throw new Error('Project needs a page.');
  const w=+o.width||1920,h=+o.height||1080;if(w<320||w>4096||h<180||h>2160)throw new Error('Canvas must be 320–4096 by 180–2160.');
  const ids=new Set();let mx=0;o.pages.forEach(p=>{if(!p||!Array.isArray(p.els)||p.els.length>400)throw new Error('Invalid page or too many elements (maximum 400).');
@@ -1312,12 +1384,11 @@ function loadProject(o){if(!o||typeof o!=='object')throw new Error('Not a projec
   p.els.forEach(e=>{if(e.parent&&!p.els.some(x=>x.id===e.parent))e.parent=null;});});
  S.pages=o.pages;S.cw=w;S.ch=h;uid=Math.max(uid,mx);S.cur=o.pages.some(p=>p.id===o.cur)?o.cur:o.pages[0].id;S.program=o.pages.some(p=>p.id===o.program)?o.program:S.cur;
  if(o.cfg)S.cfg={...S.cfg,...o.cfg};if(o.roster)S.roster={...defRoster(),...o.roster,a:{...defRoster().a,...(o.roster.a||{})},b:{...defRoster().b,...(o.roster.b||{})}};
- if(o.heroes&&Array.isArray(o.heroes.profiles)&&o.heroes.profiles.length){S.heroes=o.heroes;if(!S.heroes.profiles.some(p=>p.id==='Default'))S.heroes.profiles.unshift({id:'Default',name:'Default',entries:[]});}
- if(o.items&&Array.isArray(o.items.entries))S.items=o.items;if(o.readable!==undefined)S.readable=!!o.readable;
- S.sel=null;S.extra=[];S.pin=false;S.hist=[];S.fut=[];S.saved=JSON.stringify(S.pages);S.dirty=false;S.setDirty=false;OR.setAssets(S.heroes,S.items);L.dsig=null;}
+ if(o.readable!==undefined)S.readable=!!o.readable;
+ S.sel=null;S.extra=[];S.pin=false;S.hist=[];S.fut=[];S.saved=JSON.stringify(S.pages);S.dirty=false;S.setDirty=false;L.dsig=null;}
 async function save(){S.saved=JSON.stringify(S.pages);S.dirty=false;S.setDirty=false;renderTop();const o=projectObj(),txt=JSON.stringify(o);
- try{localStorage.setItem('rovStudio.project',txt);}catch(_){}
- try{await putJSON('/api/project',o);S.bridgeOk=true;toast('Saved to project/project.json.');log('Project saved.');}
+ try{localStorage.setItem(LSK,txt);}catch(_){}
+ try{await putJSON('/api/project',o);S.bridgeOk=true;toast('Saved to '+PROJ_FILE+'.');log('Project saved.');}
  catch(e){S.bridgeOk=false;toast('Saved in this browser only. Run start-studio.bat to save to disk, or use Export.');log('Save to disk failed: '+e.message,'warn');}}
 function download(name,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 // ---------- files ----------
@@ -1330,11 +1401,11 @@ const IMGOK=/\.(png|jpe?g|webp|gif|svg|avif)$/i;
 // ---------- editor boot ----------
 // Static copy shipped with the site (GitHub Pages): used when the local bridge is not running.
 async function siteJSON(name){try{const r=await fetch('project/'+name+'.json',{cache:'no-store'});return r.ok?await r.json():null;}catch(_){return null;}}
-async function boot(){let o=null,from='';
+async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR;document.title=TOUR+' – Overlay Studio';}
  try{o=await (await api('/api/project')).json();from='disk';S.bridgeOk=true;}catch(e){S.bridgeOk=/HTTP 404|No project/.test(e.message)?true:false;}
- if(!o){try{o=JSON.parse(localStorage.getItem('rovStudio.project')||'null');if(o)from='browser';}catch(_){}}
- if(!o){o=await siteJSON('project');if(o)from='site';}
- if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?'project/project.json':from==='site'?'the website copy of project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
+ if(!o){try{o=JSON.parse(localStorage.getItem(LSK)||'null');if(o)from='browser';}catch(_){}}
+ if(!o&&!TOUR){o=await siteJSON('project');if(o)from='site';}
+ if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?PROJ_FILE:from==='site'?'the website copy of project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
  if(S.bridgeOk===false)log('Bridge offline at '+bridge()+'. Run start-studio.bat for live Detect data and saving to disk.','warn');
  L.dsig=null;applyData(true);renderAll();renderDataSel();poll();}
 setInterval(renderPill,500);
@@ -1353,7 +1424,7 @@ function renderPvBar(){$('#pvPage').innerHTML=S.pages.map(p=>opt(p.id,S.cur,p.na
 $('#pvPage').addEventListener('change',ev=>{openPage(ev.target.value);setTimeout(pvReplay,50);});
 $('#pvPlay').onclick=pvReplay;
 // ---------- export for the main system ----------
-function layoutObj(){return {format:'rov-overlay-layout',formatVersion:1,renderer:OR.VERSION,exportedAt:new Date().toISOString(),width:S.cw,height:S.ch,pages:S.pages,heroes:S.heroes,items:S.items};}
+function layoutObj(){return {format:'rov-overlay-layout',formatVersion:1,renderer:OR.VERSION,exportedAt:new Date().toISOString(),width:S.cw,height:S.ch,pages:S.pages};}
 function exportLayout(){download('overlay-layout.json',JSON.stringify(layoutObj(),null,1));toast('Exported overlay-layout.json');}
 // ---------- canvas size ----------
 function setCanvas(w,h){w=Math.round(+w);h=Math.round(+h);if(!(w>=320&&w<=4096&&h>=180&&h<=2160)){toast('Canvas must be 320–4096 by 180–2160.');return;}if(w===S.cw&&h===S.ch)return;S.cw=w;S.ch=h;markDirty();V.fit=true;renderAll();toast(`Canvas ${w} × ${h}`);}

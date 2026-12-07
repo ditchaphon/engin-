@@ -21,7 +21,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
  *
  * 1) URL (OBS browser source / iframe):
  *      player.html?layout=project/project.json&page=Bottom%20player%20cards&data=http://127.0.0.1:5600/api/snapshot&poll=250
- *      layout  layout file (default project/project.json)
+ *      tour    tour id: reads tours/<id>/project.json (the same folder the studio saves to with ?tour=<id>)
+ *      layout  layout file (default project/project.json, or the tour's project)
  *      page    page id or name to show (default: the first page)
  *      data    URL of the ROV Detect snapshot JSON to poll (optional)
  *      poll    poll interval in ms (default 250)
@@ -64,7 +65,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
     } catch (e) { tell({ event: 'error', error: e.message }); }
   });
 
-  if (q.get('layout') !== 'none') loadLayout(q.get('layout') || 'project/project.json');
+  const tour = q.get('tour');
+  if (q.get('layout') !== 'none') loadLayout(q.get('layout') || (tour ? 'tours/' + encodeURIComponent(tour) + '/project.json' : 'project/project.json'));
   if (q.get('data')) pollData(q.get('data'), Math.max(100, +q.get('poll') || 250));
   tell({ event: 'ready', version: OverlayRenderer.VERSION });
 })();

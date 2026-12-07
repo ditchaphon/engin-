@@ -11,9 +11,24 @@ Overlay Designer (`index.html`) มีหน้าที่ **ออกแบบ
 | `player.html` | หน้าแสดงผลสำเร็จรูป ใช้ใน OBS Browser Source หรือ iframe ได้ทันที |
 | `project/project.json` หรือ `overlay-layout.json` | ไฟล์ layout จากปุ่ม Save หรือ Export ใน Designer |
 
+## โปรเจกต์ต่อทัวร์ (Tournament Manager)
+
+แต่ละทัวร์มีโฟลเดอร์ของตัวเอง `tours/<tour id>/` (ไฟล์ `project.json` + `assets/`) ตั้งที่อื่นได้ด้วย env `ROV_TOURS`
+
+| ใช้ทำอะไร | URL |
+| --- | --- |
+| เปิด Overlays Studio ของทัวร์ (ปุ่ม OVERLAYS STUDIO / EDIT) | `http://127.0.0.1:5600/?tour=<id>` |
+| แสดงผลของทัวร์ | `player.html?tour=<id>&page=Draft%20pick&data=/api/snapshot` |
+| รายชื่อทัวร์ที่มีโปรเจกต์ | `GET /api/tours` |
+
+`<id>` ใช้ได้เฉพาะ A–Z a–z 0–9 ช่องว่าง `_ . -` (ไม่เกิน 80 ตัว) ถ้าไม่ใส่ `tour` จะใช้โฟลเดอร์ `project/` เหมือนเดิม
+ทัวร์ใหม่เริ่มด้วย 5 scene ตาม Match Controller: Draft pick, In-game, Summary, Player stat, Player Key
+
+คลังรูปฮีโร่และไอเทมเป็นของ Tournament Manager (Overlays Asset) Studio ไม่เก็บเอง ระบบหลักส่งเข้า renderer ด้วย `OverlayRenderer.setAssets(heroes, items)`
+
 ## ข้อตกลง 3 ข้อ
 
-1. **ไฟล์ layout**: `{width, height, pages:[{id, name, dur, els:[...]}], heroes, items}`
+1. **ไฟล์ layout**: `{width, height, pages:[{id, name, dur, els:[...]}]}`
    Designer เป็นคนเขียน ระบบหลักเป็นคนอ่าน (`format: "rov-overlay-layout"`, `formatVersion: 1`)
 2. **ข้อมูลจาก Detect**: ส่ง snapshot JSON ตามที่ ROV Detect เขียนออกมาได้เลย renderer จะแปลงเป็นคีย์ เช่น `player.blue1.name`, `team.red.score`, `banned_heroes[0]` เอง
    ถ้าระบบหลักมีข้อมูลเพิ่ม (เช่น ชื่อผู้เล่นที่พิมพ์เอง) ให้ส่งเป็นคีย์แบบเดียวกันผ่าน `setData`
