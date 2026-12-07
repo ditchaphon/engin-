@@ -418,7 +418,7 @@ button.dsrc{padding:0 12px 0 10px;color:var(--ink);font:inherit;font-weight:500;
 body.clean .pvbar{display:flex}
 @media (max-width:900px){.pvbar{flex-wrap:wrap;justify-content:center;width:calc(100% - 24px)}}
 /* ---- Photoshop / Illustrator workspace ---- */
-.top,.opts,.tools,.dtabbar,.cvw,.status,.tree,.ptabs,.pf,.lopts span,.ph{-webkit-user-select:none;user-select:none}
+.top,.opts,.tools,.dtabbar,.cvw,.status,.tree,.ptabs,.pf,.ph{-webkit-user-select:none;user-select:none}
 .brand #tourTxt{font-weight:600;font-size:11px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .brand i{width:26px;height:26px;border-radius:4px;background:#0f2a4a;border:1.5px solid #4aa8ff;color:#4aa8ff;font:700 12px Inter}
 .doc{display:none}
@@ -449,11 +449,6 @@ body.clean .pvbar{display:flex}
 .ugd.h{height:7px;margin-top:-3px;cursor:ns-resize;background:linear-gradient(transparent 3px,#00c8ff 3px,#00c8ff 4px,transparent 4px)}
 .ugd.tmp{pointer-events:none}
 body.noguides .ugd{display:none}
-.lopts{display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid #222;color:var(--mute);font-size:11px}
-.lopts input{width:52px;height:22px;border-radius:3px;border:1px solid var(--line);background:var(--dark);padding:0 4px;text-align:right}
-.lopts .ib{width:22px;height:22px}
-.lopts .ib[aria-pressed=true]{color:var(--warn)}
-.lay.dmode .lopts{display:none}
 .fsw{position:relative;width:34px;height:34px;margin-top:auto;margin-bottom:6px}
 .fsw button{position:absolute;width:20px;height:20px;border:1px solid #888;border-radius:2px;padding:0;overflow:hidden}
 .fsw .fsf{left:2px;top:2px;z-index:2}
@@ -559,7 +554,6 @@ body.clean .playb{display:none}
    <div class="rz h" data-rz="split" title="Drag to resize" role="separator" aria-orientation="horizontal"></div>
    <div class="lpw" id="leftCol"><div class="lay">
     <div class="ph ptabs" role="tablist"><button role="tab" data-lp="layers" aria-selected="true">Layers</button><em id="layCount"></em></div>
-    <div class="lopts" id="lopts"></div>
     <input class="lsearch" id="laySearch" placeholder="Search" aria-label="Search layers" spellcheck="false">
     <div class="tree" id="tree" role="tree"></div>
     <div class="dpanel" id="dpanel"></div>
@@ -1039,7 +1033,7 @@ function renderTree(){const p=page(),ss=sels();ss.forEach(id=>chain(byId(id)).sl
   <button class="car" data-tog style="visibility:${hasK?'visible':'hidden'}" aria-label="Expand">${S.open[e.id]?'▼':'▶'}</button>${kic(e.kind)}<span class="nm" title="Double-click to rename">${esc(e.name)}</span>
   ${e.binds.length?`<span class="badge ln" data-jump role="button" title="${esc(e.binds.map(b=>(b.field==='custom.'?(b.custom||'JSON key'):fl(b.field))+' → '+(TGL[b.target]||b.target)).join('\n'))}">${IC.link}</span>`:''}${hasAnim(e)?`<span class="badge kf" title="Animated">${ic('kf',11)}</span>`:''}
   <button class="lb${e.lock?' on':''}" data-lock title="${e.lock?'Unlock':'Lock'} layer">${e.lock?IC.lock:IC.unlock}</button></div>`;}).join('')||'<p class="empty" style="margin-top:10px">No layers. Pick the Rectangle or Text tool and draw on the canvas.</p>';
- $('#layCount').textContent=p.els.length;renderLOpts();}
+ $('#layCount').textContent=p.els.length;}
 // ---------- properties panel ----------
 const num=(k,l,v,o={})=>`<label class="f"><span class="sc" title="Drag to change · Shift = ×10">${l}${o.btn||''}</span><input class="in${o.anim?' anim':''}" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''}></label>`;
 const ALPHA={color:'ca',scol:'sca',shc:'sha'};
@@ -1050,7 +1044,7 @@ const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr'
 function animSec(n,more=''){const a=S.ap;return sec('an','Animation',` <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}" aria-label="${l}">${ic(i,16)}</button>`).join('')}<button data-cmd="unanim" title="None" aria-label="None">${ic('x',16)}</button></div>
  <details class="subd"><summary>Timing</summary><div class="f3">${num('ap.start','Delay (s)',a.start,{step:.05,min:0})}${num('ap.dur','Duration (s)',a.dur,{step:.05,min:.05})}${num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0})}</div>
  <div class="f2">${num('ap.dist','Distance',a.dist,{step:10})}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>${more?'<div class="loopx">'+more+'</div>':''}`);}
-function renderIns(){renderFS();renderLOpts();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
+function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
  if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Scene</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Scene name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button><label class="dlen" title="Animation length"><span class="sc dl">Length</span><input class="in" type="number" data-k="pg.dur" value="${r2(pdur(p))}" step="0.1" min="0.1"><i>s</i></label></div></div>`;return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
   box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
@@ -1537,11 +1531,6 @@ $('#tools').addEventListener('click',ev=>{const b=ev.target.closest('[data-fsb]'
  const k=b.dataset.fsb,a=ALPHA[k],e0=ss[0];let sn=false;
  openColor(b,(k==='scol'&&!(e0.sw>0))?'#FFFFFF':e0[k]||'#FFFFFF',e0[a]??1,{change:(hx,al)=>{if(!sn){snap();sn=true;}ss.forEach(e=>{e[k]=hx;e[a]=al;if(k==='scol'&&!(e.sw>0))e.sw=2;});renderStage();renderFS();},done:()=>{if(sn)changed();}});});
 // ---------- layers panel options row (opacity + lock), like Photoshop ----------
-function renderLOpts(){const b=$('#lopts');if(!b)return;const ss=sels().map(byId);const op=ss.length?Math.round((ss[0].op??1)*100):100,lk=ss.length&&ss.every(x=>x.lock);
- if(document.activeElement&&document.activeElement.id==='lOp')return;
- b.innerHTML=`<span class="sc">Opacity:</span><input id="lOp" type="number" min="0" max="100" value="${op}"${ss.length?'':' disabled'}><span>%</span><span class="sp" style="flex:1"></span><span>Lock:</span><button class="ib" id="lLock" aria-pressed="${!!lk}" title="Lock all"${ss.length?'':' disabled'}>${lk?IC.lock:IC.unlock}</button>`;}
-$('#lopts').addEventListener('change',ev=>{if(ev.target.id!=='lOp')return;const v=Math.max(0,Math.min(100,+ev.target.value||0))/100;mutate(()=>sels().map(byId).forEach(e=>e.op=v));});
-$('#lopts').addEventListener('click',ev=>{if(ev.target.closest('#lLock'))run('tlock');});
 // ---------- document tab menu ----------
 $('#pages').addEventListener('contextmenu',ev=>{const t=ev.target.closest('[data-page]');if(!t)return;ev.preventDefault();openPage(t.dataset.page);popAt([['New scene','pgnew'],['Duplicate scene','pgdup'],['Rename…','pgren'],['-'],['Delete scene','pgdel']],ev.clientX,ev.clientY);});
 
