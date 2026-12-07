@@ -39,6 +39,9 @@ button{cursor:pointer}
 .btn.dng{color:#ff8a8a}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn small{font-weight:500;opacity:.75;font-size:10px}
+#saveBtn{position:relative;min-width:64px}
+#saveBtn.dirty::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--dark)}
+#saveBtn.done{color:var(--mute)}
 .saved{display:flex;align-items:center;gap:6px;color:var(--mute);white-space:nowrap;font-size:11px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
 .pill{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--line);background:var(--panel);font-weight:500;white-space:nowrap}
@@ -540,7 +543,7 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .tplq{width:200px;height:28px;margin-bottom:10px;flex:none}
 .tplnone{grid-column:1/-1;color:var(--mute);font-size:12px;margin:20px 0}
 @media (max-width:760px){.tplh{flex-wrap:wrap}.tplq{width:100%;order:3}}
-.playb{width:30px;height:28px;border-radius:4px;color:var(--ink)}.playb:hover{background:#3a3a3a}.playb[aria-pressed=true]{background:var(--acc);color:#fff}
+.playb{width:26px;height:24px;border-radius:4px;color:var(--ink);margin:0 0 3px 2px}.playb:hover{background:#3a3a3a}.playb[aria-pressed=true]{background:var(--acc);color:#fff}
 body.clean .playb{display:none}
 </style>
 </head>
@@ -551,9 +554,8 @@ body.clean .playb{display:none}
   <nav class="menu" aria-label="Menu"><button class="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button class="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button class="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
   <span class="doc" id="docTxt"></span>
   <span class="sp"></span>
-  <span class="saved" id="savedTxt"></span>
-  <button class="dsrc" id="dataPill" aria-haspopup="menu" title="Preview data"><span class="dot" id="dataDot"></span><span id="dataTxt">Sample</span></button>
-  <button class="ib playb" id="playBtn" title="Play animation (Space)" aria-label="Play animation"></button><button class="btn" id="pvBtn" title="Preview (Tab)">Preview</button>
+  <button class="dsrc" id="dataPill" aria-haspopup="menu" title="Preview data"><span class="dot" id="dataDot"></span><span id="dataTxt">Sample data</span></button>
+  <button class="btn" id="pvBtn" title="Preview (Tab)">Preview</button>
   <button class="btn" id="saveBtn" title="Save (Ctrl+S)">Save</button>
  </header>
  <div class="bar2"><div class="tools" id="tools" role="toolbar" aria-label="Tools"></div><div class="opts" id="opts"></div></div>
@@ -569,7 +571,7 @@ body.clean .playb{display:none}
   </aside>
   <div class="rz v" data-rz="left" title="Drag to resize" role="separator" aria-orientation="vertical"></div>
   <section class="ctr">
-   <div class="dtabbar"><div class="dtabs" id="pages" role="tablist"></div><button class="ib" id="addPage" title="New scene"></button><button id="copyPage" hidden></button><button id="delPage" hidden></button></div>
+   <div class="dtabbar"><div class="dtabs" id="pages" role="tablist"></div><button class="ib" id="addPage" title="New scene"></button><button class="ib playb" id="playBtn" title="Play animation (Space)" aria-label="Play animation"></button><button id="copyPage" hidden></button><button id="delPage" hidden></button></div>
    <div class="cvw" id="cvw"><div class="rcorner"></div><canvas class="rul h" id="rulH"></canvas><canvas class="rul v" id="rulV"></canvas>
     <div class="cv" id="cv"><div class="stage" id="stage"></div><div class="ovl" id="ovl"></div></div></div>
   </section>
@@ -579,7 +581,7 @@ body.clean .playb{display:none}
   </aside>
  </main>
 </div>
-<div class="pvbar" id="pvbar"><select id="pvPage" aria-label="Scene"></select><span class="dsrc pvsrc"><span class="dot" id="pvDot"></span><span id="pvTxt">Sample</span></span><button class="btn" id="pvPlay" title="Play the entrance animation again (Space)">Replay</button><button class="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
+<div class="pvbar" id="pvbar"><select id="pvPage" aria-label="Scene"></select><span class="dsrc pvsrc"><span class="dot" id="pvDot"></span><span id="pvTxt">Sample data</span></span><button class="btn" id="pvPlay" title="Play the entrance animation again (Space)">Replay</button><button class="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
 <div class="pop" id="tmenu" style="display:none" role="menu"></div>
 <input type="file" id="file" hidden>
 <div class="toast" id="toast" style="opacity:0;pointer-events:none"></div>
@@ -1196,8 +1198,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'rmb':mutate(()=>e.binds.splice(+el.dataset.i,1),'Binding removed');break;}}
 function setClean(on){S.clean=on;document.body.classList.toggle('clean',on);commitText();tlStop(true);T.t=null;V.fit=true;layoutStage();renderStage();if(on){renderPvBar();renderDataSel();setTimeout(pvReplay,80);}}
 // ---------- top bar ----------
-function renderTop(){const dd=S.dirty||S.setDirty;$('#savedTxt').innerHTML=dd?'<span class="dot" style="background:var(--warn)"></span>Unsaved changes':'<span class="dot"></span>Saved';
- $('#saveBtn').className='btn'+(dd?' pri':'');renderPill();
+function renderTop(){const dd=S.dirty||S.setDirty;const sb=$('#saveBtn');sb.className='btn'+(dd?' pri dirty':' done');sb.textContent=dd?'Save':'Saved';sb.title=dd?'Save (Ctrl+S) · unsaved changes':'All changes saved';renderPill();
  $('#docTxt').innerHTML=S.tab==='layouts'?`<b>${esc(page().name)}</b> · ${S.cw}×${S.ch}`:'';}
 function renderAll(){if(S.tab!=='layouts'){renderTop();return;}renderTools();renderOpts();renderPages();renderTree();layoutStage();renderStage();renderIns();renderTop();}
 // ---------- events: top bar, menus, tools, options ----------
@@ -1496,7 +1497,7 @@ async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR
 setInterval(autoSample,500);
 setInterval(()=>{if(!OUT)checkBridge();},5000);
 function renderPill(){const src=L.src||dataSrc(),live=src==='live';
- const txt=src==='file'?'File · '+(L.fileName||'snapshot'):live?'Live':'Sample',tip=live?'Receiving the game':src==='file'?'Previewing a snapshot file':'No game data · showing a sample for this scene';
+ const txt=src==='file'?'File · '+(L.fileName||'snapshot'):live?'Live data':'Sample data',tip=live?'Receiving the game':src==='file'?'Previewing a snapshot file':'No game data · showing a sample for this scene';
  [['#dataDot','#dataTxt'],['#pvDot','#pvTxt']].forEach(([a,b])=>{const d=$(a),t=$(b);if(d)d.className='dot'+(live?'':' idle');if(t)t.textContent=txt;});const p=$('#dataPill');if(p){p.title=tip;p.classList.toggle('file',src==='file');}}
 function renderDataSel(){renderPill();}
 function stopFile(){L.pasteJson=null;L.fileName='';applyData(true);renderPill();}
