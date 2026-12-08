@@ -138,7 +138,7 @@ body.rzing #stage{pointer-events:none}
 .hdl{position:absolute;width:9px;height:9px;margin:-5px 0 0 -5px;background:#fff;border:1px solid var(--acc);pointer-events:auto}
 .hdl[data-h=nw],.hdl[data-h=se]{cursor:nwse-resize}.hdl[data-h=ne],.hdl[data-h=sw]{cursor:nesw-resize}
 .hdl[data-h=n],.hdl[data-h=s]{cursor:ns-resize}.hdl[data-h=e],.hdl[data-h=w]{cursor:ew-resize}
-.hdl.rot{border-radius:50%;cursor:grab;background:var(--acc);border-color:#fff}
+.hdl.rot{width:11px;height:11px;margin:-6px 0 0 -6px;border-radius:50%;cursor:grab;background:#fff;border:1.5px solid var(--acc)}.hdl.rot:hover{background:var(--acc)}.hdl.rot:active{cursor:grabbing}
 .rotln{position:absolute;width:1px;background:var(--acc);pointer-events:none}
 .szt{position:absolute;transform:translate(-50%,0);background:var(--acc);color:#fff;font:600 11px Inter;padding:1px 6px;border-radius:3px;white-space:nowrap;pointer-events:none}
 .gd{position:absolute;background:var(--guide);pointer-events:none}
@@ -224,6 +224,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .cp-pc{position:relative;display:block}.cp-pc span{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}.cp-pc .in{padding-right:20px}
 .cp-sw{display:flex;flex-wrap:wrap;gap:5px}.cp-sw button{width:18px;height:18px;border-radius:3px;border:1px solid #0006;background:var(--c);padding:0;cursor:pointer}.cp-sw button:hover{outline:2px solid var(--acc);outline-offset:1px}
 .docsw{display:flex;flex-wrap:wrap;gap:4px}
+.favsw{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
+.favsw button{height:22px;border-radius:4px;border:1px solid #555;background:var(--c);padding:0;cursor:pointer}
+.favsw button:hover{outline:1px solid #fff;outline-offset:1px}
+.favsw button.empty{background:none;border:1px dashed #5a5a5a;color:#888;font:14px/1 Inter,sans-serif}
+.favsw button.empty:hover{color:#fff;border-color:#888;outline:none}
 .docsw button{width:18px;height:18px;border-radius:3px;border:1px solid #555;background:var(--c);padding:0}
 .docsw button:hover{outline:1px solid #fff}
 .ck{display:flex;align-items:center;gap:8px;min-height:24px;color:var(--ink);font-size:12px}
@@ -257,6 +262,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .bcard header{display:flex;align-items:center;justify-content:space-between;font-weight:600}
 .lv{font-size:11px;color:var(--mute);margin:0}
 .lv b{color:var(--ink)}
+.lv b.lvwarn{color:#F5A623}
+.lvimg{display:inline-block;width:28px;height:28px;border-radius:4px;overflow:hidden;background:#ffffff14;vertical-align:middle;margin-right:8px}.lvimg img{width:100%;height:100%;object-fit:cover;display:block}
 .acts{position:sticky;bottom:0;display:flex;gap:6px;padding:8px 12px;background:var(--panel);border-top:1px solid #191919}
 .acts .btn{flex:1}
 .empty{color:var(--mute);line-height:1.6;margin:0 12px}
@@ -544,7 +551,7 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .tplnone{grid-column:1/-1;color:var(--mute);font-size:12px;margin:20px 0}
 @media (max-width:760px){.tplh{flex-wrap:wrap}.tplq{width:100%;order:3}}
 .playb{width:26px;height:24px;border-radius:4px;color:var(--ink);margin:0 0 3px 2px}.playb:hover{background:#3a3a3a}.playb[aria-pressed=true]{background:var(--acc);color:#fff}
-body.clean .playb{display:none}
+.pvbar .playb{width:30px;height:28px;margin:0;display:grid;place-items:center}
 </style>
 </head>
 <body>
@@ -571,7 +578,7 @@ body.clean .playb{display:none}
   </aside>
   <div class="rz v" data-rz="left" title="Drag to resize" role="separator" aria-orientation="vertical"></div>
   <section class="ctr">
-   <div class="dtabbar"><div class="dtabs" id="pages" role="tablist"></div><button class="ib" id="addPage" title="New scene"></button><button class="ib playb" id="playBtn" title="Play animation (Space)" aria-label="Play animation"></button><button id="copyPage" hidden></button><button id="delPage" hidden></button></div>
+   <div class="dtabbar"><div class="dtabs" id="pages" role="tablist"></div><button class="ib" id="addPage" title="New scene"></button><button id="copyPage" hidden></button><button id="delPage" hidden></button></div>
    <div class="cvw" id="cvw"><div class="rcorner"></div><canvas class="rul h" id="rulH"></canvas><canvas class="rul v" id="rulV"></canvas>
     <div class="cv" id="cv"><div class="stage" id="stage"></div><div class="ovl" id="ovl"></div></div></div>
   </section>
@@ -581,7 +588,7 @@ body.clean .playb{display:none}
   </aside>
  </main>
 </div>
-<div class="pvbar" id="pvbar"><select id="pvPage" aria-label="Scene"></select><span class="dsrc pvsrc"><span class="dot" id="pvDot"></span><span id="pvTxt">Sample data</span></span><button class="btn" id="pvPlay" title="Play the entrance animation again (Space)">Replay</button><button class="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
+<div class="pvbar" id="pvbar"><select id="pvPage" aria-label="Scene"></select><span class="dsrc pvsrc"><span class="dot" id="pvDot"></span><span id="pvTxt">Sample data</span></span><button class="ib playb" id="pvPlay" title="Play animation (Space)" aria-label="Play animation"></button><button class="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
 <div class="pop" id="tmenu" style="display:none" role="menu"></div>
 <input type="file" id="file" hidden>
 <div class="toast" id="toast" style="opacity:0;pointer-events:none"></div>
@@ -590,7 +597,7 @@ body.clean .playb{display:none}
 <script>
 {
 const OR=window.OverlayRenderer;
-const {keyOf,evalB,fillMax,resolve,FPS,rt,AP,APD,EZ,EZN,kval,kfs,hasAnim,anyAnim,aval,pdur,animCSS,applyAnim,media,elHTML,pageHTML,flatten,findAsset}=OR;
+const {keyOf,evalB,fillMax,resolve,FPS,rt,AP,APD,EZ,EZN,kval,kfs,hasAnim,anyAnim,aval,pdur,animCSS,applyAnim,media,elHTML,pageHTML,flatten,findAsset,hasAssets}=OR;
 OR.injectCSS();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -608,14 +615,29 @@ let D={'tournament.name':'ROV ALL STAR 2026','match.title':'Grand Final · Game 
 bansH.forEach((h,i)=>D[`banned_heroes[${i}]`]=h);
 for(const t of ['blue','red'])for(let i=0;i<5;i++){const p=`player.${t}${i+1}.`;const [k,d,a]=kda[t][i].split('/');Object.assign(D,{[p+'name']:roster[t][i],[p+'hero']:heroes[t][i],[p+'hero_display']:heroes[t][i],[p+'kda']:kda[t][i],[p+'gold']:gold[t][i],[p+'kills']:k,[p+'deaths']:d,[p+'assists']:a,[p+'alive']:'true',[p+'is_active']:t==='red'&&i===3?'true':'false',[p+'is_next']:t==='red'&&i===4?'true':'false'});}
 const TARGETS=['Text','Visible','Fill','Asset','Opacity'];
-const RULES=['Value','IsTrue','IsFalse','Equals','NotEquals','Contains'];
+const RULES=['Value','Empty','IsTrue','IsFalse','Equals','NotEquals','Contains'];
+// Show when: only the choices that make sense for the kind of data
+const BOOLF=['player.alive','player.is_active','player.is_next','draft.enabled','draft.timer_estimated'];
+const NUMF=['player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.respawn_timer','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation','team.score','team.kills','team.gold','draft.seconds_remaining','match.duration_seconds'];
+const fkind=f=>BOOLF.includes(f)?'bool':NUMF.includes(f)?'num':f==='custom.'?'any':'text';
+const RULES_BY={bool:['IsTrue','IsFalse'],num:['Value','Empty','Equals'],text:['Value','Empty','Equals'],any:['Value','Empty','IsTrue','IsFalse','Equals']};
+// values ROV Detect sends for fields with a fixed set: Value becomes a menu
+const ENUMV={'phase':[['banpick','Ban / Pick'],['gameplay','Gameplay'],['summary','Summary']],
+ 'scene':[['Ban / Pick','Ban / Pick'],['Gameplay (Battle Stats)','Gameplay'],['Summary','Summary']],
+ 'draft.action':[['ban','Ban'],['pick','Pick'],['countdown','Countdown']],
+ 'player.pick_state':[['hovering','Choosing (hovering)'],['locked','Locked in']]};
+const OTHERV='__other__';
+function cmpField(b,i){const L=ENUMV[b.field],id=`b${i}-cmp`;if(!L)return `<label class="f">Value<input class="in" data-b="${i}" data-bk="cmp" id="${id}" value="${esc(b.cmp)}" placeholder="Type a value" spellcheck="false"></label>`;
+ const known=L.some(([v])=>v===b.cmp);
+ return `<label class="f">Value<select class="in" data-b="${i}" data-bk="cmp" id="${id}">${L.map(([v,l])=>opt(v,b.cmp,l)).join('')}${opt(OTHERV,known?'':OTHERV,'Other…')}</select></label>${known?'':`<label class="f">Other value<input class="in" data-b="${i}" data-bk="cmp" id="${id}-o" value="${esc(b.cmp)}" placeholder="Type a value" spellcheck="false"></label>`}`;}
+const rulesFor=f=>RULES_BY[fkind(f)];
 const MOCK={...D};OR.setData(D);
 // sample match states for previewing without the game (Detect keys)
-const SAMPLES=(()=>{const game={...MOCK,phase:'in_game','draft.enabled':'false','player.blue1.is_active':'false','player.red4.is_active':'false','player.red5.is_next':'false','player.red2.alive':'false','player.red2.respawn_timer':'12','player.blue3.alive':'false','player.blue3.respawn_timer':'5'};
- const draft={...MOCK,phase:'draft','draft.enabled':'true','draft.action':'pick','draft.seconds_remaining':'23','match.time':'00:00','team.blue.kills':'0','team.red.kills':'0'};
+const SAMPLES=(()=>{const game={...MOCK,phase:'gameplay',scene:'Gameplay (Battle Stats)','draft.enabled':'false','player.blue1.is_active':'false','player.red4.is_active':'false','player.red5.is_next':'false','player.red2.alive':'false','player.red2.respawn_timer':'12','player.blue3.alive':'false','player.blue3.respawn_timer':'5'};
+ const draft={...MOCK,phase:'banpick',scene:'Ban / Pick','draft.enabled':'true','draft.action':'pick','draft.seconds_remaining':'23','match.time':'00:00','team.blue.kills':'0','team.red.kills':'0'};
  for(const t of ['blue','red'])for(let i=1;i<=5;i++){const p=`player.${t}${i}.`;Object.assign(draft,{[p+'kda']:'0/0/0',[p+'kills']:'0',[p+'deaths']:'0',[p+'assists']:'0',[p+'gold']:''});if(t==='red'&&i>3){delete draft[p+'hero'];delete draft[p+'hero_display'];}}
  for(let i=4;i<8;i++)delete draft[`banned_heroes[${i}]`];
- const result={...MOCK,phase:'result','draft.enabled':'false','match.time':'21:37','team.blue.score':'2','team.red.score':'0','team.blue.kills':'27','team.red.kills':'15'};
+ const result={...MOCK,phase:'summary',scene:'Summary','draft.enabled':'false','match.time':'21:37','team.blue.score':'2','team.red.score':'0','team.blue.kills':'27','team.red.kills':'15'};
  return {game,draft,result};})();
 
 // every field the original app offers, plus the ones ROV Detect sends today
@@ -801,15 +823,18 @@ const h2=n=>Math.round(n).toString(16).padStart(2,'0').toUpperCase();
 function hsv(h){const n=parseInt(h.slice(1,7),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let H=0;if(d){H=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;H*=60;if(H<0)H+=360;}return [H,mx?d/mx:0,mx];}
 function fromHsv(H,s,v){const f=k=>{const x=(k+H/60)%6;return v-v*s*Math.max(0,Math.min(x,4-x,1));};return '#'+h2(f(5)*255)+h2(f(3)*255)+h2(f(1)*255);}
 // ---------- bindings ----------
-function liveText(e,b){const r=evalB(b),R=resolve(e,[b]);if(!r.has)return '<span class="lvn">—</span>';if(b.target==='Fill'){const p=Math.round(R.pct*100);return `<span class="lvbar"><i style="width:${p}%"></i></span><b>${esc(r.raw)}</b>`;}const out=b.target==='Visible'?(R.show?'Shown':'Hidden'):b.target==='Opacity'?Math.round(R.op*100)+'%':r.val;return `<b>${esc(out)}</b>`;}
+function liveText(e,b){const r=evalB(b),R=resolve(e,[b]);
+ if(b.target==='Asset'){if(!r.has||!R.akey)return `<span class="lvn">Empty · ${b.empty==='hide'?'hidden':'empty frame'}</span>`;const A=findAsset(R.acat,R.akey,R.aprof),nm=esc(R.label||r.raw);
+  return A&&(A.src||A.video)?`<span class="lvimg">${A.src?`<img src="${esc(A.src)}" alt="">`:''}</span><b>${nm}</b>`:hasAssets(R.acat)?`<b class="lvwarn">No image for ${esc(r.raw)}</b>`:`<b>${nm}</b> · image library not loaded`;}
+ if(!r.has)return '<span class="lvn">—</span>';if(b.target==='Fill'){const p=Math.round(R.pct*100);return `<span class="lvbar"><i style="width:${p}%"></i></span><b>${esc(r.raw)}</b>`;}const out=b.target==='Visible'?(R.show?'Shown':'Hidden'):b.target==='Opacity'?Math.round(R.op*100)+'%':r.val;return `<b>${esc(out)}</b>`;}
 const opt=(v,cur,lab)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(lab??v)}</option>`;
 const r2=v=>Math.round(v*100)/100;
 const sec=(id,title,body,meta='',act='')=>`<details class="sec" data-sec="${id}"${S.secOff[id]?'':' open'}><summary>${title}${meta?`<em>${meta}</em>`:''}${act}</summary>${body?`<div class="sb">${body}</div>`:''}</details>`;
 function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,k==='custom.'?'Other (JSON key)':k)).join('')}</optgroup>`).join('')}</select>`;}
 const TGL={Text:'Text',Visible:'Show / hide',Fill:'Bar fill',Asset:'Image',Opacity:'Opacity'};
-const RLL={Value:'Has data',IsTrue:'Is true',IsFalse:'Is false',Equals:'Equals…',NotEquals:'Is not…',Contains:'Contains…'};
+const RLL={Value:'Has a value',Empty:'Is empty',IsTrue:'Yes',IsFalse:'No',Equals:'Is…',NotEquals:'Is not…',Contains:'Contains…'};
 function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.startsWith('team.'),isC=b.field==='custom.';
- const showRule=b.target==='Visible'||b.target==='Opacity'||b.rule!=='Value';
+ const showRule=b.target!=='Opacity'&&(b.target==='Visible'||b.rule!=='Value');
  const who=isP?' · '+(PLAYERS.find(([v])=>v===b.player)||['',b.player])[1]:isT?' · '+(b.team==='red'?'Red':'Blue'):'';
  const ttl=esc((isC?(b.custom||'JSON key'):fl(b.field))+who+' → '+(TGL[b.target]||b.target));
  return `<div class="bcard"><header><span class="bt" title="${ttl}">${ttl}</span><button class="ib" data-cmd="rmb" data-i="${i}" title="Remove" aria-label="Remove">${ic('trash',14)}</button></header>
@@ -818,9 +843,10 @@ function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.sta
  ${isP?`<label class="f">Player<select class="in" data-b="${i}" data-bk="player" id="b${i}-player">${PLAYERS.map(([v,l])=>opt(v,b.player,l)).join('')}</select></label>`:''}
  ${isT?`<label class="f">Team<select class="in" data-b="${i}" data-bk="team" id="b${i}-team">${opt('blue',b.team,'Blue')}${opt('red',b.team,'Red')}</select></label>`:''}
  <label class="f">Use for<select class="in" data-b="${i}" data-bk="target" id="b${i}-target">${TARGETS.map(t=>opt(t,b.target,TGL[t])).join('')}</select></label>
- ${showRule?`<label class="f">Show when<select class="in" data-b="${i}" data-bk="rule" id="b${i}-rule">${RULES.map(r=>opt(r,b.rule,RLL[r])).join('')}</select></label>`:''}
- ${['Equals','NotEquals','Contains'].includes(b.rule)?`<label class="f">Value<input class="in" data-b="${i}" data-bk="cmp" id="b${i}-cmp" value="${esc(b.cmp)}"></label>`:''}
- ${b.target==='Text'||b.target==='Asset'?`<div class="f2"><label class="f">Show as<input class="in" data-b="${i}" data-bk="fmt" id="b${i}-fmt" value="${esc(b.fmt)}" spellcheck="false" title="{0} = the value"></label><label class="f">When empty<input class="in" data-b="${i}" data-bk="miss" id="b${i}-miss" value="${esc(b.miss)}"></label></div>`:''}
+ ${showRule?`<label class="f">Show when<select class="in" data-b="${i}" data-bk="rule" id="b${i}-rule">${(rulesFor(b.field).includes(b.rule)?rulesFor(b.field):[...rulesFor(b.field),b.rule]).map(r=>opt(r,b.rule,RLL[r])).join('')}</select></label>`:''}
+ ${['Equals','NotEquals','Contains'].includes(b.rule)?cmpField(b,i):''}
+ ${b.target==='Asset'?`<label class="f">When empty<select class="in" data-b="${i}" data-bk="empty" id="b${i}-empty">${opt('hide',b.empty,'Hide')}${opt('frame',b.empty==='hide'?'':'frame','Keep empty frame')}</select></label>`:''}
+ ${b.target==='Text'?`<div class="f2"><label class="f">Show as<input class="in" data-b="${i}" data-bk="fmt" id="b${i}-fmt" value="${esc(b.fmt)}" spellcheck="false" title="{0} = the value"></label><label class="f">When empty<input class="in" data-b="${i}" data-bk="miss" id="b${i}-miss" value="${esc(b.miss)}"></label></div>`:''}
  ${b.target==='Fill'?`<div class="f2"><label class="f"><span class="sc">Full bar (s)</span><input class="in" type="number" data-b="${i}" data-bk="fbMax" value="${esc(b.fbMax)}"></label></div><details class="subd"><summary>Ban / pick</summary><div class="f2"><label class="f"><span class="sc">Ban (s)</span><input class="in" type="number" data-b="${i}" data-bk="banMax" value="${esc(b.banMax)}"></label><label class="f"><span class="sc">Pick (s)</span><input class="in" type="number" data-b="${i}" data-bk="pickMax" value="${esc(b.pickMax)}"></label></div></details>`:''}
  <div class="lv" data-lv="${i}">${liveText(e,b)}</div></div>`;}
 // ================= Layouts workspace: Adobe-style editor (tools · layers · properties) =================
@@ -880,9 +906,11 @@ function nextName(kind){const base={panel:'Rectangle',text:'Text',image:'Image',
 function boxGeom(e,t){const b=wbox(e,t),an=hasAnim(e);const s=an?aval(e,'sc',t):1;const w=b.w*(e.sx??1)*s*V.z,h=b.h*(e.sy??1)*s*V.z;const c=toS(b.x+b.w/2,b.y+b.h/2);return {l:c.x-w/2,t:c.y-h/2,w,h,r:(+e.rot||0)+(an?aval(e,'ro',t):0)};}
 const boxDiv=(g,cls)=>`<div class="${cls}" style="left:${g.l}px;top:${g.t}px;width:${g.w}px;height:${g.h}px;${g.r?`transform:rotate(${g.r}deg)`:''}"></div>`;
 function handlesHTML(g,rot){const H=[['nw',0,0],['n',.5,0],['ne',1,0],['e',1,.5],['se',1,1],['s',.5,1],['sw',0,1],['w',0,.5]];let h='';
- if(!g.r)h+=H.map(([k,fx,fy])=>`<div class="hdl" data-h="${k}" style="left:${g.l+g.w*fx}px;top:${g.t+g.h*fy}px"></div>`).join('');
- if(false){const cx=g.l+g.w/2,cy=g.t+g.h/2,a=(g.r||0)*Math.PI/180,d=g.h/2+22;const kx=cx+Math.sin(a)*d,ky=cy-Math.cos(a)*d;
-  h+=`<div class="rotln" style="left:${cx}px;top:${cy-d}px;height:${d-g.h/2}px;transform-origin:0 ${d}px;transform:rotate(${g.r||0}deg)"></div>`;}
+ {const r=g.r||0,a=r*Math.PI/180,co=Math.cos(a),si=Math.sin(a),cx=g.l+g.w/2,cy=g.t+g.h/2,CUR=['ew','nwse','ns','nesw'];
+  h+=H.map(([k,fx,fy])=>{const ox=(fx-.5)*g.w,oy=(fy-.5)*g.h,base=Math.atan2(fy-.5,fx-.5)*180/Math.PI;const cur=CUR[((Math.round((base+r)/45)%4)+4)%4];
+   return `<div class="hdl" data-h="${k}" style="left:${cx+ox*co-oy*si}px;top:${cy+ox*si+oy*co}px;cursor:${cur}-resize${r?`;transform:rotate(${r}deg)`:''}"></div>`;}).join('');}
+ if(rot){const cx=g.l+g.w/2,cy=g.t+g.h/2,a=(g.r||0)*Math.PI/180,d=g.h/2+24;const kx=cx+Math.sin(a)*d,ky=cy-Math.cos(a)*d;
+  h+=`<div class="rotln" style="left:${cx}px;top:${cy-d}px;height:${d-g.h/2}px;transform-origin:0 ${d}px;transform:rotate(${g.r||0}deg)"></div><div class="hdl rot" data-h="rot" title="Rotate · Shift snaps 15°" style="left:${kx}px;top:${ky}px"></div>`;}
  return h;}
 function renderOverlay(){const o=$('#ovl');if(!o)return;if(S.clean||S.tab!=='layouts'){o.innerHTML='';return;}const t=tnow(),ss=sels();let h=guidesHTML();
  if(false){const a=toS(0,0),W=S.cw*V.z,H=S.ch*V.z;if(UI.grid){const g=60*V.z;h+=`<div class="cgrid" style="left:${a.x}px;top:${a.y}px;width:${W}px;height:${H}px;background-size:${g}px ${g}px"></div>`;}
@@ -965,7 +993,7 @@ function startMove(ev,p){let roots=rootsOf(sels());if(!roots.length)return;if(ro
  G={mode:'move',p0:p,roots,items:snapItems(roots.filter(e=>!keying(e,'pos'))),keys:roots.filter(e=>keying(e,'pos')).map(e=>({e,v:aval(e,'pos',t)})),b0:unionBox(roots.map(e=>wbox(e,t))),tg:UI.snap?guideTargets(roots):null,moved:false,sx:ev.clientX,sy:ev.clientY};cap($('#cv'),ev);}
 function startTransform(ev,h,p){const roots=rootsOf(sels());if(!roots.length)return;
  if(h==='rot'){const e=roots[0],g=boxGeom(e,tnow()),r=cvRect();G={mode:'rotate',e,cx:r.left+g.l+g.w/2,cy:r.top+g.t+g.h/2,r0:g.r,a0:null,moved:false};cap($('#cv'),ev);return;}
- G={mode:'resize',h,p0:p,b0:unionBox(roots.map(e=>({x:e.x,y:e.y,w:e.w,h:e.h}))),items:snapItems(roots),scaleText:roots.length>1||roots[0].kind==='group',moved:false};cap($('#cv'),ev);}
+ G={mode:'resize',h,p0:p,ang:roots.length===1?(boxGeom(roots[0],tnow()).r||0):0,b0:unionBox(roots.map(e=>({x:e.x,y:e.y,w:e.w,h:e.h}))),items:snapItems(roots),scaleText:roots.length>1||roots[0].kind==='group',moved:false};cap($('#cv'),ev);}
 function finishDraw(shift){const {p0,p1}=G;let x=Math.min(p0.x,p1.x),y=Math.min(p0.y,p1.y),w=Math.abs(p1.x-p0.x),h=Math.abs(p1.y-p0.y);if(shift){const m=Math.max(w,h);w=h=m;}
  const kind={rect:'panel',ellipse:'panel',text:'text',image:'image',video:'video',bar:'progress'}[S.tool];const def={panel:[300,160],text:[400,60],image:[200,200],video:[480,270],progress:[300,10]}[kind];
  const tiny=w*V.z<6&&h*V.z<6;if(tiny){w=def[0];h=def[1];x=p0.x-(kind==='text'?0:w/2);y=p0.y-h/2;}
@@ -994,11 +1022,12 @@ function onCvMove(ev){const p=toW(ev);S.cursor=p;renderStatus(true);
   if(ev.shiftKey){if(Math.abs(dx)>Math.abs(dy))dy=0;else dx=0;}G.guides=null;
   if(G.tg&&!ev.ctrlKey&&!ev.metaKey){const s=snapMove(G.b0,dx,dy,G.tg);if(!ev.shiftKey||dy===0)dx=s.dx;if(!ev.shiftKey||dx===0)dy=s.dy;G.guides=s.guides;}
   dx=Math.round(dx);dy=Math.round(dy);G.items.forEach(({e,o})=>{e.x=o.x+dx;e.y=o.y+dy;});const t=tnow();G.keys.forEach(({e,v})=>setKey(e,'pos',t,[v[0]+dx,v[1]+dy]));renderStage();return;}
- if(G.mode==='resize'){const b=G.b0,h=G.h;let dx=p.x-G.p0.x,dy=p.y-G.p0.y;if(!G.moved){snap();G.moved=true;}let x1=b.x,y1=b.y,x2=b.x+b.w,y2=b.y+b.h;
+ if(G.mode==='resize'){const b=G.b0,h=G.h,A=G.ang*Math.PI/180,co=Math.cos(A),si=Math.sin(A);let dx=p.x-G.p0.x,dy=p.y-G.p0.y;if(G.ang){const lx=dx*co+dy*si,ly=-dx*si+dy*co;dx=lx;dy=ly;}if(!G.moved){snap();G.moved=true;}let x1=b.x,y1=b.y,x2=b.x+b.w,y2=b.y+b.h;
   if(h.includes('w'))x1+=dx;if(h.includes('e'))x2+=dx;if(h.includes('n'))y1+=dy;if(h.includes('s'))y2+=dy;
   if(ev.altKey){if(h.includes('w'))x2-=dx;if(h.includes('e'))x1-=dx;if(h.includes('n'))y2-=dy;if(h.includes('s'))y1-=dy;}
   let w=Math.max(1,x2-x1),hh=Math.max(1,y2-y1);if(x2<x1)x1=x2-1;if(y2<y1)y1=y2-1;
   if(ev.shiftKey&&h.length===2){const k=Math.max(w/b.w,hh/b.h);w=b.w*k;hh=b.h*k;if(h.includes('w'))x1=(ev.altKey?b.x+b.w/2-w/2:b.x+b.w-w);else if(ev.altKey)x1=b.x+b.w/2-w/2;if(h.includes('n'))y1=(ev.altKey?b.y+b.h/2-hh/2:b.y+b.h-hh);else if(ev.altKey)y1=b.y+b.h/2-hh/2;}
+  if(G.ang){const lx=x1+w/2-(b.x+b.w/2),ly=y1+hh/2-(b.y+b.h/2);x1=b.x+b.w/2+lx*co-ly*si-w/2;y1=b.y+b.h/2+lx*si+ly*co-hh/2;}
   scaleSet(G.items,b,{x:Math.round(x1),y:Math.round(y1),w:Math.round(w),h:Math.round(hh)},G.scaleText);renderStage();return;}
  if(G.mode==='rotate'){const a=Math.atan2(ev.clientY-G.cy,ev.clientX-G.cx)*180/Math.PI;if(G.a0==null){G.a0=a;return;}if(!G.moved){snap();G.moved=true;}
   let r=G.r0+(a-G.a0);if(ev.shiftKey)r=Math.round(r/15)*15;r=Math.round(((r+540)%360+360)%360-180);const e=G.e;if(keying(e,'ro'))setKey(e,'ro',tnow(),r-(+e.rot||0));else e.rot=r2(r-aval(e,'ro',tnow()));renderStage();}}
@@ -1058,6 +1087,10 @@ const numi=(k,l,v,o={})=>`<label class="fi"${o.tip?` title="${o.tip}"`:''}><span
 const num=(k,l,v,o={})=>`<label class="f"><span class="sc" title="Drag to change · Shift = ×10">${l}${o.btn||''}</span><input class="in${o.anim?' anim':''}" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''}></label>`;
 const ALPHA={color:'ca',scol:'sca',shc:'sha'};
 const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;const n=lab||"Shadow";return `<div class="cr">${lab?`<span class="crl">${lab}</span>`:""}<button type="button" class="swb" data-cpick="${k}" style="--c:${rgba(h,al)}" aria-label="${n} color"></button><input class="in" data-hex="${k}" value="${h}" spellcheck="false" aria-label="${n} hex"><label class="fi fa" title="Opacity of this color"><input class="in" type="number" min="0" max="100" data-alpha="${a}" value="${Math.round(al*100)}" aria-label="${n} opacity"><i>%</i></label></div>`;};
+const FAVN=5;function favs(){const f=Array.isArray(UI.fav)?UI.fav.slice(0,FAVN):[];while(f.length<FAVN)f.push(null);return f;}
+function favHTML(){return `<div class="favsw">${favs().map((c,i)=>c?`<button data-fav="${i}" style="--c:${c}" title="${c} · right-click to remove" aria-label="Use ${c}"></button>`:`<button data-fav="${i}" class="empty" title="Save current color here" aria-label="Save color to slot ${i+1}">+</button>`).join('')}</div>`;}
+function favClick(i,cur,apply){const f=favs();if(f[i])apply(f[i]);else if(/^#[0-9A-F]{6}$/i.test(cur||'')){f[i]=cur.toUpperCase();UI.fav=f;keepUI();return true;}return false;}
+function favRemove(i){const f=favs();f[i]=null;UI.fav=f;keepUI();}
 function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
@@ -1079,7 +1112,7 @@ function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels
   <div class="f2">${numi('R','↻',R,{suf:'°',tip:'Rotate'})}${numi('S','⤢',SC,{min:1,suf:'%',tip:'Scale'})}</div>`);
  const opF=numi('O','◐',OP,{min:0,max:100,suf:'%',tip:'Opacity'});let ap='';
  if(!['group','model'].includes(e.kind)&&!(e.kind!=='text'&&e.kind!=='progress'&&e.media!=='solid'))ap+=colorRow(e,'color',e.kind==='text'?'Color':'Fill');
- if(!['group','model'].includes(e.kind)){const sw=docSwatches();if(sw.length&&(e.kind==='text'||e.kind==='progress'||e.media==='solid'))ap+=`<div class="f">Scene colors<div class="docsw">${sw.map(c=>`<button data-sw="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div></div>`;
+ if(!['group','model'].includes(e.kind)){if(e.kind==='text'||e.kind==='progress'||e.media==='solid')ap+=`<div class="f">My colors${favHTML()}</div>`;
   ap=`<div class="f2">${opF}${numi('sw','Stroke',e.sw||0,{min:0,suf:'px'})}</div>`+ap;
   if(e.sw>0)ap+=colorRow(e,'scol','Stroke');}
  if(!ap.startsWith('<div class="f2">'+opF))ap=`<div class="f2">${opF}<span></span></div>`+ap;
@@ -1142,7 +1175,7 @@ function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAn
  const tick=now=>{if(!T.play)return;let t=T.from+(now-T.start)/1000;if(t>=d){if(T.loop){T.from=0;T.start=now;t=0;}else{T.t=null;tlStop();return;}}T.t=t;frame();T.raf=requestAnimationFrame(tick);};T.raf=requestAnimationFrame(tick);}
 function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);syncPlay();if(was&&!quiet){frame();renderIns();}}
 // ---------- menus ----------
-const MENUS={file:[['New scene…','','newscene'],['-'],['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export…','Ctrl+E','export'],['-'],['Document Setup…','','canvas'],['Place…','Ctrl+Shift+P','place'],['Preview with File…','','snapfile'],['-'],['Revert','','revert']],
+const MENUS={file:[['New scene…','','newscene'],['-'],['Save','Ctrl+S','save'],['Open…','Ctrl+O','open'],['Export…','Ctrl+E','export'],['-'],['Preview with File…','','snapfile'],['-'],['Revert','','revert']],
  edit:[['Undo','Ctrl+Z','undo'],['Redo','Ctrl+Shift+Z','redo'],['-'],['Cut','Ctrl+X','cut'],['Copy','Ctrl+C','copy'],['Paste','Ctrl+V','paste'],['Duplicate','Ctrl+J','dup'],['Delete','Del','del'],['-'],['Select all','Ctrl+A','all'],['Deselect','Ctrl+D','none']],
  select:[['All','Ctrl+A','all'],['Deselect','Ctrl+D','none'],['Inverse','Ctrl+Shift+I','sinv']],
  object:[['Group','Ctrl+G','group'],['Ungroup','Ctrl+Shift+G','ungroup'],['-'],['Bring to front','Ctrl+Shift+]','front'],['Bring forward','Ctrl+]','fwd'],['Send backward','Ctrl+[','back'],['Send to back','Ctrl+Shift+[','toback'],['-'],['Hide / show','Ctrl+,','tvis'],['Lock / unlock','Ctrl+/','tlock'],['-'],['Remove animation','','unanim']],
@@ -1284,7 +1317,7 @@ $('#ins').addEventListener('input',ev=>{const t=ev.target,ss=sels();
  if(!ss.length)return;
  if(k&&k.startsWith('m.')){if(t.value==='')return;begin();setMulti(k.slice(2),+t.value);renderStage();return;}
  const e=byId(S.sel);
- if(t.dataset.b!==undefined){begin();e.binds[+t.dataset.b][t.dataset.bk]=t.value;const lv=document.querySelector(`[data-lv="${t.dataset.b}"]`);if(lv)lv.innerHTML=liveText(e,e.binds[+t.dataset.b]);renderStage();return;}
+ if(t.dataset.b!==undefined){begin();const bb=e.binds[+t.dataset.b];bb[t.dataset.bk]=t.value===OTHERV?'':t.value;if((t.dataset.bk==='field'||t.dataset.bk==='target')&&(bb.target==='Visible'||bb.rule!=='Value')&&!rulesFor(bb.field).includes(bb.rule))bb.rule=rulesFor(bb.field)[0];if(['field','rule'].includes(t.dataset.bk)&&bb.rule==='Equals'&&ENUMV[bb.field]&&(t.dataset.bk==='field'?!ENUMV[bb.field].some(([v])=>v===bb.cmp):!bb.cmp))bb.cmp=ENUMV[bb.field][0][0];const lv=document.querySelector(`[data-lv="${t.dataset.b}"]`);if(lv)lv.innerHTML=liveText(e,e.binds[+t.dataset.b]);renderStage();return;}
  if(t.dataset.col){begin();e[t.dataset.col]=t.value.toUpperCase();const hx=$(`[data-hex="${t.dataset.col}"]`);if(hx)hx.value=e[t.dataset.col];t.parentElement.style.setProperty('--c',rgba(e[t.dataset.col],e[ALPHA[t.dataset.col]]??1));renderStage();return;}
  if(t.dataset.hex){const m=t.value.trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return;begin();const c=t.dataset.hex;e[c]='#'+m[1].toUpperCase();const ci=$(`[data-cpick="${c}"]`);if(ci)ci.style.setProperty('--c',rgba(e[c],e[ALPHA[c]]??1));renderStage();return;}
  if(t.dataset.alpha){if(t.value==='')return;begin();const a=t.dataset.alpha;e[a]=Math.max(0,Math.min(100,+t.value))/100;const c=Object.keys(ALPHA).find(x=>ALPHA[x]===a);const ci=$(`[data-cpick="${c}"]`);if(ci)ci.style.setProperty('--c',rgba(e[c]||'#FFFFFF',e[a]));renderStage();return;}
@@ -1299,12 +1332,13 @@ $('#ins').addEventListener('change',ev=>{const t=ev.target,e=S.sel&&byId(S.sel);
  if(t.dataset.pg==='name'){changed();return;}
  if(t.dataset.k&&t.dataset.k.startsWith('ap.')){changed();return;}
  S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();renderTree();renderOverlay();
- if(t.dataset.bk&&['target','rule','field','player','team','custom'].includes(t.dataset.bk))renderIns();
+ if(t.dataset.bk&&(['target','rule','field','player','team','custom'].includes(t.dataset.bk)||(t.dataset.bk==='cmp'&&t.tagName==='SELECT')))renderIns();
  if(['pulse','loop','sh','up'].includes(t.dataset.k)||(e&&t.dataset.k==='sw'&&!!$('#ins [data-hex="scol"]')!==(e.sw>0)))renderIns();});
+$('#ins').addEventListener('contextmenu',ev=>{const fv=ev.target.closest('[data-fav]');if(!fv)return;ev.preventDefault();favRemove(+fv.dataset.fav);renderIns();});
 $('#ins').addEventListener('click',ev=>{if(ev.target.closest('summary button')){ev.preventDefault();const d=ev.target.closest('details');if(d&&d.dataset.sec)S.secOff[d.dataset.sec]=false;}},true);
 $('#ins').addEventListener('click',ev=>{const pr=ev.target.closest('[data-preset]');if(pr){applyPreset(pr.dataset.preset);return;}
  const al=ev.target.closest('[data-align]');if(al&&!al.disabled){align(al.dataset.align);return;}
- const sw=ev.target.closest('[data-sw]');if(sw&&S.sel){const e=byId(S.sel);mutate(()=>e.color=sw.dataset.sw);return;}
+ const fv=ev.target.closest('[data-fav]');if(fv&&S.sel){const e=byId(S.sel);if(favClick(+fv.dataset.fav,e.color,c=>mutate(()=>e.color=c)))renderIns();return;}
  const b=ev.target.closest('[data-cmd]');if(!b||b.disabled)return;if(b.dataset.cmd==='fit'){run('fitm',b);return;}ev.preventDefault();run(b.dataset.cmd,b);});
 // ---------- colour picker popover (instead of the system colour dialog) ----------
 const CP={el:null,opt:null,h:0,s:0,v:1,a:1};
@@ -1326,10 +1360,10 @@ function cpPaint(){const d=CP.el;if(!d)return;const hx=cpHex(),[r,g,b]=hex2rgb(h
 const cpEmit=()=>{if(CP.opt)CP.opt.change(cpHex(),CP.a);};
 function openColor(anchor,hex,alpha,opt){if(CP.el&&CP.opt&&CP.opt.anchor===anchor){closeColor();return;}closeColor();
  CP.opt={...opt,anchor};CP.h=0;cpSet(hex);CP.a=alpha??1;
- const sw=docSwatches(),d=document.createElement('div');d.className='cpop';d.setAttribute('role','dialog');d.setAttribute('aria-label','Colour');
+ const d=document.createElement('div');d.className='cpop';d.setAttribute('role','dialog');d.setAttribute('aria-label','Colour');
  d.innerHTML=`<div class="cp-sv"><i></i></div><div class="cp-mid">${window.EyeDropper?`<button class="ib cp-eye" title="Pick from screen" aria-label="Pick from screen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3z"/></svg></button>`:''}<div class="cp-bars"><div class="cp-hue"><i></i></div><div class="cp-al"><b></b><i></i></div></div><span class="cp-prev"></span></div>
  <div class="cp-in"><input class="in" data-cp="hex" spellcheck="false" aria-label="Hex"><label class="cp-pc"><input class="in" type="number" min="0" max="100" data-cp="a" aria-label="Alpha"><span>%</span></label></div>
- ${sw.length?`<div class="cp-sw">${sw.map(c=>`<button data-c="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div>`:''}`;
+ ${favHTML()}`;
  document.body.appendChild(d);CP.el=d;
  const r=anchor.getBoundingClientRect(),W=d.offsetWidth,H=d.offsetHeight;let x=r.left-W-10;if(x<8)x=Math.min(innerWidth-W-8,r.right+10);
  d.style.left=Math.max(8,x)+'px';d.style.top=Math.max(8,Math.min(r.top-8,innerHeight-H-8))+'px';
@@ -1339,7 +1373,9 @@ function openColor(anchor,hex,alpha,opt){if(CP.el&&CP.opt&&CP.opt.anchor===ancho
   mv(ev);z.onpointermove=mv;z.onpointerup=z.onpointercancel=()=>{z.onpointermove=null;};});};
  drag('.cp-sv',(x,y)=>{CP.s=x;CP.v=1-y;});drag('.cp-hue',x=>{CP.h=x*360;});drag('.cp-al',x=>{CP.a=Math.round(x*100)/100;});
  d.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.cp==='hex'){const m=t.value.trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return;cpSet('#'+m[1]);}else if(t.dataset.cp==='a'){if(t.value==='')return;CP.a=Math.max(0,Math.min(100,+t.value))/100;}else return;cpPaint();cpEmit();});
- d.addEventListener('click',async ev=>{const c=ev.target.closest('[data-c]');if(c){cpSet(c.dataset.c);cpPaint();cpEmit();return;}
+ const favRe=()=>{const o=d.querySelector('.favsw');if(o)o.outerHTML=favHTML();if(S.sel)renderIns();};
+ d.addEventListener('contextmenu',ev=>{const fv=ev.target.closest('[data-fav]');if(!fv)return;ev.preventDefault();favRemove(+fv.dataset.fav);favRe();});
+ d.addEventListener('click',async ev=>{const fv=ev.target.closest('[data-fav]');if(fv){if(favClick(+fv.dataset.fav,cpHex(),c=>{cpSet(c);cpPaint();cpEmit();}))favRe();return;}
   if(ev.target.closest('.cp-eye')){try{const res=await new EyeDropper().open();const v=res.sRGBHex;cpSet(/^#/.test(v)?v:rgb2hex(...(v.match(/\d+/g)||[255,255,255]).map(Number)));cpPaint();cpEmit();}catch(_){}}});
  d.addEventListener('keydown',ev=>{if(ev.key==='Escape'||ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();const a=CP.opt&&CP.opt.anchor;closeColor();if(a)a.focus();}});
  setTimeout(()=>document.addEventListener('pointerdown',cpOutside,true));}
@@ -1358,7 +1394,7 @@ function ctxCmd(c){run(c);}
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style.display!=='none'){closeMenu();ev.preventDefault();return;}if(OUT||TE||document.querySelector('.modal'))return;const ae=document.activeElement,typing=/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable;const c=ev.ctrlKey||ev.metaKey,k=ev.key,lk=k.toLowerCase();
  if(c&&lk==='s'){ev.preventDefault();save();return;}
  if(c&&!ev.shiftKey&&(lk==='o'||lk==='e')&&!S.clean){ev.preventDefault();run(lk==='o'?'open':'export');return;}
- if(S.clean){if(k==='Tab'||k==='Escape'||k==='F1'){ev.preventDefault();setClean(false);}else if(k===' '){ev.preventDefault();pvReplay();}return;}
+ if(S.clean){if(k==='Tab'||k==='Escape'||k==='F1'){ev.preventDefault();setClean(false);}else if(k===' '){ev.preventDefault();$('#pvPlay').click();}return;}
  if((k==='Tab'&&!typing)||k==='F1'){ev.preventDefault();setClean(true);return;}
  if(typing||S.tab!=='layouts')return;
  if(c){const map={z:ev.shiftKey?'redo':'undo',y:'redo',c:'copy',x:'cut',j:'dup',a:'all',d:'none',g:ev.shiftKey?'ungroup':'group',u:'snap',',':'tvis','/':'tlock',i:ev.shiftKey?'sinv':''};
@@ -1507,7 +1543,7 @@ $('#dataPill').addEventListener('click',ev=>{if(!L.pasteJson)return;const r=ev.c
 function pvReplay(){if(anyAnim(page())){tlStop(true);tlPlay(0);}}
 function renderPvBar(){$('#pvPage').innerHTML=S.pages.map(p=>opt(p.id,S.cur,p.name)).join('');}
 $('#pvPage').addEventListener('change',ev=>{openPage(ev.target.value);setTimeout(pvReplay,50);});
-$('#pvPlay').onclick=pvReplay;
+$('#pvPlay').onclick=()=>{if(T.play)tlStop();else pvReplay();};
 // ---------- export for the main system ----------
 function layoutObj(){return {format:'rov-overlay-layout',formatVersion:1,renderer:OR.VERSION,exportedAt:new Date().toISOString(),width:S.cw,height:S.ch,pages:S.pages};}
 function exportLayout(){download('overlay-layout.json',JSON.stringify(layoutObj(),null,1));toast('Exported overlay-layout.json');}
@@ -1629,8 +1665,8 @@ function browseTemplates(start){const cats=['All',...new Set(TEMPLATES.map(t=>t.
 
 
 
-function syncPlay(){const b=$('#playBtn');if(!b)return;b.innerHTML=ic(T.play?'pause':'play',15);b.title=T.play?'Stop (Space)':'Play animation (Space)';b.setAttribute('aria-pressed',T.play);}
-$('#playBtn').onclick=()=>{if(T.play)tlStop();else tlPlay(0);};syncPlay();
+function syncPlay(){const b=$('#pvPlay');if(!b)return;b.innerHTML=ic(T.play?'pause':'play',15);b.title=T.play?'Stop (Space)':'Play animation (Space)';b.setAttribute('aria-pressed',T.play);}
+syncPlay();
 
 boot();
 }

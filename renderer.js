@@ -66,6 +66,7 @@ const fromSnapshot = j => withDisplayNames(flatten(j));
 // ---------- hero / item image catalogs ----------
 let HEROES = { profiles: [{ id: 'Default', name: 'Default', entries: [] }] }, ITEMS = { entries: [] }, AIX = null;
 function setAssets(heroes, items) { if (heroes && Array.isArray(heroes.profiles)) HEROES = heroes; if (items && Array.isArray(items.entries)) ITEMS = items; AIX = null; }
+function hasAssets(cat) { return cat === 'items' ? (ITEMS.entries || []).length > 0 : HEROES.profiles.some(p => (p.entries || []).length > 0); }
 function reindex() {
   AIX = { items: new Map(), prof: {} };
   const idx = (m, e) => [e.key, ...String(e.aliases || '').split(',')].forEach(k => { k = nk(k); if (k && !m.has(k)) m.set(k, e); });
@@ -82,7 +83,7 @@ const NB = (target, field, o = {}) => ({ target, field, player: 'blue1', team: '
 const keyOf = b => b.field.startsWith('player.') ? `player.${b.player}.${b.field.slice(7)}` : b.field.startsWith('team.') ? `team.${b.team}.${b.field.slice(5)}` : b.field === 'custom.' ? b.custom : b.field;
 function evalB(b) {
   const raw = D[keyOf(b)]; const has = raw !== undefined && raw !== ''; let pass = has;
-  if (b.rule === 'IsTrue') pass = raw === 'true'; else if (b.rule === 'IsFalse') pass = raw !== 'true'; else if (b.rule === 'Equals') pass = has && String(raw) === b.cmp; else if (b.rule === 'NotEquals') pass = has && String(raw) !== b.cmp; else if (b.rule === 'Contains') pass = has && String(raw).toLowerCase().includes(String(b.cmp).toLowerCase());
+  if (b.rule === 'Empty') pass = !has; else if (b.rule === 'IsTrue') pass = raw === 'true'; else if (b.rule === 'IsFalse') pass = raw !== 'true'; else if (b.rule === 'Equals') pass = has && String(raw) === b.cmp; else if (b.rule === 'NotEquals') pass = has && String(raw) !== b.cmp; else if (b.rule === 'Contains') pass = has && String(raw).toLowerCase().includes(String(b.cmp).toLowerCase());
   const val = has ? String(b.fmt ?? '{0}').split('{0}').join(raw) : b.miss; return { raw, has, pass, val: pass ? val : b.miss };
 }
 function fillMax(b) { const a = D['draft.action']; return parseFloat(b.field === 'draft.seconds_remaining' ? (a === 'ban' ? b.banMax : a === 'pick' ? b.pickMax : b.fbMax) : b.fbMax) || 30; }
@@ -91,7 +92,7 @@ function resolve(e, only) {
   for (const b of only || e.binds || []) {
     const r = evalB(b);
     if (b.target === 'Text') { text = r.val; if (r.pass && r.has && /^(player\.hero$|banned_heroes)/.test(b.field)) { const A = findAsset('heroes', r.raw, b.profile); if (A && A.label) text = String(b.fmt ?? '{0}').split('{0}').join(A.label); } }
-    else if (b.target === 'Asset') { label = r.val; if (r.pass && r.has) { akey = r.raw; acat = /items/.test(keyOf(b)) ? 'items' : 'heroes'; aprof = b.profile || 'Default'; const A = findAsset(acat, akey, aprof); if (A && A.label) label = A.label; } }
+    else if (b.target === 'Asset') { label = r.val; if (!(r.pass && r.has)) { label = ''; if (b.empty === 'hide') show = false; } else { akey = r.raw; acat = /items/.test(keyOf(b)) ? 'items' : 'heroes'; aprof = b.profile || 'Default'; const A = findAsset(acat, akey, aprof); if (A && A.label) label = A.label; } }
     else if (b.target === 'Visible') { if (!r.pass || (b.rule === 'Value' && (r.raw === 'false' || r.raw === '0'))) show = false; }
     else if (b.target === 'Fill') { if (r.has) pct = Math.max(0, Math.min(1, parseFloat(r.raw) / fillMax(b))); }
     else if (b.target === 'Opacity') { if (r.has) { let v = parseFloat(r.raw); if (v > 1) v /= 100; if (!isNaN(v)) op = Math.max(0, Math.min(1, v)); } }
@@ -198,5 +199,5 @@ function createPlayer(host, opts = {}) {
   return api;
 }
 
-g.OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };
+g.OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };
 })(window);
