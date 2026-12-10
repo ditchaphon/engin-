@@ -182,9 +182,14 @@ One form for both: entering a game by hand, and correcting a saved game.
 **Teams**: team cards (logo or initials, name, ID, number of main players), a **+ New team** card, **Import teams…** button, **Show removed (N)** switch (only when a team was removed)
 
 - Click a card → Team detail
-- Team `···` menu: **Edit** (opens Team detail, same as clicking the card), **Remove** (confirm: the team stays in old games but can't be picked for new matches; can be restored). A removed team's menu has only **Restore**
-- **+ New team**: no dialog. Creates a team right away with a placeholder name and ID (`TEAM7`), opens its Team detail, toast "Team created". The user renames it there and presses Save changes
-- Neither Edit nor New team has a window of its own: all team editing happens on Team detail
+- Team `···` menu: **Remove** (confirm: the team stays in old games but can't be picked for new matches; can be restored). A removed team's menu has only **Restore**. There is no Edit item: clicking the card opens the team
+- **+ New team**: opens an empty Team detail as a **draft**; the team is not in the list yet
+  - Team name field is focused (placeholder "Team name"); ID placeholder "e.g. DRG"
+  - ID is suggested from the name as the user types (Dragon Gate → `DG`, Bacon → `BAC`, or `BAC2` if taken) until the user edits the ID; IDs are upper case
+  - Save box: orange dot `New team · not created yet` + **Cancel** (back to Teams, nothing kept) and **Create team** (disabled until name and ID are filled)
+  - Create team: checks the ID isn't taken ("That ID is taken"), drops empty member cards, adds the team, stays on its page, toast "Dragon Gate created"
+  - Leaving after typing anything: "Leave without saving?" "The new team Dragon Gate is not created yet." Cancel / Discard team. Leaving an untouched draft asks nothing
+- No team has a window of its own: all team editing happens on Team detail
 
 **Team detail**
 
@@ -521,8 +526,6 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | Hiding `+ Video` on each row | Not decided (currently shown muted) |
 | Narrow screens (< ~600 px) | Overlays table scrolls slightly sideways; "Saved ✓" overlaps the bundle type label (acceptable for desktop) |
 | `Ban.png` in the icon folder | Proposed as a new hero during import; the user must choose Skip |
-| + New team creates the team before Save | The empty `TEAM7` team stays in the list if the user leaves without editing; the page shows "All changes saved" and the name field isn't focused. Proposed: open a new team as a draft that is only added on Save |
-| Edit in the team `···` menu | Does the same as clicking the card |
 | Tablet testing and testing with real users | Not done yet (see UX-REVIEW.md) |
 
 ---
@@ -531,6 +534,7 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 
 - [ ] Edit a team and reload the app: data is kept after Save and gone after Discard
 - [ ] Leaving a team page with unsaved changes asks first
+- [ ] + New team then leaving without Create team leaves no team behind
 - [ ] Import assets from the ICON 300x300 + Hero videos (test) folders: 131 heroes matched; misspelled clip (`amil_pick`) goes to Amily
 - [ ] Import teams with the sample: team DRG with 7 members (5 main, 1 sub, 1 coach); bad rows shown orange
 - [ ] Games saved from Match Controller use the first 5 main players of each team

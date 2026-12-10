@@ -918,7 +918,7 @@ function pickImage(cb){ const f = $('#filePick'); f.value = ''; f.onchange = () 
 
 /* =================================================================== navigation */
 function go(p, detail){
-  if (teamDirty() && !(p === 'teamdetail' && (detail === undefined || detail === S.detail))) return confirmBox('Leave without saving?', `Your changes to <b>${esc(S.tdraft.t.name || S.tdraft.t.tag)}</b> are not saved.`, 'Discard changes', () => { S.tdraft = null; go(p, detail); }, true);
+  if (teamDirty() && !(p === 'teamdetail' && (detail === undefined || detail === S.detail))) return confirmBox('Leave without saving?', `${S.tdraft.isNew ? `The new team <b>${esc(S.tdraft.t.name || '')}</b> is not created yet.` : `Your changes to <b>${esc(S.tdraft.t.name || S.tdraft.t.tag)}</b> are not saved.`}`, S.tdraft.isNew ? 'Discard team' : 'Discard changes', () => { S.tdraft = null; go(p, detail); }, true);
   S.page = p; if (detail !== undefined) S.detail = detail; closePop(); render(); $('#view').scrollTop = 0; }
 $$('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go, null); });
 $('#logo').onclick = $('#allTours').onclick = () => { if (S.live) return toast('End or close the live game first'); if (teamDirty()) return go('tours'); S.tour = null; go('tours'); };
@@ -1792,8 +1792,8 @@ PAGES.teams = () => {
   $$('[data-team]').forEach(b => b.onclick = () => { S.ui.member = 0; go('teamdetail', b.dataset.team); });
   $$('[data-tmore]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = team(b.dataset.tmore); pop(b, t.removed
     ? [{ label:'Restore', run: () => { t.removed = false; render(); toast(t.tag + ' restored'); } }]
-    : [{ label:'Edit', run: () => go('teamdetail', t.tag) }, { label:'Remove', danger:true, run: () => confirmBox('Remove team?', `<b>${esc(t.tag)}</b> stays in old games but can't be chosen for new matches. You can restore it.`, 'Remove', () => { t.removed = true; render(); toast(t.tag + ' removed'); }) }]); });
-  $('#addT').onclick = () => { let n = D().teams.length + 1, tag; do tag = 'TEAM' + n++; while (team(tag)); D().teams.push({ tag, id:tag, name:tag, color:`hsl(${hue(tag)} 30% 35%)`, logo:'', removed:false, members:[] }); S.ui.member = -1; go('teamdetail', tag); toast('Team created'); };
+    : [{ label:'Remove', danger:true, run: () => confirmBox('Remove team?', `<b>${esc(t.tag)}</b> stays in old games but can't be chosen for new matches. You can restore it.`, 'Remove', () => { t.removed = true; render(); toast(t.tag + ' removed'); }) }]); });
+  $('#addT').onclick = () => { S.tdraft = { isNew:true, of:null, t:{ tag:'', id:'', name:'', color:`hsl(${hue('t' + Date.now())} 30% 35%)`, logo:'', removed:false, members:[] } }; go('teamdetail', NEW_TEAM); };
 };
 const SQUADS = [['main', 'Main players', 'Add player', 'Main player'], ['sub', 'Substitutes', 'Add substitute', 'Substitute'], ['coach', 'Coach', 'Add coach', 'Coach']];
 const sortSquad = t => { const o = { main:0, sub:1, coach:2 }; t.members.sort((a, b) => (o[a.squad || 'main'] ?? 0) - (o[b.squad || 'main'] ?? 0)); };
@@ -1889,18 +1889,23 @@ async function teamImportReview(into, done, text, photoDir){
   draw();
 }
 // team page edits a copy; Save puts it in the tournament, Discard drops it
-const teamDirty = () => { const d = S.tdraft; return !!d && S.page === 'teamdetail' && JSON.stringify(d.t) !== JSON.stringify(d.of); };
+const NEW_TEAM = '__new';
+const teamAbbr = s => { const w = s.toUpperCase().match(/[A-Z0-9]+/g) || []; return (w.length > 1 ? w.map(x => x[0]).join('') : (w[0] || '').slice(0, 3)).slice(0, 4); };
+const teamDirty = () => { const d = S.tdraft; if (!d || S.page !== 'teamdetail') return false;
+  if (d.isNew) { const t = d.t; return !!(t.name || t.tag || t.logo || t.members.some(m => m.ign || m.name || m.photo)); }
+  return JSON.stringify(d.t) !== JSON.stringify(d.of); };
 PAGES.teamdetail = () => {
-  const real = team(S.detail); if (!real) return go('teams');
-  real.members.forEach(m => { if (!m.squad) m.squad = 'main'; });
-  if (S.tdraft?.of !== real) S.tdraft = { of: real, t: JSON.parse(JSON.stringify(real)) };
+  const isNew = S.detail === NEW_TEAM && !!S.tdraft?.isNew;
+  const real = isNew ? null : team(S.detail); if (!isNew && !real) return go('teams');
+  if (real) { real.members.forEach(m => { if (!m.squad) m.squad = 'main'; });
+    if (S.tdraft?.of !== real) S.tdraft = { of: real, t: JSON.parse(JSON.stringify(real)) }; }
   const t = S.tdraft.t;
   const sq = k => t.members.filter(m => m.squad === k).length, nMain = sq('main'), nSub = sq('sub'), nCoach = sq('coach');
   const ts = teamStats().find(x => x.tag === t.tag), stat = `${nMain} player${nMain === 1 ? '' : 's'}${nSub ? ` · ${nSub} sub${nSub === 1 ? '' : 's'}` : ''}${nCoach ? ` · ${nCoach} coach${nCoach === 1 ? '' : 'es'}` : ''}` + (ts && ts.n ? ` · ${ts.w}W ${ts.l}L · ${pct(ts.wr)} win rate` : ' · No games yet');
   $('#page').innerHTML = `<div class="th">
     <button class="th-logo" id="tLogo" style="${t.logo ? `background-image:url(${t.logo})` : `background-color:${t.color}`}" title="Change logo">${t.logo ? '' : esc(t.tag.slice(0,2))}<span>Change</span></button>
-    <div class="th-id"><span class="tlab">Team name</span><span class="row" style="gap:4px;flex-wrap:nowrap"><input class="tname" id="tName" value="${esc(t.name || t.tag)}" aria-label="Team name">${t.removed ? '' : `<button class="xbtn" id="tDel" aria-label="Remove team" title="Remove team"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 1.5h4l.5 1H14V4H2V2.5h3.5zM3.2 5h9.6l-.7 9.5H3.9zm3 1.6v6.2h1.2V6.6zm2.4 0v6.2h1.2V6.6z"/></svg></button>`}</span>
-      <label class="tid">ID <input id="tId" value="${esc(t.tag)}" aria-label="Team ID" title="Short name used in matches. Changing it doesn't update saved games."></label>
+    <div class="th-id"><span class="tlab">Team name</span><span class="row" style="gap:4px;flex-wrap:nowrap"><input class="tname" id="tName" value="${esc(isNew ? t.name : (t.name || t.tag))}" placeholder="Team name" aria-label="Team name">${t.removed || isNew ? '' : `<button class="xbtn" id="tDel" aria-label="Remove team" title="Remove team"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 1.5h4l.5 1H14V4H2V2.5h3.5zM3.2 5h9.6l-.7 9.5H3.9zm3 1.6v6.2h1.2V6.6zm2.4 0v6.2h1.2V6.6z"/></svg></button>`}</span>
+      <label class="tid">ID <input id="tId" value="${esc(t.tag)}" placeholder="e.g. DRG" aria-label="Team ID" title="Short name used in matches. Changing it doesn't update saved games."></label>
       <span class="th-stat">${stat}${t.removed ? ' · <span class="tag off">Removed</span>' : ''}${t.logo ? ' · <button class="btn txt" id="tLogoX">Remove logo</button>' : ''}</span></div>
     <span class="sp" style="flex:1"></span>${t.removed ? '<button class="btn pri sm" id="tRestore">Restore team</button>' : '<button class="btn line sm" id="tImp" title="Paste many players at once from Excel or Google Sheets">Import players…</button>'}
   </div>
@@ -1919,20 +1924,28 @@ PAGES.teamdetail = () => {
     </div>`).join('')}
     <button class="rc add" data-madd="${k}"><span class="pl">+</span>${addLabel}</button>
   </div>`; }).join('')}
-  <div class="savebar" id="saveBar"><span class="sbt"></span><span style="flex:1"></span><button class="btn ghost sm" id="tDiscard">Discard</button><button class="btn pri sm" id="tSave">Save changes</button></div>`;
-  const bar = () => { const d = teamDirty(), el = $('#saveBar'); el.classList.toggle('dirty', d);
+  <div class="savebar" id="saveBar"><span class="sbt"></span><span style="flex:1"></span><button class="btn ghost sm" id="tDiscard">${isNew ? 'Cancel' : 'Discard'}</button><button class="btn pri sm" id="tSave">${isNew ? 'Create team' : 'Save changes'}</button></div>`;
+  const bar = () => { const el = $('#saveBar');
+    if (isNew) { el.classList.add('dirty'); el.querySelector('.sbt').innerHTML = '<i></i>New team · not created yet'; $('#tDiscard').disabled = false;
+      const ok = !!(t.name.trim() && t.tag); $('#tSave').disabled = !ok; $('#tSave').title = ok ? '' : 'Add a team name and ID first'; return; }
+    const d = teamDirty(); el.classList.toggle('dirty', d);
     el.querySelector('.sbt').innerHTML = d ? '<i></i>Unsaved changes' : '✓ All changes saved'; $('#tSave').disabled = $('#tDiscard').disabled = !d; };
   const save = bar, flashSaved = bar;
   bar();
-  $('#tDiscard').onclick = () => { S.tdraft = null; render(); toast('Changes discarded'); };
+  $('#tDiscard').onclick = () => { S.tdraft = null; if (isNew) return go('teams'); render(); toast('Changes discarded'); };
   $('#tSave').onclick = () => {
+    if (isNew) { if (!t.name.trim() || !t.tag) return toast('Add a team name and ID'); if (team(t.tag)) return toast('That ID is taken');
+      const nt = JSON.parse(JSON.stringify(t)); delete nt._idT; nt.name = nt.name.trim(); nt.id = nt.tag;
+      nt.members = nt.members.filter(m => m.ign.trim() || m.name.trim() || m.photo);
+      D().teams.push(nt); S.tdraft = null; S.detail = nt.tag; render(); toast(`${nt.name} created`); return; }
     const old = real.tag;
     if (t.tag !== old) { if (!t.tag || team(t.tag)) { toast('That ID is taken'); return; } D().series.forEach(s => { if (s.a === old) s.a = t.tag; if (s.b === old) s.b = t.tag; }); }
     t.members = t.members.filter(m => m.ign.trim() || m.name.trim() || m.photo);   // empty cards are dropped
     Object.assign(real, JSON.parse(JSON.stringify(t))); S.detail = real.tag; S.tdraft = null; render(); toast('Saved'); };
   const ti = $('#tImp'); if (ti) ti.onclick = () => openTeamImport(t, () => { sortSquad(t); render(); });
-  $('#tName').onchange = e => { t.name = e.target.value.trim() || t.tag; save(); };
-  $('#tId').onchange = e => { const v = e.target.value.trim(); if (!v || (v !== real.tag && team(v))) { toast('That ID is taken'); return render(); }
+  $('#tName').onchange = e => { t.name = isNew ? e.target.value.trim() : (e.target.value.trim() || t.tag); save(); };
+  $('#tId').onchange = e => { const v = e.target.value.trim().toUpperCase(); if (isNew) { t._idT = !!v; t.tag = t.id = v; e.target.value = v; if (v && team(v)) toast('That ID is taken'); return bar(); }
+    if (!v || (v !== real.tag && team(v))) { toast('That ID is taken'); return render(); }
     t.tag = t.id = v; save(); };
   $('#tLogo').onclick = () => pickImage(url => { t.logo = url; t.logoPath = ''; render(); flashSaved(); });
   const lx = $('#tLogoX'); if (lx) lx.onclick = () => { t.logo = ''; render(); flashSaved(); };
@@ -1942,7 +1955,9 @@ PAGES.teamdetail = () => {
   $$('[data-madd]').forEach(x => x.onclick = () => { const squad = x.dataset.madd, used = t.members.filter(m => m.squad === 'main').map(m => m.role);
     t.members.push({ ign:'', name:'', squad, role: squad === 'coach' ? '' : ROLES.find(r => !used.includes(r)) || 'top', photo:'' });
     sortSquad(t); render(); const n = t.members.filter(m => m.squad === squad).length; const ins = $$(`.rc.${squad} .rc-ign`); ins[n - 1]?.focus(); });
-  $$('.th input, .rc input').forEach(el => el.oninput = () => { const k = el.dataset.m?.split('.'); if (k) t.members[+k[0]][k[1]] = el.value; else if (el.id === 'tName') t.name = el.value.trim() || t.tag; bar(); });
+  $$('.th input, .rc input').forEach(el => el.oninput = () => { const k = el.dataset.m?.split('.'); if (k) t.members[+k[0]][k[1]] = el.value; else if (el.id === 'tName') { t.name = isNew ? el.value.trim() : (el.value.trim() || t.tag); if (isNew && !t._idT) { let v = teamAbbr(t.name), k = 2; const base = v; while (v && team(v)) v = base + k++; t.tag = t.id = v; $('#tId').value = v; } }
+    else if (el.id === 'tId' && isNew) { t.tag = t.id = el.value.trim().toUpperCase(); t._idT = !!t.tag; } bar(); });
+  if (isNew && !t.name) $('#tName').focus();
   $$('[data-m]').forEach(el => el.onchange = () => { const [i, k] = el.dataset.m.split('.'); const m = t.members[+i]; m[k] = el.value; save();
     if (k === 'squad') { if (m.squad !== 'coach' && !m.role) m.role = 'top'; sortSquad(t); render(); toast(`${m.ign || 'Player'} moved to ${SQUADS.find(x => x[0] === m.squad)[1]}`); return; }
     if (k === 'ign' && !m.photo) render(); });
