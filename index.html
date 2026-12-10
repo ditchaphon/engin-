@@ -691,6 +691,16 @@ kbd{font-family:inherit}
 .vplay{position:absolute;left:10px;top:10px;padding:3px 9px;border-radius:999px;background:#000b;color:#fff;font-size:11px;font-weight:700}
 .vbar{position:absolute;left:10px;right:10px;bottom:10px;height:4px;border-radius:2px;background:#ffffff33}.vbar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--acc);animation:vbar 4s linear infinite}
 @keyframes vbar{from{width:0}to{width:100%}}
+
+/* import videos: review window */
+.vsum{display:flex;flex-wrap:wrap;gap:6px}.vsum span{padding:4px 10px;border-radius:999px;background:#2a2a2a;font-size:12.5px;font-weight:700;color:#ccc}
+.vsum .ok{background:#262b1c;color:var(--acc)}.vsum .warn{background:#2a2213;color:#f3c26b}
+.vun{display:grid;gap:6px;max-height:180px;overflow:auto;padding-right:4px}.vun,.vml{scrollbar-width:thin;scrollbar-color:#555 transparent}
+.vur{display:grid;grid-template-columns:minmax(0,1fr) auto 200px;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;background:#232323}
+.vmd{margin-top:16px;border-top:1px solid #333;padding-top:10px}.vmd summary{cursor:pointer;font-weight:700;font-size:13px}
+.vml{display:grid;gap:2px;max-height:180px;overflow:auto;margin-top:8px;font-size:12.5px}
+.vml div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,140px) 60px;gap:8px;align-items:center;padding:3px 4px}
+.vml span:first-child{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vml small{color:#f3c26b;font-size:11px}
 </style>
 </head>
 <body>
@@ -1016,6 +1026,46 @@ function videoPreview(e, pic, tall){
   modal(`<h2>${esc(e.label || e.key)}<span class="sp"></span><span class="sub" style="font-size:13px;font-weight:500">${esc(clipName(e.video))}</span></h2>
     <div class="vprev ${tall ? 'tall' : ''}"><div class="vpic">${pic}</div><span class="vplay">▶ Playing</span><div class="vbar"><i></i></div></div>
     <div class="mfoot"><span style="flex:1"></span><button class="btn ghost" id="vClose">Close</button></div>`, () => { $('#vClose').onclick = closeModal; });
+}
+const CLIP_SUFFIX = /[_\- ](pick|intro|idle[_\- ]?loop|loop|showcase|anim|clip)$/i;
+function mockVideoFolder(entries){
+  const files = [], typo = new Set();
+  entries.forEach((e, i) => { const base = normName(e.label || e.key); if (!base) return;
+    if (i % 17 === 6) return;                                                // no clip for this hero
+    if (i % 29 === 4 && base.length > 4) { typo.add(i); files.push(base.slice(0, -1) + '_pick.webm'); return; }   // misspelt file name
+    files.push(base + (i % 3 ? '_intro' : '_pick') + (i % 7 === 2 ? '.mp4' : '.webm')); });
+  files.push('tournament_opener.webm', 'caster_bumper.mp4');
+  return files;
+}
+function videoImportReview(b, folder, done, back, u){
+  const files = mockVideoFolder(b.entries), byName = {};
+  b.entries.forEach((e, i) => { byName[normName(e.label)] = i; if (e.key) byName[normName(e.key)] ??= i; });
+  const matched = [], unmatched = [];
+  files.forEach(f => { const i = byName[normName(f.replace(/\.[^.]+$/, '').replace(CLIP_SUFFIX, ''))]; (i == null ? unmatched : matched).push({ f, i }); });
+  const pickFor = {}; let rep = u.replaceSame !== false, openM = false;
+  const draw = () => {
+    const had = matched.filter(m => b.entries[m.i].video), fresh = matched.length - had.length;
+    const manual = Object.entries(pickFor).filter(([, v]) => v !== '').length, total = fresh + (rep ? had.length : 0) + manual;
+    const missing = b.entries.filter((e, i) => !e.video && !matched.some(m => m.i === i) && !Object.values(pickFor).includes(String(i))).length;
+    modal(`<h2>Import videos</h2><p class="sub" style="margin:-8px 0 14px">From <b>${esc(folder)}</b> · ${files.length} clips</p>
+      <div class="vsum"><span class="ok">✓ ${matched.length} matched</span><span class="${unmatched.length ? 'warn' : ''}">${unmatched.length} not matched</span><span>${had.length} already have a video</span></div>
+      ${unmatched.length ? `<h3 style="margin-top:16px">Not matched <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· choose the hero, or leave it skipped</span></h3>
+        <div class="vun">${unmatched.map((m, k) => `<div class="vur"><span class="vtx"><b>${esc(m.f)}</b></span><span class="sub">→</span><select class="field sm" data-um="${k}"><option value="">Skip this file</option>${b.entries.map((e, i) => `<option value="${i}" ${pickFor[k] === String(i) ? 'selected' : ''}>${esc(e.label || e.key)}${e.video ? ' (has a video)' : ''}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
+      ${had.length ? `<div class="lbl" style="margin-top:16px">${had.length} heroes already have a video<div class="seg" style="margin-top:6px"><button data-vr="1" class="${rep ? 'on' : ''}">Replace them</button><button data-vr="0" class="${rep ? '' : 'on'}">Keep their video</button></div></div>` : ''}
+      <details class="vmd" ${openM ? 'open' : ''}><summary>Matched clips (${matched.length})</summary><div class="vml">${matched.map(m => `<div><span>${esc(m.f)}</span><span class="sub">→</span><b>${esc(b.entries[m.i].label || b.entries[m.i].key)}</b>${b.entries[m.i].video ? `<small>${rep ? 'replaces' : 'kept'}</small>` : ''}</div>`).join('')}</div></details>
+      ${missing ? `<p class="sub" style="font-size:12px;margin:12px 0 0">${missing} heroes still won't have a video. Find them with the <b>No video</b> filter.</p>` : ''}
+      <div class="mfoot"><button class="btn ghost" id="viBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="viGo" ${total ? '' : 'disabled'}>Import ${total} video${total === 1 ? '' : 's'}</button></div>`, () => {
+      $$('[data-um]').forEach(x => x.onchange = () => { pickFor[x.dataset.um] = x.value; openM = $('.vmd').open; draw(); });
+      $$('[data-vr]').forEach(x => x.onclick = () => { rep = x.dataset.vr === '1'; u.replaceSame = rep; openM = $('.vmd')?.open; draw(); });
+      $('.vmd').ontoggle = () => { openM = $('.vmd').open; };
+      $('#viBack').onclick = back;
+      $('#viGo').onclick = () => { let n = 0;
+        matched.forEach(m => { const e = b.entries[m.i]; if (!e.video || rep) { e.video = 'assets/media/' + m.f; n++; } });
+        Object.entries(pickFor).forEach(([k, v]) => { if (v !== '') { b.entries[+v].video = 'assets/media/' + unmatched[+k].f; n++; } });
+        closeModal(); done(); toast(`${n} videos imported`); };
+    });
+  };
+  draw();
 }
 function tourCard(t){
   const i = S.tours.indexOf(t), st = tourStatus(t), db = t.db;
@@ -1743,14 +1793,19 @@ PAGES.ovasset = () => {
   $$('[data-of]').forEach(x => x.onclick = () => { u.ovF = x.dataset.of; render(); });
   $$('[data-ovv]').forEach(x => x.onclick = () => { u.ovView = x.dataset.ovv; render(); });
   $('#oeAdd').onclick = () => { b.entries.unshift({ key:'', label:'', image:'', video:'' }); u.ovQ = ''; u.ovF = ''; render(); $('[data-oe="0.label"]').focus(); };
-  $('#oeImp').onclick = () => modal(`<h2>Import a folder of pictures</h2>
-    <p class="sub" style="margin:-4px 0 14px">Each picture becomes an entry. The file name is the name Detect finds.</p>
+  const openImport = kind => modal(`<h2>Import a folder</h2>
+    <div class="seg" style="margin:-4px 0 12px"><button data-ik="pic" class="${kind === 'pic' ? 'on' : ''}">Pictures</button><button data-ik="vid" class="${kind === 'vid' ? 'on' : ''}">Videos</button></div>
+    <p class="sub" style="margin:0 0 14px">${kind === 'vid' ? 'Each clip is matched to a hero by its file name, e.g. <b>aleister_pick.webm</b> → Aleister. You check the matches before anything changes.' : 'Each picture becomes an entry. The file name is the name Detect finds.'}</p>
     <label class="lbl">Folder<span class="row" style="gap:8px;flex-wrap:nowrap"><input class="field" id="impF" placeholder="Choose a folder" style="flex:1" readonly><button class="btn ghost sm" id="impPick" type="button">Browse…</button></span></label>
-    <div class="lbl" style="margin-top:14px">If a name already exists<div class="seg" style="margin-top:6px"><button data-imr="replace" class="${u.replaceSame !== false ? 'on' : ''}">Replace its picture</button><button data-imr="skip" class="${u.replaceSame === false ? 'on' : ''}">Skip it</button></div></div>
-    <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="impGo" disabled>Import</button></div>`, () => {
-      $('#impPick').onclick = async () => { const pth = await choosePath({ kind:'folder', title:'Choose a picture folder', hint:'Every picture inside becomes an entry.' }); if (pth) { $('#impF').value = pth; $('#impGo').disabled = false; } };
+    <div class="lbl" style="margin-top:14px">${kind === 'vid' ? 'If a hero already has a video' : 'If a name already exists'}<div class="seg" style="margin-top:6px"><button data-imr="replace" class="${u.replaceSame !== false ? 'on' : ''}">${kind === 'vid' ? 'Replace it' : 'Replace its picture'}</button><button data-imr="skip" class="${u.replaceSame === false ? 'on' : ''}">Skip it</button></div></div>
+    <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="impGo" disabled>${kind === 'vid' ? 'Match videos' : 'Import'}</button></div>`, () => {
+      $$('[data-ik]').forEach(x => x.onclick = () => { const f = $('#impF').value; openImport(x.dataset.ik); if (f) { $('#impF').value = f; $('#impGo').disabled = false; } });
+      $('#impPick').onclick = async () => { const pth = await choosePath({ kind:'folder', title: kind === 'vid' ? 'Choose a video folder' : 'Choose a picture folder', hint: kind === 'vid' ? 'Clips are matched to heroes by file name.' : 'Every picture inside becomes an entry.' }); if (pth) { $('#impF').value = pth; $('#impGo').disabled = false; } };
       $$('[data-imr]').forEach(x => x.onclick = () => { u.replaceSame = x.dataset.imr === 'replace'; $$('[data-imr]').forEach(y => y.classList.toggle('on', y === x)); });
-      $('#impGo').onclick = () => { closeModal(); saved(); toast(`Imported from ${$('#impF')?.value || 'the folder'} · existing names ${u.replaceSame === false ? 'skipped' : 'replaced'}`); }; });
+      $('#impGo').onclick = () => { const folder = $('#impF')?.value || 'the folder';
+        if (kind === 'vid') return videoImportReview(b, folder, () => { render(); saved(); }, () => openImport('vid'), u);
+        closeModal(); saved(); toast(`Imported from ${folder} · existing names ${u.replaceSame === false ? 'skipped' : 'replaced'}`); }; });
+  $('#oeImp').onclick = () => openImport('pic');
   $$('[data-oe]').forEach(el => el.onchange = () => { const [i, k] = el.dataset.oe.split('.'); const e = b.entries[+i]; e[k] = el.value.trim(); if (k === 'label' && !e.key) e.key = e.label; if (k === 'key' && !e.key) e.key = e.label; render(); saved(); });
   $$('[data-oi]').forEach(x => x.onclick = () => pickImage((url, name) => { const e = b.entries[+x.dataset.oi]; e.image = 'assets/' + name; e.src = url; render(); saved(); }));
   const picOf = i => { const el = $(`[data-oi="${i}"]`); if (!el) return ''; const c = el.cloneNode(true); c.querySelector('.vbadge')?.remove(); return c.innerHTML; };
