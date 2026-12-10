@@ -133,6 +133,10 @@ async function api(rel, url, request) {
     const f = String(q.get('f') || ''); if (f.includes('..') || !IMG.test(f)) return json(403, { error: 'Pictures only.' });
     const r = await getFile(d + '/' + f); return r ? fileResp(r) : json(404, { error: 'Picture not found.' });
   }
+  if (route === 'tm/media') {
+    const f = String(q.get('p') || ''); if (!/\.(webm|mp4|mov)$/i.test(f)) return json(403, { error: 'Videos only.' });
+    const r = await getFile(toKey(f)); return r ? fileResp(r) : json(404, { error: 'Video not found.' });
+  }
   if (route === 'tm/ls') {
     const want = (q.get('ext') || '').toLowerCase().split(',').filter(Boolean);
     const places = [{ name: 'Imported folders', path: ROOT }], drives = [];
