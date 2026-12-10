@@ -701,6 +701,26 @@ kbd{font-family:inherit}
 .vml{display:grid;gap:2px;max-height:180px;overflow:auto;margin-top:8px;font-size:12.5px}
 .vml div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,140px) 60px;gap:8px;align-items:center;padding:3px 4px}
 .vml span:first-child{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vml small{color:#f3c26b;font-size:11px}
+
+/* clip picker: large playing preview + moving thumbnails */
+.modal.wide{width:760px}
+.vpk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin-top:16px}
+@media (max-width:760px){.vpk{grid-template-columns:1fr}.vstage{justify-self:center}}
+.vpk .vlist{margin:0;min-width:0}
+.vpk .vprev{width:260px;height:260px}.vpk .vprev.tall{width:200px;height:356px}
+.vth{position:relative;width:56px;height:56px;flex:none;border-radius:6px;overflow:hidden;background:#111}
+.vth.tall{width:40px;height:70px}
+.vth .vpic{animation-play-state:paused;animation-delay:-2.2s}.vopt:hover .vth .vpic,.vopt.on .vth .vpic{animation-play-state:running}
+.vth i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff;background:#0006;transition:opacity .15s}
+.vopt:hover .vth i,.vopt.on .vth i{opacity:0}
+.va-pick{animation:va-pick 4s ease-out infinite}
+@keyframes va-pick{0%{transform:scale(1.5);filter:brightness(2.2)}25%{transform:scale(1.08);filter:brightness(1)}100%{transform:scale(1)}}
+.va-intro{animation:va-intro 6s ease-in-out infinite}
+@keyframes va-intro{0%{transform:translateX(-30%) scale(1.15);opacity:0}20%{opacity:1}60%{transform:translateX(0) scale(1.15)}100%{transform:translateX(4%) scale(1.15)}}
+.va-loop{animation:va-loop 3.2s ease-in-out infinite alternate}
+@keyframes va-loop{from{transform:scale(1.06) translateY(2%)}to{transform:scale(1.06) translateY(-3%)}}
+.va-show{animation:va-show 12s linear infinite}
+@keyframes va-show{0%{transform:scale(1.6) translate(14%,10%)}50%{transform:scale(1.6) translate(-14%,-6%)}100%{transform:scale(1) translate(0,0)}}
 </style>
 </head>
 <body>
@@ -801,7 +821,7 @@ function download(name, text){ const a = document.createElement('a'); a.href = U
 const csv = rows => rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g,'""')}"` : c).join(',')).join('\n');
 
 /* modal, confirm, popover */
-function modal(html, wire){ $('#modal').innerHTML = html; $('#scrim').classList.add('show'); wire && wire(); }
+function modal(html, wire){ $('#modal').classList.remove('wide'); $('#modal').innerHTML = html; $('#scrim').classList.add('show'); wire && wire(); }
 function closeModal(){ $('#scrim').classList.remove('show'); }
 $('#scrim').onclick = e => { if (e.target.id === 'scrim') closeModal(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closePop(); } });
@@ -1008,14 +1028,20 @@ function timeline(t){
 const tourInitials = n => { const w = String(n).replace(/\(.*?\)/g, '').match(/[A-Za-z0-9ก-๙]+/g) || []; return (w.length > 1 ? w[0][0] + w[1][0] : initials(n)).toUpperCase(); };
 /* hero videos (design prototype: the clip list is made up, nothing is read from disk) */
 const clipName = v => String(v || '').split('/').pop();
-function videoPicker(e, done){
+function videoPicker(e, done, pic = '', tall = false){
   const base = normName(e.label || e.key || 'clip') || 'clip';
-  const clips = [[base + '_pick.webm', 'WebM · 0:04 · plays once'], [base + '_intro.webm', 'WebM · 0:06 · plays once'], [base + '_idle_loop.webm', 'WebM · 0:10 · loops'], [base + '_showcase.mp4', 'MP4 · 0:12 · plays once']];
+  // each sample clip gets its own motion so the thumbnails read as different videos
+  const clips = [[base + '_pick.webm', 'WebM · 0:04 · plays once', 'pick'], [base + '_intro.webm', 'WebM · 0:06 · plays once', 'intro'], [base + '_idle_loop.webm', 'WebM · 0:10 · loops', 'loop'], [base + '_showcase.mp4', 'MP4 · 0:12 · plays once', 'show']];
   let sel = Math.max(0, clips.findIndex(c => c[0] === clipName(e.video)));
+  const vthumb = (k, big) => `<span class="vth ${big ? 'big' : ''} ${tall ? 'tall' : ''}"><span class="vpic va-${k}">${pic}</span>${big ? '' : '<i>▶</i>'}</span>`;
   const draw = () => modal(`<h2>${e.video ? 'Replace' : 'Add'} video · ${esc(e.label || e.key)}</h2>
     <p class="sub" style="margin:-8px 0 0">Plays instead of the picture on overlay layers set to show video.</p>
-    <div class="vlist">${clips.map(([f, m], i) => `<button class="vopt ${i === sel ? 'on' : ''}" data-vi="${i}" aria-pressed="${i === sel}"><span class="vic">▶</span><span class="vtx"><b>${esc(f)}</b><small>${m}</small></span>${i === sel ? '<span class="vchk">✓</span>' : ''}</button>`).join('')}</div>
+    <div class="vpk">
+      <div class="vstage"><div class="vprev ${tall ? 'tall' : ''}" style="margin:0"><div class="vpic va-${clips[sel][2]}">${pic}</div><span class="vplay">▶ ${esc(clips[sel][0])}</span><div class="vbar"><i style="animation-duration:${[4, 6, 10, 12][sel]}s"></i></div></div></div>
+      <div class="vlist">${clips.map(([f, m, k], i) => `<button class="vopt ${i === sel ? 'on' : ''}" data-vi="${i}" aria-pressed="${i === sel}">${vthumb(k)}<span class="vtx"><b>${esc(f)}</b><small>${m}</small></span>${i === sel ? '<span class="vchk">✓</span>' : ''}</button>`).join('')}</div>
+    </div>
     <div class="mfoot"><span class="sub" style="font-size:12px">Hero videos folder</span><span style="flex:1"></span><button class="btn ghost" id="vNo">Cancel</button><button class="btn pri" id="vOk">${e.video ? 'Replace' : 'Add video'}</button></div>`, () => {
+    $('#modal').classList.add('wide');
     $$('[data-vi]').forEach(x => { x.onclick = () => { sel = +x.dataset.vi; draw(); }; x.ondblclick = () => { sel = +x.dataset.vi; $('#vOk').click(); }; });
     $('#vNo').onclick = closeModal;
     $('#vOk').onclick = () => { e.video = 'assets/media/' + clips[sel][0]; closeModal(); done(); };
@@ -1024,7 +1050,7 @@ function videoPicker(e, done){
 }
 function videoPreview(e, pic, tall){
   modal(`<h2>${esc(e.label || e.key)}<span class="sp"></span><span class="sub" style="font-size:13px;font-weight:500">${esc(clipName(e.video))}</span></h2>
-    <div class="vprev ${tall ? 'tall' : ''}"><div class="vpic">${pic}</div><span class="vplay">▶ Playing</span><div class="vbar"><i></i></div></div>
+    <div class="vprev ${tall ? 'tall' : ''}"><div class="vpic va-${/_pick\./.test(e.video) ? 'pick' : /_intro\./.test(e.video) ? 'intro' : /loop/.test(e.video) ? 'loop' : 'show'}">${pic}</div><span class="vplay">▶ Playing</span><div class="vbar"><i></i></div></div>
     <div class="mfoot"><span style="flex:1"></span><button class="btn ghost" id="vClose">Close</button></div>`, () => { $('#vClose').onclick = closeModal; });
 }
 const CLIP_SUFFIX = /[_\- ](pick|intro|idle[_\- ]?loop|loop|showcase|anim|clip)$/i;
@@ -1809,10 +1835,10 @@ PAGES.ovasset = () => {
   $$('[data-oe]').forEach(el => el.onchange = () => { const [i, k] = el.dataset.oe.split('.'); const e = b.entries[+i]; e[k] = el.value.trim(); if (k === 'label' && !e.key) e.key = e.label; if (k === 'key' && !e.key) e.key = e.label; render(); saved(); });
   $$('[data-oi]').forEach(x => x.onclick = () => pickImage((url, name) => { const e = b.entries[+x.dataset.oi]; e.image = 'assets/' + name; e.src = url; render(); saved(); }));
   const picOf = i => { const el = $(`[data-oi="${i}"]`); if (!el) return ''; const c = el.cloneNode(true); c.querySelector('.vbadge')?.remove(); return c.innerHTML; };
-  $$('[data-ov]').forEach(x => x.onclick = () => { const i = +x.dataset.ov; videoPicker(b.entries[i], () => { render(); saved(); toast('Video added'); }); });
+  $$('[data-ov]').forEach(x => x.onclick = () => { const i = +x.dataset.ov; videoPicker(b.entries[i], () => { render(); saved(); toast('Video added'); }, picOf(i), isCard); });
   $$('[data-ovm]').forEach(x => x.onclick = ev => { ev.stopPropagation(); const i = +x.dataset.ovm, e = b.entries[i], pic = picOf(i);
     pop(x, [{ label:'Play preview', run: () => videoPreview(e, pic, isCard) },
-      { label:'Replace…', run: () => videoPicker(e, () => { render(); saved(); toast('Video replaced'); }) },
+      { label:'Replace…', run: () => videoPicker(e, () => { render(); saved(); toast('Video replaced'); }, pic, isCard) },
       { label:'Remove video', danger:true, sep:true, run: () => { e.video = ''; render(); saved(); toast('Video removed'); } }]); });
   $$('[data-orm]').forEach(x => x.onclick = () => { const i = +x.dataset.orm, e = b.entries[i]; confirmBox('Remove entry?', `<b>${esc(e.label || e.key || 'This entry')}</b> leaves the bundle. Its files stay on disk.`, 'Remove', () => { b.entries.splice(i, 1); render(); saved(); }); });
 };
