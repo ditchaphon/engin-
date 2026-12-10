@@ -593,7 +593,8 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 @media (max-width:760px){.tplh{flex-wrap:wrap}.tplq{width:100%;order:3}}
 .playb{width:26px;height:24px;border-radius:4px;color:var(--ink);margin:0 0 3px 2px}.playb:hover{background:#3a3a3a}.playb[aria-pressed=true]{background:var(--acc);color:#fff}
 .pvbar .playb{width:30px;height:28px;margin:0;display:grid;place-items:center}
-@media (hover:none){.row .lb,.dtabs .pg .pgx{opacity:1!important}.favl i{display:block!important}}
+/* every button is always shown (none appear only on hover) */
+@media all{.row .lb,.dtabs .pg .pgx{opacity:1!important}.favl i{display:block!important}}
 </style>
 </head>
 <body>
