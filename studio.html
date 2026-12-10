@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="web.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Studio</title>
@@ -1582,7 +1583,7 @@ Object.assign(S,{cfg:{source:'mock',bridge:'',snapPath:'',poll:200,staleSec:5,hi
  catSel:{heroes:null,items:null},catQ:{heroes:'',items:''},catDraft:{},catDir:{heroes:'ASSET\\Overlay asset\\PICK 158.290',items:''},catRep:true,
  setDirty:false,bridgeOk:null,progRev:null,progAt:null,dFilter:''});
 // ---------- bridge (server.js) ----------
-const bridge=()=>(S.cfg.bridge||(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)&&location.protocol==='http:'?location.origin:'http://127.0.0.1:5600')).replace(/\/+$/,'');
+const bridge=()=>(S.cfg.bridge||(window.NREL_WEB?.on?new URL('.',location.href).href:null)||(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)&&location.protocol==='http:'?location.origin:'http://127.0.0.1:5600')).replace(/\/+$/,'');
 const assetURL=p=>(bridge()===location.origin?'':bridge()+'/')+encPath(p)+'?v='+Date.now();
 // Tournament Manager opens the studio with ?tour=<id>; every file goes to that tour's own folder.
 const TOUR=(new URLSearchParams(location.search).get('tour')||'').trim();
@@ -1637,7 +1638,7 @@ function loadProject(o){if(!o||typeof o!=='object')throw new Error('Not a projec
  S.sel=null;S.extra=[];S.pin=false;S.hist=[];S.fut=[];S.saved=JSON.stringify(S.pages);S.dirty=false;S.setDirty=false;L.dsig=null;}
 async function save(){S.saved=JSON.stringify(S.pages);S.dirty=false;S.setDirty=false;renderTop();const o=projectObj(),txt=JSON.stringify(o);
  try{localStorage.setItem(LSK,txt);}catch(_){}
- try{await putJSON('/api/project',o);S.bridgeOk=true;toast('Saved to '+PROJ_FILE+'.');log('Project saved.');}
+ try{await putJSON('/api/project',o);S.bridgeOk=true;toast(window.NREL_WEB?.on?'Saved in this browser.':'Saved to '+PROJ_FILE+'.');log('Project saved.');}
  catch(e){S.bridgeOk=false;toast('Saved in this browser only. Run start-studio.bat to save to disk, or use Export.');log('Save to disk failed: '+e.message,'warn');}}
 function download(name,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 // ---------- files ----------
@@ -1653,8 +1654,8 @@ async function siteJSON(name){try{const r=await fetch('project/'+name+'.json',{c
 async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR;document.title=TOUR+' – Overlay Studio';}
  try{o=await (await api('/api/project')).json();from='disk';S.bridgeOk=true;}catch(e){S.bridgeOk=/HTTP 404|No project/.test(e.message)?true:false;}
  // the browser copy is only a fallback for when the bridge (disk) is offline
- if(!o&&S.bridgeOk===false){try{o=JSON.parse(localStorage.getItem(LSK)||'null');if(o)from='browser';}catch(_){}}
- if(!o&&!TOUR&&S.bridgeOk===false){o=await siteJSON('project');if(o)from='site';}
+ if(!o&&(S.bridgeOk===false||window.NREL_WEB?.on)){try{o=JSON.parse(localStorage.getItem(LSK)||'null');if(o)from='browser';}catch(_){}}
+ if(!o&&!TOUR&&(S.bridgeOk===false||window.NREL_WEB?.on)){o=await siteJSON('project');if(o)from='site';}
  if(o)try{loadProject(o);log(`Project loaded from ${from==='disk'?PROJ_FILE:from==='site'?'the website copy of project/project.json':'this browser'}.`);}catch(e){log('Project not loaded: '+e.message,'error');toast('Project not loaded: '+e.message);}
  if(S.bridgeOk===false)log('Bridge offline at '+bridge()+'. Run start-studio.bat for live Detect data and saving to disk.','warn');
  L.dsig=null;applyData(true);renderAll();renderPill();poll();if(!o)browseTemplates(true);}

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="web.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,<svg viewBox='0 0 40 40' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linejoin='miter' xmlns=%22http://www.w3.org/2000/svg%22><path d='M2.5 8V37.5H12V24.5L25 37.5'/><path d='M37.5 32V2.5H28V15.5L15 2.5'/><path d='M6.5 2.5 37.5 33.5M2.5 6.5 33.5 37.5'/></svg>">
@@ -689,7 +690,7 @@ const ROLES = ['top','jungle','mid','bot','support'];
 let HEROES = [], ITEMS = [];            // filled from the hero and item picture folders
 const HERO_PIC = {}, ITEM_PIC = {};       // normalised name -> picture files
 const normName = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
-const picUrl = (kind, f) => f ? `/api/tm/pic?kind=${kind}&f=${encodeURIComponent(f)}` : '';
+const picUrl = (kind, f) => f ? `api/tm/pic?kind=${kind}&f=${encodeURIComponent(f)}` : '';
 const SPELLS = ['Flicker','Punish','Execute','Heal','Purify','Sprint','Daze','Roar'];
 const ENCH = ['Wisdom','Fury','Guardian','Swift','Arcane','Hunter'];
 let DET_PROFILES = ['project.json'];
@@ -826,7 +827,7 @@ const MEM_OV = {};
 })();
 function feedFrames(){ const L = S.tour && MEM_OV[S.tour.ovFrom]; if (!L) return;
   $$('iframe[data-mem]').forEach(f => { if (f._fed) return; f._fed = true; const send = () => { try { f.contentWindow.postMessage({ type:'layout', layout:L }, '*'); f.contentWindow.postMessage({ type:'show', page:f.dataset.mem, animate:false }, '*'); } catch {} }; f.addEventListener('load', send); send(); }); }
-async function fetchOvProject(id){ if (MEM_OV[id]) return MEM_OV[id].pages.map(x => x.name); const r = await fetch('/api/project?tour=' + encodeURIComponent(id), { cache:'no-store' }); if (!r.ok) return null; const j = await r.json(); return (j.pages || []).map(x => x.name || x.id).filter(Boolean); }
+async function fetchOvProject(id){ if (MEM_OV[id]) return MEM_OV[id].pages.map(x => x.name); const r = await fetch('api/project?tour=' + encodeURIComponent(id), { cache:'no-store' }); if (!r.ok) return null; const j = await r.json(); return (j.pages || []).map(x => x.name || x.id).filter(Boolean); }
 function setOvScenes(id, names){ const t = S.tour; t.ovScenes = names; t.ovFrom = id; t.ovAt = new Date();
   if (S.setup) { const keep = S.setup.scenes.filter(n => names.includes(n)); S.setup.all = names; S.setup.scenes = keep.length ? keep : names.slice(); } }
 async function autoImportScenes(){ const t = S.tour; if (!t || t._ovTried) return; t._ovTried = true;
@@ -840,7 +841,7 @@ async function refreshScenes(loud){ const t = S.tour; if (!t?.ovFrom) return;
     setOvScenes(t.ovFrom, names); if (S.setup) S.setup.scenes = S.setup.scenes.concat(added.filter(n => !S.setup.scenes.includes(n)));
     if (old !== names.join('|') || loud) { if (S.page === 'live') render(); if (loud) toast(old === names.join('|') ? 'Scenes are up to date' : `Scenes updated · ${names.length} from ${t.ovFrom}`); } }
   catch { if (loud) toast('Could not read the Overlay Studio project'); } }
-async function layoutOf(id){ if (MEM_OV[id]) return MEM_OV[id]; const r = await fetch('/api/project?tour=' + encodeURIComponent(id), { cache:'no-store' }); if (!r.ok) throw new Error('read'); return r.json(); }
+async function layoutOf(id){ if (MEM_OV[id]) return MEM_OV[id]; const r = await fetch('api/project?tour=' + encodeURIComponent(id), { cache:'no-store' }); if (!r.ok) throw new Error('read'); return r.json(); }
 async function addScenesFromFile(file){
   let j; try { j = JSON.parse(await file.text()); } catch { return toast('That file is not an Overlay Studio project'); }
   const extra = Array.isArray(j.pages) ? j.pages : (j.els ? [j] : []);
@@ -858,7 +859,7 @@ async function openImportScenes(){
     <div class="mfoot"><button class="btn line" id="ovFile" title="An Overlay Studio project file (.json) from anywhere on this computer">+ Add scenes from a file…</button><span style="flex:1"></span><button class="btn ghost" id="mCancel">Cancel</button></div>
     <input type="file" id="ovFileIn" accept=".json,application/json" hidden>`, () => { $('#mCancel').onclick = closeModal; $('#ovFile').onclick = () => $('#ovFileIn').click(); $('#ovFileIn').onchange = e => { const f = e.target.files[0]; if (f) addScenesFromFile(f); }; });
   let list = [];
-  try { const r = await fetch('/api/tours', { cache:'no-store' }); list = (await r.json()).tours || []; } catch {}
+  try { const r = await fetch('api/tours', { cache:'no-store' }); list = (await r.json()).tours || []; } catch {}
   list = Object.keys(MEM_OV).map(id => ({ id, modified: MEM_OV[id].modified })).concat(list);
   const rows = await Promise.all(list.map(async x => { let names = null; try { names = await fetchOvProject(x.id); } catch {} return { ...x, names: names || [] }; }));
   const box = $('#ovList'); if (!box) return;
@@ -980,9 +981,10 @@ const PKI = {
 // o: { kind:'folder'|'file', title, hint, start, ext:'.exe', needTour:true } → resolves the chosen path, or '' when cancelled
 // Windows' own folder / file window, opened in front by the local server; the in-app chooser only if Windows can't open
 async function choosePath(o){
+  if (window.NREL_WEB?.on) return NREL_WEB.pick(o);   // web version: the browser's own folder window, files are kept in this browser
   toast(o.kind === 'file' ? 'Choose the file in the Windows window' : 'Choose the folder in the Windows window');
   try {
-    const r = await fetch('/api/tm/pick', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ kind: o.kind, title: o.title, start: o.start || '', ext: o.ext || '' }) });
+    const r = await fetch('api/tm/pick', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ kind: o.kind, title: o.title, start: o.start || '', ext: o.ext || '' }) });
     const j = await r.json(); if (r.ok) return j.path || '';
   } catch {}
   return choosePathInApp(o);
@@ -993,13 +995,13 @@ function choosePathInApp(o){
     el.innerHTML = `<div class="pk-box" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="pk-hd"><h3>${esc(o.title)}</h3>${o.hint ? `<p>${esc(o.hint)}</p>` : ''}</div>
       <div class="pk-bar"><button class="pk-up" title="Up one folder" aria-label="Up one folder">${PKI.up}</button><div class="pk-crumbs"></div></div>
       <div class="pk-main"><nav class="pk-side"></nav><div class="pk-list" tabindex="0"></div></div>
-      <div class="pk-ft"><div class="pk-pick"></div><button class="btn line" data-x>Cancel</button><button class="btn pri" data-ok>${o.kind === 'file' ? 'Select file' : 'Select folder'}</button></div></div>`;
+      <div class="pk-ft"><div class="pk-pick"></div>${o.browse ? '' : '<button class="btn line" data-x>Cancel</button>'}<button class="btn pri" ${o.browse ? 'data-x' : 'data-ok'}>${o.browse ? 'Close' : o.kind === 'file' ? 'Select file' : 'Select folder'}</button></div></div>`;
     document.body.appendChild(el);
     const $p = q => el.querySelector(q), finish = v => { removeEventListener('keydown', key, true); el.remove(); done(v); };
     const choice = () => o.kind === 'file' ? st.sel : (st.sel || st.dir);
     const isTour = pth => pth === st.dir ? st.data?.tour : !!st.data?.dirs.find(d => d.path === pth)?.tour;
     function foot(){
-      const c = choice(), ok = $p('[data-ok]'), pk = $p('.pk-pick'); let warn = '';
+      const c = choice(), ok = $p('[data-ok]'), pk = $p('.pk-pick'); let warn = ''; if (!ok) { pk.innerHTML = c ? `<b>${esc(c)}</b>` : ''; return; }
       if (o.needTour && c && !isTour(c)) warn = 'No tournament.json in this folder';
       ok.disabled = !c || !!warn;
       pk.className = 'pk-pick' + (warn ? ' warn' : '');
@@ -1012,14 +1014,14 @@ function choosePathInApp(o){
       $p('.pk-up').disabled = !d.parent;
       const on = pth => d.path.toLowerCase() === pth.toLowerCase().replace(/\\$/, '') || d.path.toLowerCase() === pth.toLowerCase() ? ' on' : '';
       $p('.pk-side').innerHTML = `<h4>Places</h4>${d.places.map(x => `<button data-go="${esc(x.path)}" class="${on(x.path)}">${x.name === 'NREL Tournaments' ? PKI.star : PKI.place}${esc(x.name)}</button>`).join('')}
-        <h4>Drives</h4>${d.drives.map(x => `<button data-go="${esc(x.path)}" class="${on(x.path)}">${PKI.drive}${esc(x.name)}</button>`).join('')}`;
+        ${d.drives.length ? '<h4>Drives</h4>' : ''}${d.drives.map(x => `<button data-go="${esc(x.path)}" class="${on(x.path)}">${PKI.drive}${esc(x.name)}</button>`).join('')}`;
       const rows = d.dirs.map(x => `<button class="pk-row${st.sel === x.path ? ' sel' : ''}" data-dir="${esc(x.path)}">${PKI.folder}<span>${esc(x.name)}</span>${x.tour ? '<em>Tournament</em>' : ''}</button>`)
         .concat(d.files.map(x => `<button class="pk-row file${st.sel === x.path ? ' sel' : ''}" data-file="${esc(x.path)}">${PKI.file}<span>${esc(x.name)}</span></button>`));
       $p('.pk-list').innerHTML = rows.length ? rows.join('') : `<div class="pk-empty">${o.kind === 'file' ? `No folders or ${esc(o.ext || '')} files here` : 'This folder is empty'}</div>`;
       foot();
     }
     async function go(pth){
-      try { const r = await fetch('/api/tm/ls?' + new URLSearchParams({ path: pth || '', start: o.start || '', ext: o.ext || '' })); const j = await r.json();
+      try { const r = await fetch('api/tm/ls?' + new URLSearchParams({ path: pth || '', start: o.start || '', ext: o.ext || '' })); const j = await r.json();
         if (!r.ok) { if (!st.data) { st.data = { path: '', parent: '', dirs: [], files: [], places: j.places || [], drives: j.drives || [] }; draw(); } toast(j.error || 'Cannot open that folder'); return; }
         st.data = j; st.dir = j.path; st.sel = ''; draw(); $p('.pk-list').scrollTop = 0; }
       catch { toast('Cannot read folders – is the NREL Engine server running?'); }
@@ -1032,24 +1034,25 @@ function choosePathInApp(o){
       const r = e.target.closest('[data-dir],[data-file]'); if (r) { st.sel = r.dataset.dir || r.dataset.file; el.querySelectorAll('.pk-row').forEach(x => x.classList.toggle('sel', x === r)); foot(); }
     });
     el.addEventListener('dblclick', e => { const r = e.target.closest('[data-dir],[data-file]'); if (!r) return; if (r.dataset.dir) go(r.dataset.dir); else finish(r.dataset.file); });
-    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); finish(''); } else if (e.key === 'Enter' && !$p('[data-ok]').disabled && document.activeElement?.tagName !== 'INPUT') { e.preventDefault(); finish(choice()); } else if (e.key === 'Backspace' && st.data?.parent) { e.preventDefault(); go(st.data.parent); } };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); finish(''); } else if (e.key === 'Enter' && $p('[data-ok]') && !$p('[data-ok]').disabled && document.activeElement?.tagName !== 'INPUT') { e.preventDefault(); finish(choice()); } else if (e.key === 'Backspace' && st.data?.parent) { e.preventDefault(); go(st.data.parent); } };
     addEventListener('keydown', key, true);
     go('');
   });
 }
 async function revealFolder(dir){
-  try { const r = await fetch('/api/tm/reveal', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ path: dir }) }); const j = await r.json();
+  if (window.NREL_WEB?.on) return choosePathInApp({ kind:'folder', title:'Files in this folder', hint:'In the web version, imported folders are kept in this browser.', start: dir, browse: true, ext: '*' });
+  try { const r = await fetch('api/tm/reveal', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ path: dir }) }); const j = await r.json();
     toast(r.ok ? 'Opened in File Explorer' : (j.error || 'Could not open the folder')); }
   catch { toast('Could not open the folder'); }
 }
-async function reloadTours(){ const r = await fetch('/api/tm/tours', { cache:'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+async function reloadTours(){ const r = await fetch('api/tm/tours', { cache:'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json(); const fresh = j.tours.filter(t => t.ok).map(mapTour);
   S.tours = [...S.tours.filter(t => !t.real), ...fresh]; }
 // import: pick a tournament folder straight away, then add it
 async function addExisting(){
   const pth = await choosePath({ kind:'folder', title:'Import a tournament', hint:'Open the folder of a tournament made with NREL Engine. Tournament folders are marked.', start: S.paths.tours, needTour: true });
   if (!pth) return;
-  try { const r = await fetch('/api/tm/addtour', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ path: pth }) }); const j = await r.json();
+  try { const r = await fetch('api/tm/addtour', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ path: pth }) }); const j = await r.json();
     if (!r.ok) return toast(j.error || 'Could not import that folder');
     await reloadTours(); render(); toast('Tournament imported'); }
   catch (e) { toast('Could not import that folder: ' + e.message); }
@@ -1093,7 +1096,9 @@ function needDetect(then){
       if (!pth) return; S.paths.det = pth; closeModal(); toast('Detection Studio found – remembered for next time'); render(); then(); };
   });
 }
-async function pickHeroes(){ const pth = await choosePath({ kind:'folder', title:'Choose the hero picture folder', hint:'The folder with the 45x45 hero pictures.' }); if (pth) { S.paths.heroes = pth; toast('Folder chosen. Loading hero pictures from another folder is not in this prototype yet.'); } }
+async function pickHeroes(){ const pth = await choosePath({ kind:'folder', title:'Choose the hero picture folder', hint:'The folder with the 45x45 hero pictures.' });
+  if (pth && window.NREL_WEB?.on) { await NREL_WEB.setKV('heroRoot', pth); await loadHeroes(); render(); toast(HEROES.length ? HEROES.length + ' heroes loaded' : 'No hero pictures found in that folder – choose the ASSET folder or the Pick 45x45 folder'); return; }
+  if (pth) { S.paths.heroes = pth; toast('Folder chosen. Loading hero pictures from another folder is not in this prototype yet.'); } }
 function heroBanner(){ return HEROES.length ? '' : `<div class="banner">Hero pictures not found – heroes show as coloured initials.<span style="flex:1"></span><button class="btn sm" data-pkhero>Choose folder…</button></div>`; }
 function missingBanner(){
   const miss = [!S.paths.det && ['Detection Studio', 'data-pkdet'], !HEROES.length && ['hero pictures', 'data-pkhero']].filter(Boolean);
@@ -1833,7 +1838,7 @@ addEventListener('mousedown', e => { const L = S.live; if (L?.txOpen && !e.targe
 function refreshDetection(){ const L = S.live; if (!L) return;
   if (!L.detect) return toast('Detection is off');
   confirmBox('Refresh detection?', 'Detection restarts and sends the team names and players again. The game clock keeps running.', 'Refresh', () => { L.detScene = 0; toast('Detection refreshed – names and players sent again'); render(); }); }
-function frameSrc(p){ if (MEM_OV[S.tour.ovFrom]) return 'player.html?layout=none&page=' + encodeURIComponent(p) + '" data-mem="' + esc(p); return 'player.html?tour=' + encodeURIComponent(S.tour.ovFrom || S.tour.id) + '&page=' + encodeURIComponent(p) + '&data=/api/snapshot&poll=1000'; }
+function frameSrc(p){ if (MEM_OV[S.tour.ovFrom]) return 'player.html?layout=none&page=' + encodeURIComponent(p) + '" data-mem="' + esc(p); return 'player.html?tour=' + encodeURIComponent(S.tour.ovFrom || S.tour.id) + '&page=' + encodeURIComponent(p) + '&data=api/snapshot&poll=1000'; }
 const SCENE_TX = [['cut','Cut','Switch instantly'],['fade','Fade','Cross-fade: the new scene fades in over the old one'],['fadeblack','Fade to black','The old scene fades to black, then the new scene fades up'],['slide','Slide','The new scene pushes the old one out'],['stinger','Stinger','Play the stinger video and switch under it']];
 const TX_DIRS = [['up-left','↖'],['up','↑'],['up-right','↗'],['left','←'],null,['right','→'],['down-left','↙'],['down','↓'],['down-right','↘']];
 const TX_V = { left:[-1,0], right:[1,0], up:[0,-1], down:[0,1], 'up-left':[-1,-1], 'up-right':[1,-1], 'down-left':[-1,1], 'down-right':[1,1] };
@@ -1943,7 +1948,7 @@ addEventListener('resize', fitMonitors);
 setInterval(async () => {
   const L = S.live; if (!L) return;
   L.sec++; if (L.sec - L.saved >= 10) L.saved = L.sec;
-  try { const r = await fetch('/api/snapshot', { cache:'no-store' }); if (r.ok) { L.snap = await r.json();
+  try { const r = await fetch('api/snapshot', { cache:'no-store' }); if (r.ok) { L.snap = await r.json();
     const id = L.snap.match_id; if (id && !L.matchIds.some(m => m.id === id)) L.matchIds.push({ id, at: L.sec });
     if (L.auto) { const i = DET_SCENE_IDS.indexOf(L.snap.scene); if (i >= 0 && i !== L.detScene) { L.detScene = i; if (S.page === 'live' && L.tab === 'ctl') render(); } } } } catch {}
   tickClock();
@@ -2016,7 +2021,7 @@ function mergeSameMatches(db){
 }
 function mapTour(t){
   const T = t.tournament || {}, folderName = baseName(t.folder);
-  const pic = p => p ? `/api/tm/file?t=${t.index}&p=${encodeURIComponent(p)}` : '';
+  const pic = p => p ? `api/tm/file?t=${t.index}&p=${encodeURIComponent(p)}` : '';
   const db = newDb();
   db.teams = (t.teams || []).map(x => ({ tag: x.tag, id: x.tag, name: x.name || x.tag, color: `hsl(${hue(x.tag || '?')} 30% 35%)`, logo: pic(x.logo), logoPath: x.logo || '', removed: !!x.removed,
     members: (x.members || []).map(m => ({ ign: m.ign || '', name: m.name || '', role: m.role || 'top', photo: pic(m.photo) })) }));
@@ -2061,23 +2066,26 @@ function sampleTour(){
   return { id: 'sample', name: 'Winter Cup (Sample)', game: 'ROV', start: '2026-12-01', end: '2027-01-15', folder: '', logo: '', created: '2026-11-20',
     detProfile: DET_PROFILES[0], ovProfile: OV_PROFILES[0], db, real: false, sample: true };
 }
-async function loadReal(){
-  try {
-    const hz = await fetch('/api/tm/heroes').then(r => r.ok ? r.json() : null).catch(() => null);
-    if (hz) {
+async function loadHeroes(){
+  const hz = await fetch('api/tm/heroes').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (hz) {
       hz.heroes.forEach(h => HERO_PIC[normName(h.name)] = h); HEROES = hz.heroes.map(h => h.name);
       hz.items.forEach(i => ITEM_PIC[normName(i.name)] = i); ITEMS = hz.items.map(i => i.name);
       S.paths.det = hz.detect || ''; if (hz.toursHome) S.paths.tours = hz.toursHome; S.paths.heroes = hz.heroes.length ? hz.folders.pick : '';
-    }
-    buildAssets();
-    const det = await fetch('/api/tm/detect').then(r => r.ok ? r.json() : null).catch(() => null);
+  }
+  buildAssets();
+}
+async function loadReal(){
+  try {
+    await loadHeroes();
+    const det = await fetch('api/tm/detect').then(r => r.ok ? r.json() : null).catch(() => null);
     if (det) {
       if (det.scenes?.length) { const on = det.scenes.filter(x => x.enabled !== false); DET_SCENES = on.map(x => x.name); DET_SCENE_IDS = on.map(x => x.id); }
       if (det.projects?.length) DET_PROFILES = det.projects.map(baseName);
       if (det.project) S.detOpen = baseName(det.project);
       if (det.asset_groups?.length) S.detGroups = det.asset_groups;
     }
-    const tm = await fetch('/api/tm/tours').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    const tm = await fetch('api/tm/tours').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     S.tours = tm.tours.filter(t => t.ok).map(mapTour);
   } catch (e) { S.loadError = e.message; }
   S.tours.push(sampleTour());
