@@ -983,7 +983,7 @@ function tourCard(t){
   const stat = (n, w) => `<div class="${n ? '' : 'z'}"><b>${n}</b><span>${w}${n === 1 ? '' : w === 'Match' ? 'es' : 's'}</span></div>`;
   return `<article class="tourc ${st.k === 'end' ? 'done' : ''}" data-open="${i}" tabindex="0" aria-label="Open ${esc(t.name)}">
     <div class="tc-body">
-      <div class="tc-top">${t.logo ? `<span class="tc-lg" style="background-image:url('${esc(t.logo)}')"></span>` : `<span class="tc-lg" style="background:hsl(${hue(t.name)} 30% 34%)">${esc(tourInitials(t.name))}</span>`}<div class="tc-name"><h3>${esc(t.name)}</h3><span class="st ${st.k}">${esc(st.label)}</span></div>
+      <div class="tc-top">${t.logo ? `<span class="tc-lg" style="background-image:url('${esc(t.logo)}')"></span>` : `<span class="tc-lg" style="background:hsl(${hue(t.name)} 30% 34%)">${esc(tourInitials(t.name))}</span>`}<div class="tc-name"><h3>${esc(t.name)}</h3>${t.start || t.end ? '' : '<div>No dates set</div>'}</div>
         <button class="more" data-tm="${i}" aria-label="More for ${esc(t.name)}" aria-haspopup="menu" aria-expanded="false">···</button></div>
       ${timeline(t)}
       <div class="tc-stats">${stat(tms, 'Team')}${stat(ms, 'Match')}</div>
