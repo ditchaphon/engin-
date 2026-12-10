@@ -101,7 +101,7 @@ body.rzing #stage{pointer-events:none}
 .car{width:14px;border:0;background:none;color:var(--mute);padding:0;font-size:9px;flex:none}
 .ki{width:20px;height:20px;border-radius:3px;display:grid;place-items:center;flex:none;background:#242424;color:#bbb}
 .ki svg{width:13px;height:13px}
-.ki.group{color:#c9a7ff}.ki.text{color:#8fc1ff}.ki.image{color:#8ee6b0}.ki.panel{color:#ffd36e}.ki.progress{color:#ff9fd2}.ki.video{color:#ffb27a}.ki.model{color:#7fe3f2}
+.ki.group{color:#c9a7ff}.ki.text{color:#8fc1ff}.ki.image{color:#8ee6b0}.ki.panel,.ki.ellipse{color:#ffd36e}.ki.progress{color:#ff9fd2}.ki.video{color:#ffb27a}.ki.model{color:#7fe3f2}
 .nm{flex:1;overflow:hidden;text-overflow:ellipsis}
 .row input.ren{flex:1;height:22px;border:1px solid var(--acc);background:var(--app);border-radius:3px;padding:0 4px}
 .badge{display:flex;color:var(--mute)}.badge svg{width:12px;height:12px}
@@ -909,7 +909,7 @@ const ICN={move:'<path d="M5 3l13 8-6 1.5L9 19z"/>',rect:'<rect x="4" y="6" widt
  su:'<path d="M12 20V5M6 11l6-6 6 6"/>',sd:'<path d="M12 4v15M6 13l6 6 6-6"/>',scl:'<path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/>',
  pop:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const ic=(k,s=16)=>sv(ICN[k]||'',s);
-const KI={group:'folder',text:'text',image:'image',panel:'rect',progress:'bar',video:'video',model:'cube'};
+const KI={group:'folder',text:'text',image:'image',panel:'rect',ellipse:'ellipse',progress:'bar',video:'video',model:'cube'};
 const kic=k=>`<span class="ki ${k}">${ic(KI[k]||'rect',13)}</span>`;
 // ---------- UI state (per viewer, kept in this browser) ----------
 const UIK='rovStudio.ui3';let UI={pp:56,data:'game',bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
@@ -942,7 +942,7 @@ const unionBox=bs=>{const l=bs.filter(Boolean);if(!l.length)return {x:0,y:0,w:0,
 function wbox(e,t){let dx=0,dy=0;for(const c of chain(e)){if(kfs(c,'pos')){const v=aval(c,'pos',t);dx+=v[0];dy+=v[1];}}return {x:e.x+dx,y:e.y+dy,w:e.w,h:e.h};}
 const rootsOf=ids=>{const set=new Set(ids);return ids.map(byId).filter(e=>e&&!chain(e).slice(0,-1).some(a=>set.has(a.id)));};
 const locked=e=>chain(e).some(c=>c.lock);
-function nextName(kind){const base={panel:'Rectangle',text:'Text',image:'Image',progress:'Bar',group:'Group',video:'Video',model:'Model'}[kind]||'Layer';let n=0;const re=new RegExp('^'+base+' (\\d+)$');S.pages.forEach(p=>p.els.forEach(e=>{const m=e.name.match(re);if(m)n=Math.max(n,+m[1]);}));return base+' '+(n+1);}
+function nextName(kind){const base={panel:'Rectangle',ellipse:'Ellipse',text:'Text',image:'Image',progress:'Bar',group:'Group',video:'Video',model:'Model'}[kind]||'Layer';let n=0;const re=new RegExp('^'+base+' (\\d+)$');S.pages.forEach(p=>p.els.forEach(e=>{const m=e.name.match(re);if(m)n=Math.max(n,+m[1]);}));return base+' '+(n+1);}
 // ---------- selection overlay: boxes, handles, smart guides ----------
 function boxGeom(e,t){const b=wbox(e,t),an=hasAnim(e);const s=an?aval(e,'sc',t):1;const w=b.w*(e.sx??1)*s*V.z,h=b.h*(e.sy??1)*s*V.z;const c=toS(b.x+b.w/2,b.y+b.h/2);return {l:c.x-w/2,t:c.y-h/2,w,h,r:(+e.rot||0)+(an?aval(e,'ro',t):0)};}
 const boxDiv=(g,cls)=>`<div class="${cls}" style="left:${g.l}px;top:${g.t}px;width:${g.w}px;height:${g.h}px;${g.r?`transform:rotate(${g.r}deg)`:''}"></div>`;
@@ -1038,7 +1038,7 @@ function startTransform(ev,h,p){const roots=rootsOf(sels());if(!roots.length)ret
 function finishDraw(shift){const {p0,p1}=G;let x=Math.min(p0.x,p1.x),y=Math.min(p0.y,p1.y),w=Math.abs(p1.x-p0.x),h=Math.abs(p1.y-p0.y);if(shift){const m=Math.max(w,h);w=h=m;}
  const kind={rect:'panel',ellipse:'panel',text:'text',image:'image',video:'video',bar:'progress'}[S.tool];const def={panel:[300,160],text:[400,60],image:[200,200],video:[480,270],progress:[300,10]}[kind];
  const tiny=w*V.z<6&&h*V.z<6;if(tiny){w=def[0];h=def[1];x=p0.x-(kind==='text'?0:w/2);y=p0.y-h/2;}
- const extra=kind==='text'&&!tiny?{size:Math.max(12,Math.round(h*.8))}:S.tool==='ellipse'?{shape:'ellipse',name:'Ellipse'}:{};const e=addEl(kind,{x,y,w,h},extra);setTool('move');
+ const extra=kind==='text'&&!tiny?{size:Math.max(12,Math.round(h*.8))}:S.tool==='ellipse'?{shape:'ellipse',name:nextName('ellipse')}:{};const e=addEl(kind,{x,y,w,h},extra);setTool('move');
  if(e&&kind==='text')setTimeout(()=>editText(e),0);if(e&&(kind==='image'||kind==='video')){fileMode='media';$('#file').accept=acceptFor(kind);$('#file').click();}}
 const cvEl=()=>$('#cv');
 function onCvDown(ev){if(S.clean||ev.target.closest('.tedit'))return;closeMenu();commitText();S.focusTL=false;const p=toW(ev);
@@ -1088,7 +1088,7 @@ function editText(e){commitText();if(!e||e.kind!=='text'||locked(e))return;const
  ta.onblur=()=>commitText();}
 function commitText(cancel){if(!TE)return;const {e,ta,orig}=TE;TE=null;ta.remove();if(cancel||e.text===orig){e.text=orig;renderStage();return;}const now=e.text;e.text=orig;mutate(()=>e.text=now);}
 // ---------- tools + options bar + status ----------
-const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['text','Text','T'],['image','Image',''],['video','Video',''],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
+const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['ellipse','Ellipse','O'],['text','Text','T'],['image','Image',''],['video','Video',''],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
 const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',video:'video',bar:'bar',hand:'hand',zoom:'zoom'};
 function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>':`<button class="tool" data-tool="${k}" aria-pressed="${S.tool===k}" title="${l} Tool${s?` (${s.split(' ·')[0]})`:''}" aria-label="${l} Tool">${ic(TIC[k],18)}</button>`).join('')+`<div class="fsw" id="fsw"><button class="fsf" title="Fill" aria-label="Fill" data-fsb="color"></button><button class="fss" title="Stroke" aria-label="Stroke" data-fsb="scol"></button></div>`;renderFS();}
 function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','video','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
@@ -1119,9 +1119,9 @@ function renderTree(){const p=page(),ss=sels();ss.forEach(id=>chain(byId(id)).sl
  $('#tree').innerHTML=layRows().map(([e,d])=>{const hasK=p.els.some(c=>c.parent===e.id);
   return `<div class="row${ss.includes(e.id)?' on':''}${e.vis?'':' off'}" data-id="${e.id}" draggable="true" role="treeitem" aria-selected="${ss.includes(e.id)}">
   <button class="vb" data-vis title="${e.vis?'Hide':'Show'} layer">${e.vis?IC.eye:IC.eyeOff}</button><span style="width:${d*14}px;flex:none"></span>
-  <button class="car" data-tog style="visibility:${hasK?'visible':'hidden'}" aria-label="Expand">${S.open[e.id]?'▼':'▶'}</button>${kic(e.kind)}<span class="nm" title="Double-click to rename">${esc(e.name)}</span>
+  <button class="car" data-tog style="visibility:${hasK?'visible':'hidden'}" aria-label="Expand">${S.open[e.id]?'▼':'▶'}</button>${kic(e.shape==='ellipse'&&e.kind==='panel'?'ellipse':e.kind)}<span class="nm" title="Double-click to rename">${esc(e.name)}</span>
   ${e.binds.length?`<span class="badge ln" data-jump role="button" title="${esc(e.binds.map(b=>(b.field==='custom.'?(b.custom||'JSON key'):fl(b.field))+' → '+(TGL[b.target]||b.target)).join('\n'))}">${IC.link}</span>`:''}${hasAnim(e)?`<span class="badge anim" title="Animated">${ic('kf',11)}</span>`:''}
-  <button class="lb${e.lock?' on':''}" data-lock title="${e.lock?'Unlock':'Lock'} layer">${e.lock?IC.lock:IC.unlock}</button></div>`;}).join('')||'<p class="empty" style="margin-top:10px">No layers. Pick the Rectangle or Text tool and draw on the canvas.</p>';
+  <button class="lb${e.lock?' on':''}" data-lock title="${e.lock?'Unlock':'Lock'} layer">${e.lock?IC.lock:IC.unlock}</button></div>`;}).join('')||'<p class="empty" style="margin-top:10px">No layers. Pick the Rectangle, Ellipse or Text tool and draw on the canvas.</p>';
  $('#layCount').textContent=p.els.length;}
 // ---------- properties panel ----------
 const numi=(k,l,v,o={})=>`<label class="fi"${o.tip?` title="${o.tip}"`:''}><span class="sc">${l}</span><input class="in" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''} aria-label="${o.tip||l}">${o.suf?`<i>${o.suf}</i>`:''}</label>`;
@@ -1184,7 +1184,7 @@ function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels
   sec('tf','Transform',`<div class="f2">${numi('m.X','X',b.x)}${numi('m.Y','Y',b.y)}</div><div class="f2">${numi('m.W','W',b.w,{min:1})}${numi('m.H','H',b.h,{min:1})}</div><div class="f2">${numi('m.R','↻',same('rot'),{ph:'Mixed',suf:'°',tip:'Rotate'})}${numi('m.O','◐',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed',suf:'%',tip:'Opacity'})}</div>`)+
   animSec(roots.length);return;}
  const e=byId(S.sel),an=hasAnim(e),pos=an?aval(e,'pos',t):[0,0],X=e.x+pos[0],Y=e.y+pos[1],R=(+e.rot||0)+(an?aval(e,'ro',t):0),SC=(e.sx??1)*(an?aval(e,'sc',t):1)*100,OP=e.op*(an?aval(e,'op',t):1)*100;
- let h=`<div class="ihd">${kic(e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
+ let h=`<div class="ihd">${kic(e.shape==='ellipse'&&e.kind==='panel'?'ellipse':e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
  h+=sec('tf','Transform',`<div class="f2">${numi('X','X',X)}${numi('Y','Y',Y)}</div>
   <div class="f2l">${numi('W','W',e.w,{min:1})}${numi('H','H',e.h,{min:1})}<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions" aria-pressed="${!!S.lockWH}">${IC.link}</button></div>
   <div class="f2">${numi('R','↻',R,{suf:'°',tip:'Rotate'})}${numi('S','⤢',SC,{min:1,suf:'%',tip:'Scale'})}</div>`);
@@ -1270,7 +1270,7 @@ function openMenu(btn){const m=$('#tmenu'),k=btn.dataset.tm;if(m.dataset.k===k&&
 function popAt(items,x,y){const m=$('#tmenu');m.innerHTML=items.map(([l,c,on])=>l==='-'?'<hr>':`<button role="menuitem" data-cmd="${c}"><span>${on?'✓ ':'   '}${esc(l)}</span><kbd></kbd></button>`).join('');m.style.left=Math.min(x,innerWidth-250)+'px';m.style.top=Math.min(y,innerHeight-240)+'px';m.style.display='block';m.dataset.k='ctx';const r=m.getBoundingClientRect();if(r.bottom>innerHeight-4)m.style.top=Math.max(4,innerHeight-4-r.height)+'px';}
 function closeMenu(){$('#tmenu').style.display='none';$('#tmenu').dataset.k='';document.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-expanded',false));}
 function showKeys(quick){const K=quick?[['Draw','U rectangle · T text · drop files to place'],['Select','Click = group · double-click = go inside · Ctrl+click = one layer'],['Move','Drag · arrows nudge 1 px · Shift+arrows 10 px · Alt+drag copies'],['Resize','Drag handles · Shift keeps proportions · Alt from center'],['Animate','Properties › Animation › pick a preset · Space previews'],['Preview','Tab: see the scene as it will look on air · Esc returns']]:
- [['Tools'],['V','Move'],['U / M','Rectangle'],['T','Text'],['Ctrl+Shift+P','Place image / video'],['H / hold Space','Hand (pan)'],['Z','Zoom'],
+ [['Tools'],['V','Move'],['U / M','Rectangle'],['O','Ellipse'],['T','Text'],['Ctrl+Shift+P','Place image / video'],['H / hold Space','Hand (pan)'],['Z','Zoom'],
   ['Select'],['Click','Select (group or layer, see Auto-select)'],['Double-click','Go inside a group'],['Ctrl+click','Select one layer'],['Shift+click','Add to selection'],['Ctrl+A','Select all'],['Ctrl+D','Deselect'],['Ctrl+Shift+I','Inverse'],['Esc','Deselect'],
   ['Move & resize'],['Drag','Move'],['Alt+drag','Copy'],['Arrows','Nudge 1 px'],['Shift+arrows','Nudge 10 px'],['Hold Ctrl while dragging','Ignore smart guides'],['Shift+drag handle','Keep proportions'],['Alt+drag handle','Resize from center'],
   ['Edit'],['Ctrl+Z','Undo'],['Ctrl+Shift+Z / Ctrl+Y','Redo'],['Ctrl+C','Copy'],['Ctrl+X','Cut'],['Ctrl+V','Paste (layers, or images from other apps)'],['Ctrl+J','Duplicate'],['Del','Delete'],
@@ -1535,7 +1535,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#tmenu').style
  if(k==='F7'){ev.preventDefault();setLP('layers');return;}
 
  if(k==='?'){showKeys(false);return;}
- const tools={v:'move',u:'rect',m:'rect',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
+ const tools={v:'move',u:'rect',m:'rect',o:'ellipse',t:'text',h:'hand',z:'zoom'};if(tools[lk]&&!ev.altKey){setTool(tools[lk]);return;}
  
  if(k==='Enter'&&S.sel&&byId(S.sel).kind==='text'){ev.preventDefault();editText(byId(S.sel));}});
 document.addEventListener('keyup',ev=>{if(ev.key!==' ')return;const was=spaceDown;spaceDown=false;$('#cv').classList.remove('pan');if(S.tool==='hand')$('#cv').classList.add('pan');
