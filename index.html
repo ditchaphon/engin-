@@ -755,6 +755,9 @@ kbd{font-family:inherit}
 .pnew{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;background:#232323;cursor:pointer}
 .pnew input{width:18px;height:18px;accent-color:var(--acc)}
 .pml div{grid-template-columns:36px minmax(0,1fr) auto minmax(0,140px) 90px!important}
+
+.ovempty{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin-top:14px;padding:48px 20px;border:1.5px dashed #4a4a4a;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
+.ovempty b{font-size:16px}.ovempty span{color:var(--mute);font-size:13px}.ovempty i{font-style:normal;margin-top:8px}.ovempty:hover{border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -1933,8 +1936,9 @@ PAGES.ovasset = () => {
         <div class="ftabs" style="margin:0"><button class="${!f?'on':''}" data-of="">All <small>${b.entries.length}</small></button>${noImg ? `<button class="${f==='img'?'on':''}" data-of="img">No image <small>${noImg}</small></button>` : ''}<button class="${f==='vid'?'on':''}" data-of="vid">No video <small>${noVid}</small></button></div>
         <span style="flex:1"></span>
         <div class="seg"><button data-ovv="list" class="${view==='list'?'on':''}" title="List">☰ List</button><button data-ovv="grid" class="${view==='grid'?'on':''}" title="Grid">▦ Grid</button></div>
-        <button class="btn ghost sm" id="oeImpP" title="Every picture in a folder: matches update, new names become new entries">Import pictures…</button><button class="btn ghost sm" id="oeImpV" title="Clips are matched to ${b.kind === 'items' ? 'items' : 'heroes'} by file name">Import videos…</button><button class="btn sm" id="oeAdd">+ Add ${b.kind === 'items' ? 'item' : 'hero'}</button></div>
-      ${!rows.length ? `<p class="sub" style="margin:16px 0">${b.entries.length ? 'Nothing matches.' : 'Nothing here yet. Add one, or import a folder of pictures.'}</p>`
+        <button class="btn ghost sm" id="oeImpV" title="Clips are matched to ${b.kind === 'items' ? 'items' : 'heroes'} by file name">Import videos…</button><button class="btn pri sm" id="oeImpP" title="Every picture in a folder: matches update, new names become new entries">Import pictures…</button></div>
+      ${!b.entries.length ? `<button class="ovempty" id="oeEmpty"><b>Import a folder of pictures</b><span>Each picture becomes ${b.kind === 'items' ? 'an item' : 'a hero'}, named after its file. Add videos after.</span><i class="btn pri sm">Import pictures…</i></button>`
+      : !rows.length ? `<p class="sub" style="margin:16px 0">${b.entries.length ? 'Nothing matches.' : ''}</p>`
       : view === 'grid' ? `<div class="ovgrid">${rows.map(([e, i]) => `<div class="ovcard">${thumb(e, i)}<input class="ovname" data-oe="${i}.label" value="${esc(e.label)}" aria-label="Name">${keyDiff(e) ? `<small class="okey diff" title="Detect finds it as this">${esc(e.key)}</small>` : ''}<div class="ovc-f">${vid(e, i)}<button class="x" data-orm="${i}" aria-label="Remove ${esc(e.label)}">×</button></div></div>`).join('')}</div>`
       : `<table class="ovt"><tr><th style="width:${isCard ? 52 : 60}px">Picture</th><th>Name</th><th>Video</th><th></th></tr>
         ${rows.map(([e, i]) => `<tr><td>${thumb(e, i)}</td>
@@ -1954,7 +1958,7 @@ PAGES.ovasset = () => {
   const oq = $('#ovQ'); oq.oninput = () => { u.ovQ = oq.value; const pos = oq.selectionStart; render(); const n = $('#ovQ'); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-of]').forEach(x => x.onclick = () => { u.ovF = x.dataset.of; render(); });
   $$('[data-ovv]').forEach(x => x.onclick = () => { u.ovView = x.dataset.ovv; render(); });
-  $('#oeAdd').onclick = () => { b.entries.unshift({ key:'', label:'', image:'', video:'' }); u.ovQ = ''; u.ovF = ''; render(); $('[data-oe="0.label"]').focus(); };
+  const ei = $('#oeEmpty'); if (ei) ei.onclick = () => openImport('pic');
   const openImport = kind => modal(`<h2>Import ${kind === 'vid' ? 'videos' : 'pictures'}</h2>
     <p class="steps"><b>1 · Choose folder</b><span>→</span>2 · Check matches</p>
     <p class="sub" style="margin:0 0 14px">${kind === 'vid' ? 'Each clip is matched to a hero by its file name, e.g. <b>aleister_pick.webm</b> → Aleister.' : 'Each picture is matched by its file name, e.g. <b>Aleister.png</b> → Aleister. New names can become new entries.'} Nothing changes until you confirm.</p>
