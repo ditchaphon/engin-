@@ -654,6 +654,24 @@ kbd{font-family:inherit}
  .rc-x,.folder .fa,.aopt-m,.ovt tr .rm,.ob-clr{opacity:1!important}
  .pic .x,.ovcard .x{display:block!important}
 }
+
+/* tournament card: logo + status */
+.tc-lg{width:40px;height:40px;border-radius:9px;flex:none;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff;background:#1b1b1b center/cover}
+.tourc .tc-name h3{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tourc .tc-name .st{margin-top:5px;padding:2px 9px 2px 7px;font-size:10.5px}
+/* dashboard summary */
+.dsum{display:grid;grid-template-columns:minmax(260px,2fr) repeat(3,minmax(110px,1fr));gap:12px;margin:0 0 22px}
+@media (max-width:900px){.dsum{grid-template-columns:repeat(3,1fr)}.dsum .dnext{grid-column:1/-1}}
+.dsum>div{background:var(--card);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dsum small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.dsum b{font-size:24px;font-weight:800;line-height:1.15}.dsum b em{font-style:normal;font-size:14px;color:var(--mute);font-weight:600}
+.dsum span.sub{font-size:12.5px}
+.dnext{flex-direction:row!important;align-items:center;gap:14px!important}.dnext>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dnext b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dnext b i{font-style:normal;color:var(--mute);font-weight:600;margin:0 6px;font-size:14px}
+.dnext.live{background:#3a1416;box-shadow:0 0 0 1px #e5484d55 inset}.dnext.live small{color:#ff9aa0}
+/* Create game: button stays in view while the scene list scrolls */
+.cg-go{position:sticky;bottom:0;z-index:3;box-shadow:0 0 0 16px var(--panel),0 -30px 24px 4px var(--panel)}
+.cg{padding-bottom:16px}
 </style>
 </head>
 <body>
@@ -930,7 +948,7 @@ function tourStatus(t){
   if (!t.start && !t.end) return { k:'nd', label:'No dates', rank:3 };
   if (t.end && t.end < now) return { k:'end', label:'Finished', rank:4 };
   if (t.start && t.start > now) { const n = daysBetween(now, t.start); return { k:'up', label: n === 1 ? 'Starts tomorrow' : n <= 30 ? `Starts in ${n} days` : `Starts ${niceDate(t.start)}`, rank:2 }; }
-  return { k:'on', label:'In progress', rank:1 };
+  return { k:'on', label:'Ongoing', rank:1 };
 }
 // the next match still to be played
 function nextMatch(t){
@@ -957,13 +975,15 @@ function timeline(t){
   const pct = Math.max(0, Math.min(100, gone / total * 100));
   return `<div class="tl"><div class="tl-bar"><i style="width:${pct}%"></i></div><div class="tl-row"><span>${niceDate(t.start)}</span><span>${niceDate(t.end)}</span></div></div>`;
 }
+// tournament logo letters: first letter of the first two words (Winter Cup -> WC), else the first two characters
+const tourInitials = n => { const w = String(n).replace(/\(.*?\)/g, '').match(/[A-Za-z0-9ก-๙]+/g) || []; return (w.length > 1 ? w[0][0] + w[1][0] : initials(n)).toUpperCase(); };
 function tourCard(t){
   const i = S.tours.indexOf(t), st = tourStatus(t), db = t.db;
   const ms = db.series.filter(x => !x.removed).length, tms = db.teams.filter(x => !x.removed).length;
   const stat = (n, w) => `<div class="${n ? '' : 'z'}"><b>${n}</b><span>${w}${n === 1 ? '' : w === 'Match' ? 'es' : 's'}</span></div>`;
   return `<article class="tourc ${st.k === 'end' ? 'done' : ''}" data-open="${i}" tabindex="0" aria-label="Open ${esc(t.name)}">
     <div class="tc-body">
-      <div class="tc-top"><div class="tc-name"><h3>${esc(t.name)}</h3>${t.start || t.end ? '' : '<div>No dates set</div>'}</div>
+      <div class="tc-top">${t.logo ? `<span class="tc-lg" style="background-image:url('${esc(t.logo)}')"></span>` : `<span class="tc-lg" style="background:hsl(${hue(t.name)} 30% 34%)">${esc(tourInitials(t.name))}</span>`}<div class="tc-name"><h3>${esc(t.name)}</h3><span class="st ${st.k}">${esc(st.label)}</span></div>
         <button class="more" data-tm="${i}" aria-label="More for ${esc(t.name)}" aria-haspopup="menu" aria-expanded="false">···</button></div>
       ${timeline(t)}
       <div class="tc-stats">${stat(tms, 'Team')}${stat(ms, 'Match')}</div>
@@ -1167,7 +1187,16 @@ PAGES.dashboard = () => {
     body = `<div class="box"><table><tr><th>#</th><th>Hero</th><th class="n">Picks</th><th class="n">Win rate</th><th class="n">Bans</th></tr>
       ${rows.map((r,i) => `<tr><td>${i+1}</td><td><span class="row" style="gap:8px">${hc(r.hero,'sm')}<b>${esc(r.hero)}</b></span></td><td class="n">${r.p}</td><td class="n">${r.p ? pct(r.wr) : '–'}</td><td class="n">${r.bans}</td></tr>`).join('')}</table>`;
     body += `</div>`; }
-  $('#page').innerHTML = `<h2>Dashboard<span class="sp"></span><button class="btn ghost sm" id="exp" ${G ? '' : 'disabled'}>Export data</button></h2>
+  const L = S.live, nx = nextMatch(S.tour), allS = D().series.filter(x => !x.removed), doneS = allS.filter(finished).length, tms = D().teams.filter(x => !x.removed).length;
+  const sum = `<div class="dsum">
+    ${L ? `<div class="dnext live"><div><small>● Live now</small><b>${esc(L.blue)}<i>vs</i>${esc(L.red)}</b><span class="sub">Game ${L.n}</span></div><button class="btn live sm" onclick="go('live')">Open controller</button></div>`
+      : nx ? `<div class="dnext"><div><small>Next match</small><b>${esc(nx.a.tag)}<i>vs</i>${esc(nx.b.tag)}</b><span class="sub">${esc(nx.when)}</span></div><button class="btn pri sm" onclick="go('live')">Set up game</button></div>`
+      : `<div class="dnext"><div><small>Next match</small><b style="font-size:15px;color:var(--mute)">Every match is finished</b></div><button class="btn ghost sm" onclick="go('newmatch')">+ New match</button></div>`}
+    <div><small>Matches</small><b>${doneS}<em> / ${allS.length}</em></b><span class="sub">finished</span></div>
+    <div><small>Games</small><b>${G}</b><span class="sub">saved</span></div>
+    <div><small>Teams</small><b>${tms}</b><span class="sub">in this tournament</span></div>
+  </div>`;
+  $('#page').innerHTML = `<h2>Dashboard<span class="sp"></span><button class="btn ghost sm" id="exp" ${G ? '' : 'disabled'}>Export data</button></h2>${sum}
   <div class="row" style="justify-content:space-between;align-items:flex-end"><div class="tabs" style="margin-bottom:12px">${[['team','Team ranking'],['player','Player ranking'],['hero','Hero ranking']].map(([k,l]) => `<button class="tab ${tab===k?'on':''}" data-dt="${k}">${l}</button>`).join('')}</div>
   <span class="row" style="gap:8px;margin-bottom:12px;flex-wrap:nowrap">${tab === 'hero' && G ? `<label class="switch"><button class="toggle ${S.ui.heroFull ? 'on' : ''}" id="hFull" role="switch" aria-checked="${!!S.ui.heroFull}"></button> Full table</label>` : ''}<input class="search" id="dq" placeholder="Search" value="${esc(S.ui.q)}"></span></div>${body}`;
   $$('[data-dt]').forEach(b => b.onclick = () => { S.ui.dashTab = b.dataset.dt; S.ui.q = ''; render(); });
