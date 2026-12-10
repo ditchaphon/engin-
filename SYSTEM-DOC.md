@@ -90,21 +90,92 @@ Tournaments (home, no sidebar)
 
 ### 4.1 Tournaments (home)
 
+- Header: "Your tournaments" + count; a Search box appears when there are 6 or more tournaments
+- Cards are split into **Now & upcoming** and **Finished** (by end date)
 - Tournament card: logo (or initials from the name, e.g. Winter Cup → **WC**), name (up to 2 lines), start–end date timeline, number of Teams and Matches
 - **No status badge** (ONGOING etc.); removed by design
-- `···` on a card: menu for that tournament
+- `···` on a card: Open · Edit · Show in folder · Remove from list (confirm: "Its files stay in <folder>"; toast "Removed from list – files kept")
 - Top-right buttons: **Import folder** (add an existing tournament folder; must contain `tournament.json`), **+ New tournament**
+- No tournaments: empty state "No tournaments yet" with the same two buttons
+
+**New tournament / Edit tournament dialog**
+
+| Field | Notes |
+| --- | --- |
+| Name | Required; Create stays disabled until it has text |
+| Start, End | Date pickers |
+| Save in | New only: folder + **Change…**; hint below shows the result, e.g. "Saved to Documents\NREL Tournaments\Winter Cup" |
+
+Buttons: Cancel / **Create** (opens the new tournament, toast "Tournament created") or **Save** when editing.
 
 ### 4.2 Dashboard
 
-Summary boxes: Next match / Live now (click to go to Match Controller), Matches finished, Games saved, Teams
+- Title row: **Export data** (disabled with no games) → downloads `<tournament> - rankings.xlsx` with 3 sheets (Team, Player, Hero ranking)
+- Summary row
+  | Box | Content |
+  | --- | --- |
+  | Next match | Teams + date, **Set up game** (→ Match Controller). Live game: "● Live now", Game n, **Open controller**. All finished: "Every match is finished" + **+ New match** |
+  | Matches | finished / total |
+  | Games | saved |
+  | Teams | in this tournament |
+- Tabs **Team ranking / Player ranking / Hero ranking** + Search box
+  | Tab | Columns | Order |
+  | --- | --- | --- |
+  | Team ranking | #, Team, Games, W, L, WR, Kills/g, Deaths/g, Gold/g | Win rate, then wins |
+  | Player ranking | #, Player, Team, Role, Games, WR, K/D/A, KDA, Score, Most played | Average score |
+  | Hero ranking | #, Hero, Picks, Win rate, Bans (top 15) | Picks, then bans |
+- Hero ranking has a **Full table** switch: all heroes with Σ, W, L, WR, %T (picked in % of games), Blue picks, Blue WR, Red picks, Red WR, Bans, Blue bans, Red bans; click a header to sort
+- No games yet: "No saved games yet. Rankings fill in after the first game is saved." + **Create a game**
 
 ### 4.3 Match
 
-- Filters: All teams, Any picked hero, Any banned hero, Any date, plus an Export button (Excel/CSV of the games in the list)
+- Filters: All teams, Any picked hero, Any banned hero, Any date (or Custom range…), **Clear all**, and an Export button (Excel/CSV of the games in the list)
 - Buttons: **Add result manually**, **+ New match**
-- Table: Team A, score, Team B, Format (BO3/BO5), Date, Status (Not started / In progress in blue / Finished), Open button and `···`
+- Table: Team A, score, Team B, Format (BO3/BO5), Date (click the header to change the order), Status (Not started / In progress in blue / Finished), Open button and `···` (Remove match / Restore match; a removed match is hidden but its games stay in the rankings)
 - Pagination (Previous / 1 / 2 / Next)
+
+#### 4.3.1 Create match (`newmatch`)
+
+- Fields: **Team A** VS **Team B** (team IDs), **Best of** 1 / 3 / 5 / 7 (default 3), **Start date**
+- Red notes under the form: "Choose two different teams." (buttons disabled) · "This match already exists. Create opens it instead of making a second one." (same teams, date and format)
+- Buttons: **Create & set up game 1** (→ Create game in Match Controller) / **Create only** (→ Match detail, toast "Match created")
+- Fewer than 2 teams: "Add at least two teams first." + **Go to Teams**
+
+#### 4.3.2 Match detail (`matchdetail`)
+
+- Title: `BAC vs HN` + status chip (● Live · Game n / Finished / In progress / Not started)
+- Actions: live → **● Open controller**; not finished → **Add game by hand** + **Set up game n ›** (disabled with the tooltip "Another game is live" while another game runs); finished → none
+- `···`: Edit match · Remove match / Restore match
+- Scoreboard: both logos, score `2 – 0`, the losing side dimmed once finished; under it `BO3 · First to 2 wins · 2 Dec 2026`
+- **Games** table: Game, Blue, Red, Draft (hero icons of all 10 picks), Winner (+ "edited" tag), Time. A game without a winner shows "Unfinished" / "Not counted". Click a row → Game detail
+- No games: "No games played yet."
+- **Edit match** dialog: Best of (`BO3 · first to 2`; locked once a game is played, with the note "The format is locked because N games have been played."), Date; Cancel / Save
+
+#### 4.3.3 Game detail (`game`)
+
+- Title: `BAC vs HN · Game 1` + "edited by hand" tag when edited; **Edit all fields** (→ 4.3.4); `···` → Delete game (confirm "… is deleted for good. Rankings change.")
+- Summary line: winner · duration · date · BO
+- Two boxes (Blue, Red), the winner marked **Won**, ban icons in the box header
+- Table: role (TOP/JUN/MID/BOT/SUP), Player, Hero (icon + name), K/D/A, Gold (`7.1k`), Score, Spell and Ench. (only when any player has them), Items (icons)
+
+#### 4.3.4 Add result manually / Edit all fields (`manual`)
+
+One form for both: entering a game by hand, and correcting a saved game.
+
+- Title row: **Cancel**, **Save game**
+- Top box
+  | Field | Add manually | Edit all fields |
+  | --- | --- | --- |
+  | Match | Dropdown of matches | Locked 🔒 ("cannot be moved") |
+  | Game | Numbered automatically 🔒 | 🔒 |
+  | Sides | BLUE team ⇄ RED team (swap moves players and bans too) | same |
+  | Winner | Dropdown (Choose…) | Locked 🔒 (read from the game) |
+  | Duration | `mm:ss` | Locked 🔒 |
+  | Date | Date picker | Date picker |
+- One box per side: **Bans** (4 hero dropdowns), then 5 rows with Role, Name (pre-filled from the team's main players), Hero, K, D, A, Gold, Score, Spell, Ench., Items (6 dropdowns)
+- Save without a winner: toast "Choose the winner"
+- Saved games are marked `edited` ("edited by hand"). Toasts: "Game 3 saved" / 'Game updated – marked "edited by hand"'
+- No match exists: "Create a match first." + **+ New match**
 
 ### 4.4 Teams and Team detail
 
@@ -136,16 +207,72 @@ Team `···` menu: Edit, Remove (a removed team stays in old games but can't be
 
 ### 4.5 Match Controller (`live`)
 
-1. **Create game**: choose a match (unfinished only), swap Blue/Red sides, choose the scenes to use (the last set is remembered); the start button always sticks to the bottom of the page
-2. **Live**: Detection status (read from Detection Studio's `detect_status.json`), Scenes list (switches scene automatically when real data reports the game phase), Live data for all 10 players, **Clean output** = a window showing only the on-air scene for OBS to capture (can choose which display to open full screen)
-3. **End of game**: Winner (auto-filled from the MVP badge if Detect saw the Summary screen), Duration; if several match ids were seen, the user picks one
-   - Save → saves the game (section 5.4) and goes to Match detail
-   - Close without saving → kept as an autosave for that game; reopening the same game offers to restore it
-   - Keep playing → closes the dialog
+Two states: **Create game** (no game running) and **Live** (a game is running).
+
+**Create game**
+
+- Left column **Matches to play** (unfinished only): both teams, current score, `Game n · BO3`; **+ New match** below
+- Right box for the chosen match
+  - Autosave found: banner "This game has an autosave at mm:ss." **Restore** / **Start fresh**
+  - `Game 3 · BO3 · first to 2 wins · 18 Dec 2026`
+  - Side cards **Blue side** / **Red side**: logo, ID, full name, wins in this match; **⇄ Swap** between them. Default: team A is Blue in odd games, Red in even games
+  - **Scenes** `· 4 of 5 selected` + `Overlay project <name> Change ↻` (↻ = get the latest scenes). Scene cards show a live thumbnail; click to turn on/off ("Click a scene to turn it on or off for this game.")
+  - No scenes yet: "No scenes yet · 1 Design and save scenes in Overlay Studio · 2 Import them here · 3 Pick the ones for this game" + **Import from Overlay Studio**
+  - **Choose an Overlay Studio project** dialog: list of projects + **+ Add scenes from a file…**
+  - **Create game n** (large, disabled with no scenes selected)
+- No unfinished match: "No matches waiting" + **+ New match**
+
+**Live: header**
+
+- `BAC vs HN`, `Game 3 · BO3 · date · 12:48 (clock) · ● Detecting / Detect off · Autosaved 4s ago` (a copy is saved every 10 s)
+- On-air status: `On air · <scene>` or `Nothing on air`; **End & save** button
+- If the open Detection / Overlay Studio profile differs from the tournament's: banner "Detection has X open, this tournament uses Y." **Switch**
+- Tabs **Controller** / **Live data**
+
+**Controller tab**
+
+| Area | Content |
+| --- | --- |
+| Detection | Steps from Detection Studio (default: Ban / Pick → Gameplay (Battle Stats) → Summary), current step "Detecting now", done steps ✓. **AUTO** switch = follow the game screen; clicking a step holds it there ("Held here") and turns AUTO off. **Start detect / Stop detect**, **↻** Refresh detection (confirm: names and players are sent again; the clock keeps running) |
+| Monitors | **PREVIEW** → **OUTPUT** (shows "OUTPUT · ON AIR" in red when live), both render the real scene |
+| Scene buttons | Thumbnail per selected scene, keys **1–9**; click = load into Preview (with the chosen transition) |
+| Output button | `Output ▶ <scene>` **Space** puts Preview on air. On air: `● On air <scene> · Clear Esc` takes it off. If Clean output isn't running, it opens full screen first |
+| Transition ▾ | Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (Video file, Cut at ms). Length in ms for Fade / Fade to black / Slide |
+| Clean output ▾ | Chip `Clean output · Window / Display 2` or `Clean output off`. Popover: Running / Not running, **Show as** In a window / Full screen, **Monitor** (full screen), size · background · **Change** (→ Settings), **Start clean output / Stop** |
+
+**Clean output** = `output.html`, a separate window ("NREL Engine – Clean output") that shows only the on-air scene for OBS Window Capture. Background and size come from Settings. If the browser blocks the window: toast "allow pop-ups for this page".
+
+**Live data tab** (refreshes every second)
+
+- Stat strip: Scene, Phase, Game clock, Draft action, Draft timer, Acting (players picking now), Winner (MVP badge)
+- Kills and gold bar: Blue kills vs Red kills, team gold
+- One table per side + ban icons: role, Player (from the team's roster), Hero (or "picking"), K/D/A, Gold, Status (alive / dead with respawn seconds), Items
+- Footer: "Read from Detection Studio · <match id> · updated hh:mm:ss"
+
+**End & save game n** (dialog)
+
+- **Detected matches** (only when several match ids were seen): radio list with "seen at mm:ss", the last marked "latest"
+- **Winner**: two big buttons BLUE / RED. Filled from the MVP badge when Detect saw the Summary screen ("Filled in from the MVP badge. Check it before saving."), otherwise "Detection didn't see the Summary screen. Choose the winner."
+- **Duration** (mm:ss, editable)
+- Buttons: **Close without saving** (red text, confirm; kept as an autosave that Create game offers to restore) · **Keep playing** · **Save game** (disabled until a winner is chosen)
+- Save: the game is written with the first 5 main players of each team, detection stops, → Match detail, toast "Game 3 saved – BAC wins"
 
 ### 4.6 Detection Asset
 
-Picture groups used by Detect: Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18. Each group shows Folders and Pictures; Detection profile selector at the top.
+Pictures Detect compares against, organized in bundles (e.g. Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18). Detection profile bar at the top.
+
+- Left: bundle list (name, picture count), `···` Duplicate bundle / Delete bundle (confirm: picture files stay on disk), **+ New bundle**
+- Bundle box: **Bundle name**, "Saved ✓" (saves immediately)
+- **Advanced** (collapsed, summary shows `id · type · size`)
+  | Field | Hint |
+  | --- | --- |
+  | ID | The key Detection uses |
+  | Type | Pictures or a digit font |
+  | Compare size | Pictures are shrunk to this |
+  | Empty-slot names | Names that mean "nothing here" (e.g. None, Empty) |
+- **Folders**: **+ Add folder**; each folder shows its name, full path, picture count, **Open**, **Remove**
+- **Pictures · N**: Search pictures, **+ Add pictures** (copied into the bundle), folder filter tabs (All / per folder) when there are several folders
+- Near-duplicate names are flagged ⚠ ("close to …"); the **⚠ N may be duplicates** button filters to them
 
 ### 4.7 Overlays Asset
 
@@ -174,7 +301,14 @@ Library of pictures and videos used by overlays, organized in **bundles**, e.g. 
 
 ### 4.8 Settings
 
-Output: background of the Output window and Canvas size (1920×1080 etc., or Custom 320–7680 px). Open windows update immediately.
+**Output**: how the Clean output window looks to OBS (started and stopped in Match Controller).
+
+| Setting | Options |
+| --- | --- |
+| Background | **Black** (plain; fine for full-screen graphics or a Luma Key) · **Magenta** (add a Color Key filter in OBS) · **Transparent** (turn on "Allow transparency" in OBS Window Capture). The hint under the buttons explains the selected one |
+| Canvas size | 1920 × 1080 · 1280 × 720 · 2560 × 1440 · Custom (W × H, 320–7680 px). "Match your OBS canvas" |
+
+The open Clean output window updates right away.
 
 ### 4.9 Overlay Studio (`studio.html`)
 

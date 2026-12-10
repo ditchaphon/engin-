@@ -91,21 +91,92 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 ### 4.1 Tournaments (หน้าแรก)
 
+- หัว: "Your tournaments" + จำนวน, มีช่อง Search เมื่อมีทัวร์ตั้งแต่ 6 อันขึ้นไป
+- การ์ดแบ่งเป็น **Now & upcoming** และ **Finished** (ตามวันจบ)
 - การ์ดทัวร์: โลโก้ (หรือตัวย่อจากชื่อ เช่น Winter Cup → **WC**), ชื่อ (ขึ้นได้ 2 บรรทัด), เส้นเวลาวันเริ่ม–วันจบ, จำนวน Teams และ Matches
 - **ไม่มี badge สถานะ** (ONGOING ฯลฯ) ถูกเอาออกตามแบบ
-- ปุ่ม `···` บนการ์ด: เมนูของทัวร์นั้น
+- ปุ่ม `···` บนการ์ด: Open · Edit · Show in folder · Remove from list (ถามยืนยัน "Its files stay in <โฟลเดอร์>", toast "Removed from list – files kept")
 - ปุ่มบนขวา: **Import folder** (เพิ่มโฟลเดอร์ทัวร์ที่มีอยู่ ต้องมี `tournament.json`), **+ New tournament**
+- ยังไม่มีทัวร์: empty state "No tournaments yet" พร้อม 2 ปุ่มเดียวกัน
+
+**หน้าต่าง New tournament / Edit tournament**
+
+| ช่อง | หมายเหตุ |
+| --- | --- |
+| Name | บังคับ ปุ่ม Create กดไม่ได้จนกว่าจะพิมพ์ |
+| Start, End | ตัวเลือกวันที่ |
+| Save in | เฉพาะตอนสร้าง: โฟลเดอร์ + **Change…** ข้อความใต้ช่องบอกผล เช่น "Saved to Documents\NREL Tournaments\Winter Cup" |
+
+ปุ่ม: Cancel / **Create** (เปิดทัวร์ใหม่ทันที toast "Tournament created") หรือ **Save** ตอนแก้ไข
 
 ### 4.2 Dashboard
 
-กล่องสรุป: Next match / Live now (คลิกไป Match Controller), Matches finished, Games saved, Teams
+- แถวหัว: **Export data** (กดไม่ได้ถ้ายังไม่มีเกม) → ดาวน์โหลด `<ทัวร์> - rankings.xlsx` มี 3 ชีต (Team, Player, Hero ranking)
+- แถวสรุป
+  | กล่อง | เนื้อหา |
+  | --- | --- |
+  | Next match | ทีม + วันที่, **Set up game** (→ Match Controller) มีเกมสด: "● Live now", Game n, **Open controller** จบหมดแล้ว: "Every match is finished" + **+ New match** |
+  | Matches | จบแล้ว / ทั้งหมด |
+  | Games | ที่บันทึกแล้ว |
+  | Teams | ในทัวร์นี้ |
+- แท็บ **Team ranking / Player ranking / Hero ranking** + ช่อง Search
+  | แท็บ | คอลัมน์ | เรียงตาม |
+  | --- | --- | --- |
+  | Team ranking | #, Team, Games, W, L, WR, Kills/g, Deaths/g, Gold/g | Win rate แล้วจำนวนชนะ |
+  | Player ranking | #, Player, Team, Role, Games, WR, K/D/A, KDA, Score, Most played | Score เฉลี่ย |
+  | Hero ranking | #, Hero, Picks, Win rate, Bans (15 อันดับแรก) | Picks แล้ว Bans |
+- Hero ranking มีสวิตช์ **Full table**: ฮีโร่ทั้งหมด คอลัมน์ Σ, W, L, WR, %T (ถูกเลือกกี่ % ของเกม), Blue picks, Blue WR, Red picks, Red WR, Bans, Blue bans, Red bans คลิกหัวคอลัมน์เพื่อเรียง
+- ยังไม่มีเกม: "No saved games yet. Rankings fill in after the first game is saved." + **Create a game**
 
 ### 4.3 Match
 
-- ตัวกรอง: All teams, Any picked hero, Any banned hero, Any date และปุ่ม Export (Excel/CSV ของเกมในรายการ)
+- ตัวกรอง: All teams, Any picked hero, Any banned hero, Any date (หรือ Custom range…), **Clear all** และปุ่ม Export (Excel/CSV ของเกมในรายการ)
 - ปุ่ม: **Add result manually**, **+ New match**
-- ตาราง: ทีม A สกอร์ ทีม B, Format (BO3/BO5), Date, Status (Not started / In progress สีฟ้า / Finished), ปุ่ม Open และ `···`
+- ตาราง: ทีม A สกอร์ ทีม B, Format (BO3/BO5), Date (คลิกหัวเพื่อสลับลำดับ), Status (Not started / In progress สีฟ้า / Finished), ปุ่ม Open และ `···` (Remove match / Restore match แมตช์ที่ลบถูกซ่อน แต่เกมยังนับในอันดับ)
 - แบ่งหน้า (Previous / 1 / 2 / Next)
+
+#### 4.3.1 Create match (`newmatch`)
+
+- ช่อง: **Team A** VS **Team B** (ID ทีม), **Best of** 1 / 3 / 5 / 7 (ค่าเริ่มต้น 3), **Start date**
+- ข้อความแดงใต้ฟอร์ม: "Choose two different teams." (ปุ่มกดไม่ได้) · "This match already exists. Create opens it instead of making a second one." (ทีม วันที่ และรูปแบบซ้ำ)
+- ปุ่ม: **Create & set up game 1** (→ Create game ใน Match Controller) / **Create only** (→ Match detail, toast "Match created")
+- มีทีมไม่ถึง 2 ทีม: "Add at least two teams first." + **Go to Teams**
+
+#### 4.3.2 Match detail (`matchdetail`)
+
+- หัว: `BAC vs HN` + ชิปสถานะ (● Live · Game n / Finished / In progress / Not started)
+- ปุ่ม: กำลังสด → **● Open controller**, ยังไม่จบ → **Add game by hand** + **Set up game n ›** (กดไม่ได้ และขึ้น "Another game is live" ถ้ามีเกมอื่นสดอยู่), จบแล้ว → ไม่มีปุ่ม
+- `···`: Edit match · Remove match / Restore match
+- กระดานสกอร์: โลโก้ 2 ทีม, สกอร์ `2 – 0`, ฝั่งแพ้จางลงเมื่อจบ ใต้กระดาน `BO3 · First to 2 wins · 2 Dec 2026`
+- ตาราง **Games**: Game, Blue, Red, Draft (ไอคอนฮีโร่ 10 ตัว), Winner (+ ป้าย "edited"), Time เกมที่ยังไม่มีผู้ชนะแสดง "Unfinished" / "Not counted" คลิกแถว → Game detail
+- ยังไม่มีเกม: "No games played yet."
+- หน้าต่าง **Edit match**: Best of (`BO3 · first to 2` ล็อกเมื่อเล่นไปแล้ว พร้อมข้อความ "The format is locked because N games have been played."), Date; Cancel / Save
+
+#### 4.3.3 Game detail (`game`)
+
+- หัว: `BAC vs HN · Game 1` + ป้าย "edited by hand" ถ้าแก้ด้วยมือ, **Edit all fields** (→ 4.3.4), `···` → Delete game (ถามยืนยัน "… is deleted for good. Rankings change.")
+- บรรทัดสรุป: ผู้ชนะ · ความยาวเกม · วันที่ · BO
+- 2 กล่อง (Blue, Red) ฝั่งชนะมีป้าย **Won** ไอคอนแบนอยู่หัวกล่อง
+- ตาราง: ตำแหน่ง (TOP/JUN/MID/BOT/SUP), Player, Hero (ไอคอน + ชื่อ), K/D/A, Gold (`7.1k`), Score, Spell และ Ench. (แสดงเมื่อมีข้อมูล), Items (ไอคอน)
+
+#### 4.3.4 Add result manually / Edit all fields (`manual`)
+
+ฟอร์มเดียวใช้ 2 กรณี: กรอกผลเกมเอง และแก้ผลเกมที่บันทึกแล้ว
+
+- แถวหัว: **Cancel**, **Save game**
+- กล่องบน
+  | ช่อง | กรอกเอง | Edit all fields |
+  | --- | --- | --- |
+  | Match | dropdown แมตช์ | ล็อก 🔒 ("cannot be moved") |
+  | Game | เลขอัตโนมัติ 🔒 | 🔒 |
+  | Sides | ทีม BLUE ⇄ ทีม RED (สลับผู้เล่นและแบนไปด้วย) | เหมือนกัน |
+  | Winner | dropdown (Choose…) | ล็อก 🔒 (อ่านจากเกม) |
+  | Duration | `mm:ss` | ล็อก 🔒 |
+  | Date | ตัวเลือกวันที่ | ตัวเลือกวันที่ |
+- กล่องละฝั่ง: **Bans** (dropdown ฮีโร่ 4 ช่อง) แล้ว 5 แถว: Role, Name (เติมจากผู้เล่น main ของทีม), Hero, K, D, A, Gold, Score, Spell, Ench., Items (dropdown 6 ช่อง)
+- กด Save โดยยังไม่เลือกผู้ชนะ: toast "Choose the winner"
+- เกมที่บันทึกจากหน้านี้ถูกติดป้าย `edited` ("edited by hand") toast: "Game 3 saved" / 'Game updated – marked "edited by hand"'
+- ยังไม่มีแมตช์: "Create a match first." + **+ New match**
 
 ### 4.4 Teams และ Team detail
 
@@ -137,16 +208,72 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 ### 4.5 Match Controller (`live`)
 
-1. **Create game**: เลือกแมตช์ (เฉพาะที่ยังไม่จบ), สลับฝั่ง Blue/Red, เลือก scene ที่จะใช้ (จำชุดล่าสุดไว้), ปุ่มเริ่มติดขอบล่างของหน้าเสมอ
-2. **Live**: สถานะ Detection (อ่านจาก `detect_status.json` ของ Detection Studio), รายการ Scenes (สลับ scene อัตโนมัติเมื่อข้อมูลจริงบอกช่วงเกม), Live data ของผู้เล่นทั้ง 10 คน, **Clean output** = หน้าต่างที่แสดงเฉพาะ scene ที่ขึ้นจอ ให้ OBS จับภาพ (เลือกจอที่จะเปิดเต็มจอได้)
-3. **จบเกม**: Winner (เติมอัตโนมัติจาก MVP badge ถ้า Detect เห็นหน้า Summary), Duration, ถ้าเจอ match id หลายตัวให้เลือก
-   - Save → บันทึกเกม (ข้อ 5.4) ไปหน้า Match detail
-   - Close without saving → เก็บเป็น autosave ของเกมนั้น เปิดเกมเดิมใหม่จะถามกู้คืน
-   - Keep playing → ปิดหน้าต่าง
+มี 2 สถานะ: **Create game** (ยังไม่มีเกมสด) และ **Live** (มีเกมสดอยู่)
+
+**Create game**
+
+- คอลัมน์ซ้าย **Matches to play** (เฉพาะที่ยังไม่จบ): 2 ทีม, สกอร์ตอนนี้, `Game n · BO3` และ **+ New match** ด้านล่าง
+- กล่องขวาของแมตช์ที่เลือก
+  - มี autosave: แถบ "This game has an autosave at mm:ss." **Restore** / **Start fresh**
+  - `Game 3 · BO3 · first to 2 wins · 18 Dec 2026`
+  - การ์ด **Blue side** / **Red side**: โลโก้, ID, ชื่อเต็ม, จำนวนชนะในแมตช์นี้ และปุ่ม **⇄ Swap** ตรงกลาง ค่าเริ่มต้น: ทีม A เป็น Blue ในเกมคี่ เป็น Red ในเกมคู่
+  - **Scenes** `· 4 of 5 selected` + `Overlay project <ชื่อ> Change ↻` (↻ = ดึง scene ล่าสุด) การ์ด scene แสดงภาพจริงขนาดย่อ คลิกเพื่อเปิด/ปิด ("Click a scene to turn it on or off for this game.")
+  - ยังไม่มี scene: "No scenes yet · 1 Design and save scenes in Overlay Studio · 2 Import them here · 3 Pick the ones for this game" + **Import from Overlay Studio**
+  - หน้าต่าง **Choose an Overlay Studio project**: รายการโปรเจกต์ + **+ Add scenes from a file…**
+  - ปุ่มใหญ่ **Create game n** (กดไม่ได้ถ้าไม่ได้เลือก scene)
+- ไม่มีแมตช์ค้าง: "No matches waiting" + **+ New match**
+
+**Live: ส่วนหัว**
+
+- `BAC vs HN`, `Game 3 · BO3 · วันที่ · 12:48 (นาฬิกา) · ● Detecting / Detect off · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
+- สถานะขึ้นจอ: `On air · <scene>` หรือ `Nothing on air` และปุ่ม **End & save**
+- ถ้า profile ที่เปิดอยู่ใน Detection / Overlay Studio ไม่ตรงกับของทัวร์: แถบ "Detection has X open, this tournament uses Y." **Switch**
+- แท็บ **Controller** / **Live data**
+
+**แท็บ Controller**
+
+| ส่วน | เนื้อหา |
+| --- | --- |
+| Detection | ขั้นตอนจาก Detection Studio (ค่าเริ่มต้น: Ban / Pick → Gameplay (Battle Stats) → Summary) ขั้นปัจจุบันขึ้น "Detecting now" ขั้นที่ผ่านแล้วมี ✓ สวิตช์ **AUTO** = ตามหน้าจอเกมเอง, คลิกขั้นไหน = ค้างไว้ที่ขั้นนั้น ("Held here") และปิด AUTO ปุ่ม **Start detect / Stop detect** และ **↻** Refresh detection (ถามยืนยัน: ส่งชื่อทีมและผู้เล่นใหม่ นาฬิกาเดินต่อ) |
+| จอ Monitor | **PREVIEW** → **OUTPUT** (ขึ้น "OUTPUT · ON AIR" สีแดงเมื่อสด) ทั้งสองจอแสดง scene จริง |
+| ปุ่ม scene | ภาพย่อของ scene ที่เลือกไว้ ปุ่มลัด **1–9** คลิก = โหลดเข้า Preview (ด้วย transition ที่ตั้งไว้) |
+| ปุ่ม Output | `Output ▶ <scene>` **Space** ส่ง Preview ขึ้นจอ ขณะสด: `● On air <scene> · Clear Esc` เอาลง ถ้า Clean output ยังไม่เปิด จะเปิดเต็มจอให้ก่อน |
+| Transition ▾ | Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (ไฟล์วิดีโอ, Cut at ms) และ Length (ms) สำหรับ Fade / Fade to black / Slide |
+| Clean output ▾ | ชิป `Clean output · Window / Display 2` หรือ `Clean output off` กล่องที่เปิดขึ้น: Running / Not running, **Show as** In a window / Full screen, **Monitor** (เมื่อเต็มจอ), ขนาด · พื้นหลัง · **Change** (→ Settings), **Start clean output / Stop** |
+
+**Clean output** = `output.html` หน้าต่างแยก ("NREL Engine – Clean output") แสดงเฉพาะ scene ที่ขึ้นจอ ให้ OBS จับด้วย Window Capture พื้นหลังและขนาดมาจาก Settings ถ้าเบราว์เซอร์บล็อกหน้าต่าง: toast "allow pop-ups for this page"
+
+**แท็บ Live data** (อัปเดตทุกวินาที)
+
+- แถบตัวเลข: Scene, Phase, Game clock, Draft action, Draft timer, Acting (ผู้เล่นที่กำลังเลือก), Winner (MVP badge)
+- แถบ kills และ gold: kills ฝั่งน้ำเงินกับแดง และ gold ของทีม
+- ตารางละฝั่ง + ไอคอนแบน: ตำแหน่ง, Player (จากรายชื่อทีม), Hero (หรือ "picking"), K/D/A, Gold, Status (alive / dead พร้อมวินาทีเกิดใหม่), Items
+- ท้าย: "Read from Detection Studio · <match id> · updated hh:mm:ss"
+
+**End & save game n** (หน้าต่าง)
+
+- **Detected matches** (เฉพาะเมื่อเจอ match id หลายตัว): รายการให้เลือก พร้อม "seen at mm:ss" ตัวสุดท้ายมีป้าย "latest"
+- **Winner**: ปุ่มใหญ่ BLUE / RED เติมจาก MVP badge ถ้า Detect เห็นหน้า Summary ("Filled in from the MVP badge. Check it before saving.") ถ้าไม่เห็น: "Detection didn't see the Summary screen. Choose the winner."
+- **Duration** (mm:ss แก้ได้)
+- ปุ่ม: **Close without saving** (ตัวแดง ถามยืนยัน เก็บเป็น autosave ให้ Create game เสนอกู้คืน) · **Keep playing** · **Save game** (กดไม่ได้จนกว่าจะเลือกผู้ชนะ)
+- Save: บันทึกเกมด้วยผู้เล่น main 5 คนแรกของแต่ละทีม, หยุด detect, → Match detail, toast "Game 3 saved – BAC wins"
 
 ### 4.6 Detection Asset
 
-รายการกลุ่มรูปที่ Detect ใช้: Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18 แต่ละกลุ่มแสดง Folders และ Pictures, เลือก Detection profile ด้านบน
+รูปที่ Detect ใช้เทียบ แบ่งเป็น bundle (เช่น Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18) มีแถบเลือก Detection profile ด้านบน
+
+- ซ้าย: รายการ bundle (ชื่อ, จำนวนรูป), `···` Duplicate bundle / Delete bundle (ถามยืนยัน ไฟล์รูปยังอยู่บนดิสก์), **+ New bundle**
+- กล่อง bundle: **Bundle name**, "Saved ✓" (บันทึกทันที)
+- **Advanced** (พับไว้ แสดงสรุป `id · type · size`)
+  | ช่อง | คำอธิบายใต้ช่อง |
+  | --- | --- |
+  | ID | The key Detection uses |
+  | Type | Pictures or a digit font |
+  | Compare size | Pictures are shrunk to this |
+  | Empty-slot names | Names that mean "nothing here" (เช่น None, Empty) |
+- **Folders**: **+ Add folder** แต่ละโฟลเดอร์แสดงชื่อ ที่อยู่เต็ม จำนวนรูป ปุ่ม **Open**, **Remove**
+- **Pictures · N**: ช่อง Search pictures, **+ Add pictures** (คัดลอกเข้า bundle), แท็บกรองตามโฟลเดอร์ (All / แต่ละโฟลเดอร์) เมื่อมีหลายโฟลเดอร์
+- รูปที่ชื่อใกล้กันมีเครื่องหมาย ⚠ ("close to …") ปุ่ม **⚠ N may be duplicates** กรองให้เห็นเฉพาะรูปเหล่านั้น
 
 ### 4.7 Overlays Asset
 
@@ -175,7 +302,14 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 ### 4.8 Settings
 
-Output: Background ของหน้าต่าง Output และ Canvas size (1920×1080 ฯลฯ หรือ Custom 320–7680 px) หน้าต่างที่เปิดอยู่อัปเดตทันที
+**Output**: หน้าตาของหน้าต่าง Clean output ที่ OBS เห็น (เปิด/ปิดจาก Match Controller)
+
+| การตั้งค่า | ตัวเลือก |
+| --- | --- |
+| Background | **Black** (ดำล้วน ใช้กับกราฟิกเต็มจอหรือ Luma Key) · **Magenta** (ใส่ Color Key filter ใน OBS) · **Transparent** (เปิด "Allow transparency" ใน Window Capture ของ OBS) ข้อความใต้ปุ่มอธิบายตัวที่เลือก |
+| Canvas size | 1920 × 1080 · 1280 × 720 · 2560 × 1440 · Custom (W × H, 320–7680 px) "Match your OBS canvas" |
+
+หน้าต่าง Clean output ที่เปิดอยู่อัปเดตทันที
 
 ### 4.9 Overlay Studio (`studio.html`)
 
