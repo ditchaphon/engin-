@@ -179,8 +179,12 @@ One form for both: entering a game by hand, and correcting a saved game.
 
 ### 4.4 Teams and Team detail
 
-**Teams**: team cards (logo or initials, name, ID, number of main players), a + New team card, **Import teams…** button, Show removed switch
-Team `···` menu: Edit, Remove (a removed team stays in old games but can't be picked for new matches, and can be restored)
+**Teams**: team cards (logo or initials, name, ID, number of main players), a **+ New team** card, **Import teams…** button, **Show removed (N)** switch (only when a team was removed)
+
+- Click a card → Team detail
+- Team `···` menu: **Edit** (opens Team detail, same as clicking the card), **Remove** (confirm: the team stays in old games but can't be picked for new matches; can be restored). A removed team's menu has only **Restore**
+- **+ New team**: no dialog. Creates a team right away with a placeholder name and ID (`TEAM7`), opens its Team detail, toast "Team created". The user renames it there and presses Save changes
+- Neither Edit nor New team has a window of its own: all team editing happens on Team detail
 
 **Team detail**
 
@@ -517,6 +521,8 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | Hiding `+ Video` on each row | Not decided (currently shown muted) |
 | Narrow screens (< ~600 px) | Overlays table scrolls slightly sideways; "Saved ✓" overlaps the bundle type label (acceptable for desktop) |
 | `Ban.png` in the icon folder | Proposed as a new hero during import; the user must choose Skip |
+| + New team creates the team before Save | The empty `TEAM7` team stays in the list if the user leaves without editing; the page shows "All changes saved" and the name field isn't focused. Proposed: open a new team as a draft that is only added on Save |
+| Edit in the team `···` menu | Does the same as clicking the card |
 | Tablet testing and testing with real users | Not done yet (see UX-REVIEW.md) |
 
 ---
