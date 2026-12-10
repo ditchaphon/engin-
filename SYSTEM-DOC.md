@@ -1,234 +1,235 @@
-# NREL Engine · System Document (สำหรับ Dev)
+# NREL Engine · System Document (for developers)
 
-เอกสารนี้อธิบายระบบตามแบบที่ออกแบบเสร็จแล้วใน prototype (repo นี้) ให้ Dev นำไปสร้างแอปจริง
-อ่านคู่กับ prototype ที่รันได้ทันที เพราะหน้าตาและพฤติกรรมในเอกสารนี้อ้างอิงจาก prototype ทั้งหมด
+This document describes the system as designed in the finished prototype (this repo), so developers can build the real app.
+Read it alongside the prototype: every screen and behavior described here is taken from it.
 
-- Prototype บนเว็บ: https://ditchaphon.github.io/engin-/
-- รันในเครื่อง: `node server.js` แล้วเปิด http://127.0.0.1:5600/ (หรือดับเบิลคลิก `start-studio.bat`)
-- เอกสารที่เกี่ยวข้อง: [INTEGRATION.md](INTEGRATION.md) (การเชื่อม Overlay Studio กับระบบหลัก), [UX-REVIEW.md](UX-REVIEW.md) (ผลรีวิว UX และเหตุผลของการออกแบบ)
+- Prototype on the web: https://ditchaphon.github.io/engin-/
+- Run locally: `node server.js`, then open http://127.0.0.1:5600/ (or double-click `start-studio.bat`)
+- Related documents: [INTEGRATION.md](INTEGRATION.md) (how Overlay Studio connects to the main system), [UX-REVIEW.md](UX-REVIEW.md) (UX review results and design rationale)
+- Thai version: [SYSTEM-DOC.th.md](SYSTEM-DOC.th.md)
 
 ---
 
-## 1. ขอบเขต: อะไรคือแบบ อะไรคือของจริง
+## 1. Scope: what is design, what must be built for real
 
-Prototype นี้เป็น **งานออกแบบ** หน้าตา ลำดับขั้นตอน ข้อความ และกฎการทำงานในเอกสารนี้คือสิ่งที่ต้องทำตาม
-แต่ข้อมูลหลายส่วนเป็นข้อมูลจำลอง (mock) Dev ต้องทำของจริงแทน
+This prototype is **design work**. The screens, step order, wording and behavior rules in this document are what to build.
+Many data sources, however, are mock data. Developers must replace them with the real thing.
 
-| ส่วน | ใน prototype | ที่ต้องทำในแอปจริง |
+| Area | In the prototype | In the real app |
 | --- | --- | --- |
-| การบันทึกข้อมูลทัวร์นาเมนต์ | แก้ในหน่วยความจำเท่านั้น รีโหลดแล้วหาย (อ่านจากดิสก์ได้ แต่ยังไม่เขียนกลับ) | เขียนกลับลงโฟลเดอร์ทัวร์ (ข้อ 5) ทุกครั้งที่กด Save หรือบันทึกเกม |
-| ทัวร์ตัวอย่าง Winter Cup (Sample) | สร้างจากโค้ด (`sampleTour()`) ไม่บันทึก | ไม่ต้องมีในแอปจริง หรือมีเป็น demo แบบอ่านอย่างเดียว |
-| ข้อมูลสดระหว่างแข่ง (Live data) | ถ้า Detection Studio ไม่ส่งข้อมูล จะใช้ข้อมูลจำลอง (`mockSnap()`) | อ่าน snapshot จริงจาก ROV Detect เท่านั้น ห้ามแสดงข้อมูลจำลองบนจอจริง |
-| คลิปตัวอย่างในหน้าต่างเลือกวิดีโอ | ถ้าอ่านโฟลเดอร์ไม่ได้ จะแสดงรูปฮีโร่ขยับ 4 แบบแทนคลิป | แสดงเฉพาะไฟล์จริง และขึ้น empty state ถ้าไม่มี |
-| รายชื่อไฟล์ตอน Import | ถ้าอ่านโฟลเดอร์ไม่ได้ จะใช้รายชื่อตัวอย่าง (Aurora, Kael, Sable, Vex ฯลฯ) | อ่านจากโฟลเดอร์จริงเท่านั้น ถ้าอ่านไม่ได้ให้แจ้ง error |
-| โปรไฟล์ Detection / Overlay | รายการคงที่ในโค้ด | อ่านจากโฟลเดอร์โปรไฟล์ของแต่ละแอป |
+| Saving tournament data | Edited in memory only; lost on reload (reads from disk, but never writes back) | Write back to the tournament folder (section 5) on every Save or saved game |
+| Winter Cup (Sample) tournament | Generated in code (`sampleTour()`), never saved | Not needed, or a read-only demo |
+| Live match data | If Detection Studio sends nothing, mock data is used (`mockSnap()`) | Read real snapshots from ROV Detect only. Never show mock data on air |
+| Sample clips in the video picker | If the folder can't be read, 4 animated hero pictures stand in for clips | Show real files only; show an empty state when there are none |
+| File list during Import | If the folder can't be read, sample names are used (Aurora, Kael, Sable, Vex, …) | Read the real folder only; show an error if it can't be read |
+| Detection / Overlay profiles | Fixed list in code | Read from each app's profile folder |
 
-**หลักการออกแบบที่ต้องคงไว้**
+**Design principles to keep**
 
-1. ปุ่มทุกปุ่มมองเห็นได้ตลอด ไม่ซ่อนไว้ให้เอาเมาส์ชี้ก่อน (ยกเว้นวิดีโอที่เล่นเมื่อชี้)
-2. ไม่มีแถบเตือนแบบ "ยังไม่เชื่อมต่อ" หรือ "หาไฟล์ไม่เจอ" ค้างบนหน้า ให้ใช้ empty state หรือ toast แทน
-3. การเพิ่มข้อมูลจำนวนมากใช้ **Import** และต้องมีหน้า **ตรวจสอบก่อนยืนยัน** เสมอ ข้อมูลไม่เปลี่ยนจนกว่าจะกดยืนยัน
-4. การแก้ข้อมูลทีมต้องกด **Save** (ข้อ 4.4) ส่วนการแก้ asset บันทึกทันที (มี "Saved ✓")
-5. คำบนปุ่มเป็น sentence case ภาษาอังกฤษ ปุ่มบอกผลลัพธ์ที่จะเกิด เช่น "Import 132 videos", "Update 135 heroes + add 3 new"
-6. การกระทำที่ย้อนไม่ได้ต้องถามยืนยัน (confirm) และบอกผลกระทบ เช่น "stays in old games"
+1. Every button is always visible. Nothing is hidden until hover (except videos, which play on hover).
+2. No persistent "not connected" or "file not found" banners. Use an empty state or a toast instead.
+3. Adding a lot of data uses **Import**, and Import always has a **review step before confirming**. Nothing changes until the user confirms.
+4. Team edits require **Save** (section 4.4). Asset edits save immediately (shown as "Saved ✓").
+5. Button labels are English sentence case and state the result, e.g. "Import 132 videos", "Update 135 heroes + add 3 new".
+6. Irreversible actions ask for confirmation and state the consequence, e.g. "stays in old games".
 
 ---
 
-## 2. แอปในระบบ
+## 2. Apps in the system
 
-| แอป | ไฟล์ใน prototype | หน้าที่ |
+| App | Prototype file | Role |
 | --- | --- | --- |
-| **Tournament Manager (TM)** | `index.html` | ศูนย์กลางข้อมูล: ทัวร์นาเมนต์ ทีม แมตช์ ผลเกม คลัง asset และ **Match Controller** ที่ใช้คุมเกมสด |
-| **Overlay Studio** | `studio.html` | เปิดเป็นหน้าต่างแยก ออกแบบกราฟิก overlay ทีละ scene ผูกข้อมูลจาก Detect |
-| **Detection Studio** | (แอปแยก ไม่อยู่ใน repo) | อ่านภาพเกมแล้วส่ง snapshot JSON ให้ TM และ renderer |
-| **Output / Player** | `output.html`, `player.html`, `renderer.js` | หน้าแสดงผลสำหรับ OBS: แสดงเฉพาะ scene ที่ขึ้นจอ พื้นหลังตาม Settings |
-| **Local server** | `server.js`, `pick.ps1` | เสิร์ฟไฟล์ อ่านโฟลเดอร์ทัวร์และ asset เปิดหน้าต่างเลือกไฟล์ของ Windows |
-| **Web version** | `sw.js`, `web.js` | ให้ prototype รันบน GitHub Pages ได้ โดยจำลอง API ด้วย Service Worker + IndexedDB |
+| **Tournament Manager (TM)** | `index.html` | Data hub: tournaments, teams, matches, game results, asset library, and the **Match Controller** used to run live games |
+| **Overlay Studio** | `studio.html` | Opens in its own window. Designs overlay graphics scene by scene and binds them to Detect data |
+| **Detection Studio** | (separate app, not in this repo) | Reads the game screen and sends snapshot JSON to TM and the renderer |
+| **Output / Player** | `output.html`, `player.html`, `renderer.js` | Display pages for OBS: show only the on-air scene, background per Settings |
+| **Local server** | `server.js`, `pick.ps1` | Serves files, reads tournament and asset folders, opens Windows file pickers |
+| **Web version** | `sw.js`, `web.js` | Lets the prototype run on GitHub Pages by emulating the API with a Service Worker + IndexedDB |
 
-ความสัมพันธ์: TM เป็นเจ้าของข้อมูลทั้งหมด (ทีม ผู้เล่น คลังรูปและวิดีโอ) Overlay Studio ไม่เก็บ asset เอง แต่ได้รับจาก TM ผ่าน `OverlayRenderer.setAssets(heroes, items)` (ดู INTEGRATION.md)
+Relationship: TM owns all data (teams, players, picture and video library). Overlay Studio stores no assets of its own; it receives them from TM through `OverlayRenderer.setAssets(heroes, items)` (see INTEGRATION.md).
 
 ---
 
-## 3. โครงหน้าจอ TM
+## 3. TM screen structure
 
 ### 3.1 Layout
 
-- **Sidebar ซ้าย** (เมื่ออยู่ในทัวร์): โลโก้, `‹ All tournaments`, แล้วแบ่งกลุ่ม
+- **Left sidebar** (inside a tournament): logo, `‹ All tournaments`, then groups
   - TOURNAMENT: Dashboard, Match, Teams
   - GAME: Match Controller
   - ASSETS: Detection Asset, Overlays Asset
-  - STUDIO (opens separately): Overlay Studio ↗, Detection Studio ↗ (เปิดหน้าต่างใหม่)
-  - Settings อยู่ล่างสุด
-- **Header บน**: ปุ่ม ← (กลับหน้าแม่ ตามตาราง `PARENT`), ชื่อทัวร์สีเขียว (`S.tour.name`, ตัดด้วย … ถ้ายาว)
-- **Live bar**: เมื่อมีเกมสด แสดงแถบ `Live · …` นาฬิกา และปุ่ม "Open controller" ทุกหน้า
+  - STUDIO (opens separately): Overlay Studio ↗, Detection Studio ↗ (open a new window)
+  - Settings at the bottom
+- **Header**: ← button (goes to the parent page, per the `PARENT` table), tournament name in green (`S.tour.name`, truncated with … when long)
+- **Live bar**: while a game is live, every page shows a `Live · …` bar with a clock and an "Open controller" button
 
-### 3.2 แผนที่หน้า
+### 3.2 Page map
 
 ```
-Tournaments (หน้าแรก, ไม่มี sidebar)
-└─ [เปิดทัวร์] ─ Dashboard
-                ├─ Match ─ Create match / Match detail ─ Game detail / Add result manually
-                ├─ Teams ─ Team detail
-                ├─ Match Controller (Create game → Live)
-                ├─ Detection Asset
-                ├─ Overlays Asset
-                └─ Settings
+Tournaments (home, no sidebar)
+└─ [open a tournament] ─ Dashboard
+                        ├─ Match ─ Create match / Match detail ─ Game detail / Add result manually
+                        ├─ Teams ─ Team detail
+                        ├─ Match Controller (Create game → Live)
+                        ├─ Detection Asset
+                        ├─ Overlays Asset
+                        └─ Settings
 ```
 
-| หน้า (`PAGES.*`) | ปุ่ม ← กลับไป |
+| Page (`PAGES.*`) | ← goes back to |
 | --- | --- |
 | `tours` | — |
-| `dashboard`, `match`, `teams`, `live`, `detasset`, `ovasset`, `settings` | — (เข้าจาก sidebar) |
+| `dashboard`, `match`, `teams`, `live`, `detasset`, `ovasset`, `settings` | — (reached from the sidebar) |
 | `newmatch`, `matchdetail`, `manual` | Match |
-| `game` | Match detail (ถ้าเข้ามาจากที่นั่น) หรือ Match |
+| `game` | Match detail (if entered from there), otherwise Match |
 | `teamdetail` | Teams |
 
 ---
 
-## 4. รายละเอียดแต่ละหน้า
+## 4. Page details
 
-### 4.1 Tournaments (หน้าแรก)
+### 4.1 Tournaments (home)
 
-- การ์ดทัวร์: โลโก้ (หรือตัวย่อจากชื่อ เช่น Winter Cup → **WC**), ชื่อ (ขึ้นได้ 2 บรรทัด), เส้นเวลาวันเริ่ม–วันจบ, จำนวน Teams และ Matches
-- **ไม่มี badge สถานะ** (ONGOING ฯลฯ) ถูกเอาออกตามแบบ
-- ปุ่ม `···` บนการ์ด: เมนูของทัวร์นั้น
-- ปุ่มบนขวา: **Import folder** (เพิ่มโฟลเดอร์ทัวร์ที่มีอยู่ ต้องมี `tournament.json`), **+ New tournament**
+- Tournament card: logo (or initials from the name, e.g. Winter Cup → **WC**), name (up to 2 lines), start–end date timeline, number of Teams and Matches
+- **No status badge** (ONGOING etc.); removed by design
+- `···` on a card: menu for that tournament
+- Top-right buttons: **Import folder** (add an existing tournament folder; must contain `tournament.json`), **+ New tournament**
 
 ### 4.2 Dashboard
 
-กล่องสรุป: Next match / Live now (คลิกไป Match Controller), Matches finished, Games saved, Teams
+Summary boxes: Next match / Live now (click to go to Match Controller), Matches finished, Games saved, Teams
 
 ### 4.3 Match
 
-- ตัวกรอง: All teams, Any picked hero, Any banned hero, Any date และปุ่ม Export (Excel/CSV ของเกมในรายการ)
-- ปุ่ม: **Add result manually**, **+ New match**
-- ตาราง: ทีม A สกอร์ ทีม B, Format (BO3/BO5), Date, Status (Not started / In progress สีฟ้า / Finished), ปุ่ม Open และ `···`
-- แบ่งหน้า (Previous / 1 / 2 / Next)
+- Filters: All teams, Any picked hero, Any banned hero, Any date, plus an Export button (Excel/CSV of the games in the list)
+- Buttons: **Add result manually**, **+ New match**
+- Table: Team A, score, Team B, Format (BO3/BO5), Date, Status (Not started / In progress in blue / Finished), Open button and `···`
+- Pagination (Previous / 1 / 2 / Next)
 
-### 4.4 Teams และ Team detail
+### 4.4 Teams and Team detail
 
-**Teams**: การ์ดทีม (โลโก้หรือตัวย่อ, ชื่อ, ID, จำนวนผู้เล่นหลัก), การ์ด + New team, ปุ่ม **Import teams…**, สวิตช์ Show removed
-เมนู `···` ของทีม: Edit, Remove (ทีมที่ถูกลบยังอยู่ในเกมเก่า แต่เลือกในแมตช์ใหม่ไม่ได้ และ Restore ได้)
+**Teams**: team cards (logo or initials, name, ID, number of main players), a + New team card, **Import teams…** button, Show removed switch
+Team `···` menu: Edit, Remove (a removed team stays in old games but can't be picked for new matches, and can be restored)
 
 **Team detail**
 
-- หัว: โลโก้ (คลิกเปลี่ยน), Team name, ID (ชื่อย่อที่ใช้ในแมตช์), สรุป `5 players · 1 sub · 1 coach · 2W 4L · 33% win rate`, ปุ่ม **Import players…**
-- สมาชิกแบ่ง 3 กลุ่ม แต่ละกลุ่มมีการ์ดเพิ่มของตัวเอง
-  | กลุ่ม | การ์ดเพิ่ม | หมายเหตุ |
+- Header: logo (click to change), Team name, ID (short name used in matches), summary `5 players · 1 sub · 1 coach · 2W 4L · 33% win rate`, **Import players…** button
+- Members are split into 3 groups, each with its own add card
+  | Group | Add card | Notes |
   | --- | --- | --- |
-  | Main players | Add player | ผู้เล่นตัวจริง 5 คน ใช้ในเกมและสถิติ |
-  | Substitutes | Add substitute | มีตำแหน่งในเกมได้ |
-  | Coach | Add coach | ไม่มีตำแหน่งในเกม ช่องชื่อเป็น "Nickname" รูปมีขอบสีทอง |
-- การ์ดสมาชิก: รูป (คลิกเปลี่ยน), In-game name, Real name, dropdown **สถานะในทีม** (Main player / Substitute / Coach, สีเทา) และ dropdown **ตำแหน่งในเกม** (top / jungle / mid / bot / support, สีเขียว; ไม่มีสำหรับ Coach), ปุ่ม ✕ ลบ (ถามยืนยัน)
-- เปลี่ยนสถานะ → การ์ดย้ายไปกลุ่มใหม่ทันที + toast "Kite moved to Substitutes"
-- ลำดับข้อมูล: Main players อยู่ก่อนเสมอ (`sortSquad`) เพราะส่วนอื่นอ่าน 5 คนแรกเป็นตัวจริง
+  | Main players | Add player | The 5 starters, used in games and stats |
+  | Substitutes | Add substitute | Can have an in-game position |
+  | Coach | Add coach | No in-game position; the name field is "Nickname"; photo has a gold ring |
+- Member card: photo (click to change), In-game name, Real name, **team role** dropdown (Main player / Substitute / Coach, grey) and **in-game position** dropdown (top / jungle / mid / bot / support, green; not shown for Coach), ✕ remove button (asks to confirm)
+- Changing the role moves the card to the new group immediately + toast "Kite moved to Substitutes"
+- Data order: Main players always first (`sortSquad`), because other parts read the first 5 as the starters
 
-**การบันทึก (Save / Discard)**
+**Saving (Save / Discard)**
 
-- หน้านี้แก้ "สำเนา" ของทีม (`S.tdraft`) ข้อมูลจริงยังไม่เปลี่ยน
-- กล่อง Save ชิดขวาล่าง ติดขอบล่างตอนเลื่อน
-  - ไม่มีการแก้: แสดงเฉพาะ `✓ All changes saved`
-  - มีการแก้: จุดส้ม `Unsaved changes` + ปุ่ม **Discard** และ **Save changes**
-- Save: ตรวจ ID ซ้ำ, ถ้า ID เปลี่ยนให้แก้ ID ในแมตช์ทั้งหมด, ตัดการ์ดว่าง (ไม่มีชื่อ ชื่อจริง และรูป), toast "Saved"
-- ออกจากหน้าโดยยังไม่ Save: ถาม "Leave without saving?" ปุ่ม Cancel / Discard changes
-- ยกเว้น: Remove team และ Restore team มีผลทันที (ผ่าน confirm)
+- This page edits a **draft copy** of the team (`S.tdraft`); the real data doesn't change yet
+- The Save box sits bottom-right and sticks to the bottom edge while scrolling
+  - No changes: shows only `✓ All changes saved`
+  - Changes: orange dot `Unsaved changes` + **Discard** and **Save changes** buttons
+- Save: checks for duplicate IDs; if the ID changed, updates the ID in all matches; drops empty cards (no name, real name or photo); toast "Saved"
+- Leaving the page without saving: asks "Leave without saving?" with Cancel / Discard changes
+- Exception: Remove team and Restore team take effect immediately (after a confirm)
 
 ### 4.5 Match Controller (`live`)
 
-1. **Create game**: เลือกแมตช์ (เฉพาะที่ยังไม่จบ), สลับฝั่ง Blue/Red, เลือก scene ที่จะใช้ (จำชุดล่าสุดไว้), ปุ่มเริ่มติดขอบล่างของหน้าเสมอ
-2. **Live**: สถานะ Detection (อ่านจาก `detect_status.json` ของ Detection Studio), รายการ Scenes (สลับ scene อัตโนมัติเมื่อข้อมูลจริงบอกช่วงเกม), Live data ของผู้เล่นทั้ง 10 คน, **Clean output** = หน้าต่างที่แสดงเฉพาะ scene ที่ขึ้นจอ ให้ OBS จับภาพ (เลือกจอที่จะเปิดเต็มจอได้)
-3. **จบเกม**: Winner (เติมอัตโนมัติจาก MVP badge ถ้า Detect เห็นหน้า Summary), Duration, ถ้าเจอ match id หลายตัวให้เลือก
-   - Save → บันทึกเกม (ข้อ 5.4) ไปหน้า Match detail
-   - Close without saving → เก็บเป็น autosave ของเกมนั้น เปิดเกมเดิมใหม่จะถามกู้คืน
-   - Keep playing → ปิดหน้าต่าง
+1. **Create game**: choose a match (unfinished only), swap Blue/Red sides, choose the scenes to use (the last set is remembered); the start button always sticks to the bottom of the page
+2. **Live**: Detection status (read from Detection Studio's `detect_status.json`), Scenes list (switches scene automatically when real data reports the game phase), Live data for all 10 players, **Clean output** = a window showing only the on-air scene for OBS to capture (can choose which display to open full screen)
+3. **End of game**: Winner (auto-filled from the MVP badge if Detect saw the Summary screen), Duration; if several match ids were seen, the user picks one
+   - Save → saves the game (section 5.4) and goes to Match detail
+   - Close without saving → kept as an autosave for that game; reopening the same game offers to restore it
+   - Keep playing → closes the dialog
 
 ### 4.6 Detection Asset
 
-รายการกลุ่มรูปที่ Detect ใช้: Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18 แต่ละกลุ่มแสดง Folders และ Pictures, เลือก Detection profile ด้านบน
+Picture groups used by Detect: Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18. Each group shows Folders and Pictures; Detection profile selector at the top.
 
 ### 4.7 Overlays Asset
 
-คลังรูปและวิดีโอที่ overlay ใช้ แบ่งเป็น **bundle** (ชุด) เช่น Default heroes (132), Hero cards (131), Items (116)
+Library of pictures and videos used by overlays, organized in **bundles**, e.g. Default heroes (132), Hero cards (131), Items (116)
 
-- บนสุด: Overlay Studio profile + สถานะ "Overlay Studio uses this profile"
-- รายการ bundle: ชื่อ, จำนวน, เมนู `···` (Duplicate bundle, Delete bundle), ปุ่ม **+ New bundle**
-- ในแต่ละ bundle: Bundle name, ชนิด (HEROES / ITEMS), ช่องค้นหา, ตัวกรอง All / No image / No video, สลับ List / Grid
-- ปุ่ม: **+ Add hero** (รอง, เพิ่มทีละตัว) และ **Import…** (หลัก, เพิ่มทีละมาก)
-- ตาราง List: **Picture | Name | Video | ×**
-  - Picture: คลิกเปลี่ยนรูป มี badge ▶ ถ้ามีวิดีโอ
-  - Name + "Detected as" (ชื่อที่ Detect ใช้ ถ้าต่างจากชื่อแสดง)
-  - Video: `+ Video` (จาง สว่างเมื่อชี้) หรือชิปชื่อไฟล์ ▶ `airi_pick.webm ▾` → เมนู Play preview / Replace… / Remove video
-  - × ลบรายการ (ถามยืนยัน ไฟล์บนดิสก์ไม่ถูกลบ)
-- Grid: การ์ดรูป ชื่อ ชิปวิดีโอ (ชื่อยาวตัดด้วย …)
-- Bundle ว่าง: กรอบใหญ่ "Import a folder" + ปุ่ม Import…
-- **รูปกับวิดีโอเก็บแยกช่อง**: layer ใน Overlay Studio ที่ตั้งเป็น Video ใช้วิดีโอ, layer ที่ตั้งเป็น Picture ใช้รูป, ถ้าตั้งเป็น Video แต่ไม่มีคลิปให้ใช้รูปแทน
-- อยากได้หลายแบบต่อฮีโร่ (เช่น วิดีโอ Pick กับวิดีโอชนะ) ให้สร้างหลาย bundle แล้ว layer เลือก bundle เอง
+- Top: Overlay Studio profile + status "Overlay Studio uses this profile"
+- Bundle list: name, count, `···` menu (Duplicate bundle, Delete bundle), **+ New bundle** button
+- Inside a bundle: Bundle name, type (HEROES / ITEMS), search box, filter All / No image / No video, List / Grid toggle
+- Buttons: **+ Add hero** (secondary, one at a time) and **Import…** (primary, many at once)
+- List table: **Picture | Name | Video | ×**
+  - Picture: click to change; ▶ badge if it has a video
+  - Name + "Detected as" (the name Detect uses, if different from the display name)
+  - Video: `+ Video` (muted, brightens on hover) or a file chip ▶ `airi_pick.webm ▾` → menu Play preview / Replace… / Remove video
+  - × removes the entry (asks to confirm; files on disk are not deleted)
+- Grid: picture card, name, video chip (long names truncated with …)
+- Empty bundle: large "Import a folder" box + Import… button
+- **Picture and video are separate slots**: an Overlay Studio layer set to Video uses the video, a layer set to Picture uses the picture; a Video layer with no clip falls back to the picture
+- Several variants per hero (e.g. a Pick video and a Win video): create several bundles and let each layer choose its bundle
 
-**หน้าต่าง Add / Replace video (ทีละตัว)**
+**Add / Replace video window (one at a time)**
 
-- ซ้าย: กรอบพรีวิวเล่นคลิปที่เลือก, ขวา: รายการคลิปในโฟลเดอร์ที่ชื่อเป็นของฮีโร่ตัวนั้น (ชื่อ, ชนิด, ความยาว, รูปย่อเล่นเมื่อชี้)
-- ล่าง: `Folder: Hero videos (test) · Change…`, ปุ่ม **Choose a file…**, Cancel, Add video / Replace
-- โฟลเดอร์ที่ใช้: ล่าสุดที่เลือก → ที่อยู่ของคลิปใน bundle → โฟลเดอร์เริ่มต้น
-- ไม่มีคลิปของฮีโร่ตัวนี้: empty state "No clips named aoi_… in this folder" ปุ่ม Add ปิด
+- Left: preview frame playing the selected clip. Right: list of clips in the folder whose name belongs to this hero (name, type, duration, thumbnail plays on hover)
+- Bottom: `Folder: Hero videos (test) · Change…`, **Choose a file…** button, Cancel, Add video / Replace
+- Folder used: the last one chosen → the folder of a clip already in the bundle → the default folder
+- No clips for this hero: empty state "No clips named aoi_… in this folder"; the Add button is disabled
 
 ### 4.8 Settings
 
-Output: Background ของหน้าต่าง Output และ Canvas size (1920×1080 ฯลฯ หรือ Custom 320–7680 px) หน้าต่างที่เปิดอยู่อัปเดตทันที
+Output: background of the Output window and Canvas size (1920×1080 etc., or Custom 320–7680 px). Open windows update immediately.
 
 ### 4.9 Overlay Studio (`studio.html`)
 
-หน้าต่างแยกสำหรับออกแบบกราฟิก overlay ทีละ **scene** (เช่น Draft pick, In-game, Summary) แต่ละ scene มี **layer** ที่ผูกกับข้อมูลจาก Detect ได้
-เปิดจาก TM: sidebar → Overlay Studio ↗ (`studio.html?tour=<id>`) ทัวร์หนึ่งมีโปรเจกต์ overlay ของตัวเอง
-รายละเอียดเต็มอยู่ในบทที่ 12 รูปแบบไฟล์ layout และ renderer ดูใน INTEGRATION.md
+A separate window for designing overlay graphics one **scene** at a time (e.g. Draft pick, In-game, Summary). Each scene has **layers** that can be bound to Detect data.
+Opened from TM: sidebar → Overlay Studio ↗ (`studio.html?tour=<id>`). Each tournament has its own overlay project.
+Full details are in section 12. Layout file format and renderer: see INTEGRATION.md.
 
 ---
 
 ## 5. Data model
 
-### 5.1 โฟลเดอร์ทัวร์นาเมนต์
+### 5.1 Tournament folder
 
-ค่าเริ่มต้น `Documents\NREL Tournaments\<ทัวร์>\`
+Default `Documents\NREL Tournaments\<tournament>\`
 
 ```
-tournament.json   ข้อมูลทัวร์
+tournament.json   tournament info
 teams.json        Team[]
-series.json       Series[] (แมตช์)
-games\*.json      Game (ไฟล์ละ 1 เกม)
-assets\           โลโก้ รูปผู้เล่น
+series.json       Series[] (matches)
+games\*.json      Game (one file per game)
+assets\           logos, player photos
 ```
 
-**ชื่อฟิลด์บนดิสก์ต่างจากในแอปบางตัว** ตอนอ่านไฟล์ prototype แปลงไว้ใน `mapTour()` และ `mapGame()` แอปจริงต้องเขียนกลับด้วยชื่อบนดิสก์
+**Some field names on disk differ from the app.** When reading, the prototype maps them in `mapTour()` and `mapGame()`. The real app must write back using the on-disk names.
 
-| ในแอป | บนดิสก์ |
+| In the app | On disk |
 | --- | --- |
 | `Series.a`, `Series.b`, `Series.bo` | `team_a`, `team_b`, `best_of` |
 | `Tournament.created`, `detProfile`, `ovProfile` | `created_at`, `detect_profile`, `overlay_profile` |
-| `Game.blue`, `Game.red` | `blue_team`, `red_team` (หรือ `blue.team`) ชื่อไฟล์เกม `<blue>_vs_<red>_game<n>.json` |
+| `Game.blue`, `Game.red` | `blue_team`, `red_team` (or `blue.team`); game file name `<blue>_vs_<red>_game<n>.json` |
 | `Player.k/d/a`, `ench` | `kda.kills/deaths/assists`, `enchantment` |
-| `Member.squad` | **ยังไม่มีในไฟล์** ต้องเพิ่ม (ไม่มีค่า = `main`) |
+| `Member.squad` | **Not in the files yet**; must be added (missing = `main`) |
 
 ### 5.2 Tournament
 
 ```js
 { id, name, game: 'ROV', start: 'YYYY-MM-DD', end: 'YYYY-MM-DD', logo, created,
-  detProfile, ovProfile }          // โปรไฟล์ Detection / Overlay ที่ทัวร์นี้ใช้
+  detProfile, ovProfile }          // Detection / Overlay profile this tournament uses
 ```
 
-### 5.3 Team และ Member
+### 5.3 Team and Member
 
 ```js
 Team   { tag, id, name, color, logo, logoPath, removed: false, members: Member[] }
 Member { ign, name, role, squad, photo }
 ```
 
-| ฟิลด์ | ค่า | หมายเหตุ |
+| Field | Values | Notes |
 | --- | --- | --- |
-| `tag` / `id` | เช่น `BAC` | ID ที่แสดงในแมตช์ ต้องไม่ซ้ำในทัวร์ |
-| `squad` | `main` \| `sub` \| `coach` | ไม่มีค่า = `main` |
-| `role` | `top` \| `jungle` \| `mid` \| `bot` \| `support` \| `''` | Coach เป็น `''` เสมอ |
-| ลำดับ `members` | main → sub → coach | 5 คนแรกของ main คือตัวจริงในเกม |
+| `tag` / `id` | e.g. `BAC` | ID shown in matches; must be unique within the tournament |
+| `squad` | `main` \| `sub` \| `coach` | missing = `main` |
+| `role` | `top` \| `jungle` \| `mid` \| `bot` \| `support` \| `''` | always `''` for Coach |
+| `members` order | main → sub → coach | the first 5 main players are the in-game starters |
 
-### 5.4 Series (แมตช์) และ Game
+### 5.4 Series (match) and Game
 
 ```js
 Series { id, a, b, bo: 3 | 5, date, removed }      // a, b = Team.tag
@@ -238,202 +239,202 @@ Game   { id, sid, n, blue, red, win, dur: 'mm:ss', date, edited,
 Player { role, name, hero, k, d, a, gold, score, spell, ench, items: [6] }
 ```
 
-- สถานะแมตช์คำนวณจากเกม: ไม่มีเกม = Not started, ชนะยังไม่ครบ `ceil(bo/2)` = In progress, ครบ = Finished
-- `edited: true` เมื่อแก้ผลด้วยมือ (แสดงป้าย "edited by hand")
+- Match status is computed from games: no games = Not started; fewer than `ceil(bo/2)` wins = In progress; reached = Finished
+- `edited: true` when a result was edited by hand (shows the "edited by hand" label)
 
 ### 5.5 Overlay bundle
 
 ```js
 Bundle { name, kind: 'heroes' | 'items', entries: Entry[] }
-Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใช้, label = ชื่อแสดง
+Entry  { key, label, image, video }    // key = name Detect uses, label = display name
 ```
 
-`image` และ `video` เป็นที่อยู่ไฟล์ (คนละช่อง อิสระต่อกัน) ในแอปจริงของ Overlays Studio ฮีโร่มีช่อง `portrait`, `video`, `model`
+`image` and `video` are file paths (separate slots, independent of each other). In the real Overlays Studio app, a hero has `portrait`, `video` and `model` slots.
 
 ---
 
-## 6. Flow การนำเข้าข้อมูล (Import)
+## 6. Import flows
 
-ทุก import มี 2 ขั้น: **1 · เลือก/วางข้อมูล → 2 · ตรวจผล** และปุ่มยืนยันต้องบอกจำนวนที่จะเกิด
+Every import has 2 steps: **1 · Choose / paste data → 2 · Review**, and the confirm button states how many items will change.
 
-### 6.1 Import asset (Overlays Asset → Import…)
+### 6.1 Asset import (Overlays Asset → Import…)
 
-1. เลือกโฟลเดอร์ได้หลายโฟลเดอร์ (`+ Add another folder`, × เอาออก) รูปและวิดีโอจะอยู่โฟลเดอร์เดียวกันหรือแยกก็ได้
-2. ระบบอ่านไฟล์ `.png .jpg .jpeg .webp` และ `.webm .mp4 .mov` แล้ว **จัดกลุ่มตามชื่อ**: `Aleister.png` + `aleister_pick.webm` = กลุ่มเดียว
-3. หน้าตรวจผล
-   - ป้ายสรุป: `✓ N heroes matched`, `N new or unknown names`
-   - **New or unknown names**: แต่ละกลุ่มบอกว่ามี picture / video / picture + video และมี dropdown
-     - `Use for <ฮีโร่> (suggested)` ถ้าชื่อใกล้เคียงฮีโร่ที่มี (ข้อ 7.2) พร้อมข้อความส้ม "Looks like …"
-     - `+ Add as new hero` (ค่าเริ่มต้นเมื่อกลุ่มมีรูป)
-     - `Skip` (ค่าเริ่มต้นเมื่อมีแต่คลิปและไม่ใกล้ใคร เช่น `tournament_opener.webm`)
-     - เลือกฮีโร่ตัวอื่นเองได้
-   - ฮีโร่ที่มีรูปหรือวิดีโออยู่แล้ว: **Replace them** / **Keep what they have**
-   - `Matched heroes (N)` เปิดดูรายการจับคู่ได้ (รูปย่อจริง / คลิปเล่นเมื่อชี้)
-   - ปุ่ม: Back / Cancel / `Update 135 heroes + add 3 new`
-4. ถ้าฮีโร่มีหลายคลิป ใช้ `_pick` ก่อน แล้ว `_intro` แล้วอื่นๆ
-5. หลัง import จำโฟลเดอร์วิดีโอไว้ใช้ในหน้าต่าง Add/Replace video
+1. Choose one or more folders (`+ Add another folder`, × to remove). Pictures and videos may be in the same folder or separate ones.
+2. The system reads `.png .jpg .jpeg .webp` and `.webm .mp4 .mov` files and **groups them by name**: `Aleister.png` + `aleister_pick.webm` = one group
+3. Review step
+   - Summary chips: `✓ N heroes matched`, `N new or unknown names`
+   - **New or unknown names**: each group says whether it has a picture / video / picture + video, and has a dropdown
+     - `Use for <hero> (suggested)` when the name is close to an existing hero (section 7.2), with an orange note "Looks like …"
+     - `+ Add as new hero` (default when the group has a picture)
+     - `Skip` (default when it has only clips and isn't close to anyone, e.g. `tournament_opener.webm`)
+     - The user can pick any other hero manually
+   - Heroes that already have a picture or video: **Replace them** / **Keep what they have**
+   - `Matched heroes (N)` expands the list of matches (real thumbnails / clips play on hover)
+   - Buttons: Back / Cancel / `Update 135 heroes + add 3 new`
+4. If a hero has several clips, prefer `_pick`, then `_intro`, then others
+5. After import, the video folder is remembered for the Add/Replace video window
 
-### 6.2 Import teams / players (Teams → Import teams…, Team detail → Import players…)
+### 6.2 Team / player import (Teams → Import teams…, Team detail → Import players…)
 
-1. วางแถวจาก Excel / Google Sheets (แยกด้วย Tab หรือ CSV) มีหัวตารางหรือไม่มีก็ได้
+1. Paste rows from Excel / Google Sheets (tab-separated or CSV), with or without a header row
    - Teams page: `Team ID, Team name, In-game name, Real name, Position, Role`
    - Team detail: `In-game name, Real name, Position, Role`
-   - ปุ่ม **Paste a sample**, **Download template** (CSV)
-   - Player photos (ไม่บังคับ): โฟลเดอร์รูปชื่อตาม in-game name เช่น `Raiden.png`
-2. หน้าตรวจผล: จัดกลุ่มตามทีม แต่ละแถวมี checkbox, รูป, ชื่อ, สถานะในทีม, ตำแหน่ง, ผล
-   - `New` / `Updates` (มีชื่อนี้ในทีมแล้ว → อัปเดต ไม่สร้างซ้ำ) / ป้าย `New team`
-   - แถวสีส้ม = ต้องตรวจ: Role หรือ Position ไม่รู้จัก (ตำแหน่งตั้งเป็น `top (default)`), ไม่มีชื่อ หรือไม่มี Team ID (สองกรณีหลังนำเข้าไม่ได้)
-   - ปุ่ม `Import 10 members and 1 team`
-3. จาก Team detail: ผลไปอยู่ในสำเนา ต้องกด Save changes (toast บอก "press Save to keep them")
+   - Buttons **Paste a sample**, **Download template** (CSV)
+   - Player photos (optional): a folder of photos named by in-game name, e.g. `Raiden.png`
+2. Review step: grouped by team; each row has a checkbox, photo, name, team role, position and result
+   - `New` / `Updates` (name already in the team → update, no duplicate) / `New team` label
+   - Orange row = needs checking: unknown Role or Position (position set to `top (default)`), missing name, or missing Team ID (the last two can't be imported)
+   - Button `Import 10 members and 1 team`
+3. From Team detail: results go into the draft copy; the user must press Save changes (toast says "press Save to keep them")
 
 ---
 
-## 7. กฎการจับคู่ชื่อ
+## 7. Name-matching rules
 
-### 7.1 การเทียบชื่อ (`normName`)
+### 7.1 Comparing names (`normName`)
 
-ตัวพิมพ์เล็ก ตัดทุกอย่างที่ไม่ใช่ตัวอักษร: `Kil Groth`, `kil_groth`, `KilGroth` → `kilgroth`
-ชื่อคลิปตัดคำท้ายด้วย `CLIP_SUFFIX`: `_pick`, `_intro`, `_idle_loop`, `_loop`, `_showcase`, `_anim`, `_clip`
+Lowercase, strip everything that isn't a letter: `Kil Groth`, `kil_groth`, `KilGroth` → `kilgroth`
+Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idle_loop`, `_loop`, `_showcase`, `_anim`, `_clip`
 
-### 7.2 ชื่อใกล้เคียง (`nearEntry`)
+### 7.2 Close names (`nearEntry`)
 
-- ใช้ edit distance (Levenshtein) ระหว่างชื่อที่ normalize แล้ว
-- แนะนำได้เมื่อชื่อยาว ≥ 4 ตัว และระยะ ≤ `max(1, floor(ความยาว / 4))`
-- ไม่แนะนำฮีโร่ที่ได้ไฟล์ชนิดเดียวกันจาก import ครั้งนี้แล้ว (รูปผิดชื่อไปหาฮีโร่ที่ยังไม่มีรูปในชุดนี้ได้)
-- ชื่อกำกวม (เช่น `flowbornadc` ใกล้ทั้ง Flowborn ADC F และ M) จะไม่เดา
+- Uses edit distance (Levenshtein) between normalized names
+- Suggests only when the name is ≥ 4 characters and the distance is ≤ `max(1, floor(length / 4))`
+- Never suggests a hero that already received a file of the same type in this import (a misspelled picture can still go to a hero that has no picture in this batch)
+- Ambiguous names (e.g. `flowbornadc`, close to both Flowborn ADC F and M) get no guess
 
-### 7.3 คำที่ยอมรับใน Import teams
+### 7.3 Accepted words in team import
 
-| ช่อง | คำที่เข้าใจ |
+| Column | Understood as |
 | --- | --- |
 | Position | top, dsl, clash → top · jungle, jg, jung, jungler → jungle · mid, middle → mid · bot, adc, carry, abyssal, farm lane → bot · support, sup, roam, roamer → support |
-| Role | main, main player, starter, player, (ว่าง) → Main player · sub, substitute, reserve, bench → Substitute · coach, head coach, analyst → Coach |
+| Role | main, main player, starter, player, (empty) → Main player · sub, substitute, reserve, bench → Substitute · coach, head coach, analyst → Coach |
 
 ---
 
-## 8. API ของ local server (`server.js`, พอร์ต 5600, `ROV_STUDIO_PORT`)
+## 8. Local server API (`server.js`, port 5600, `ROV_STUDIO_PORT`)
 
-| Route | Method | หน้าที่ |
+| Route | Method | Purpose |
 | --- | --- | --- |
-| `/api/tm/tours` | GET | รายการทัวร์จากโฟลเดอร์ทัวร์ พร้อม teams, series, games |
-| `/api/tm/addtour` | POST `{path}` | เพิ่มโฟลเดอร์ทัวร์ที่มี `tournament.json` |
-| `/api/tm/file?t=&p=` | GET | รูปในโฟลเดอร์ทัวร์ (โลโก้ รูปผู้เล่น) |
-| `/api/tm/heroes` | GET | รายชื่อฮีโร่ ไอเท็ม และโฟลเดอร์รูป |
-| `/api/tm/pic?kind=| `/api/tm/pic` | GET | รูปฮีโร่/ไอเท็มตามชนิด (icon, pick, ban, card, item) |f=` | GET | รูปฮีโร่/ไอเท็มตามชนิด (icon, pick, ban, card, item) |
-| `/api/tm/ls?path=&ext=` | GET | รายการโฟลเดอร์และไฟล์ (ใช้ใน import และตัวเลือกโฟลเดอร์ในแอป) |
-| `/api/tm/media?p=` | GET | ไฟล์วิดีโอหรือรูปที่ผู้ใช้เลือก (เฉพาะ .webm .mp4 .mov .png .jpg .webp) |
-| `/api/tm/pick` | POST `{kind, title, start, ext}` | เปิดหน้าต่างเลือกไฟล์/โฟลเดอร์ของ Windows (`pick.ps1`) |
-| `/api/tm/reveal` | POST `{path}` | เปิดโฟลเดอร์ทัวร์ใน File Explorer |
-| `/api/tm/detect` | GET | สถานะ Detection Studio (scenes, profile) จาก `NREL/control/detect_status.json` |
-| `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | ของ Overlay Studio และ player ดู INTEGRATION.md |
+| `/api/tm/tours` | GET | Tournaments from the tournament folder, with teams, series, games |
+| `/api/tm/addtour` | POST `{path}` | Add a tournament folder that contains `tournament.json` |
+| `/api/tm/file?t=&p=` | GET | Image inside a tournament folder (logos, player photos) |
+| `/api/tm/heroes` | GET | Hero and item names and picture folders |
+| `/api/tm/pic?kind=&f=` | GET | Hero/item picture by kind (icon, pick, ban, card, item) |
+| `/api/tm/ls?path=&ext=` | GET | Folder and file listing (used by import and the in-app folder picker) |
+| `/api/tm/media?p=` | GET | Video or picture file the user chose (only .webm .mp4 .mov .png .jpg .webp) |
+| `/api/tm/pick` | POST `{kind, title, start, ext}` | Opens the Windows file/folder picker (`pick.ps1`) |
+| `/api/tm/reveal` | POST `{path}` | Opens the tournament folder in File Explorer |
+| `/api/tm/detect` | GET | Detection Studio status (scenes, profile) from `NREL/control/detect_status.json` |
+| `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | Used by Overlay Studio and the player; see INTEGRATION.md |
 
-**ที่ต้องเพิ่มในแอปจริง**: route เขียนข้อมูลทัวร์ (teams, series, games, tournament) และ asset bundle ลงดิสก์ ซึ่ง prototype ยังไม่มี
-**ความปลอดภัย**: `/api/tm/media` ใน prototype อ่านไฟล์ได้ทุกที่ตามนามสกุล แอปจริงควรจำกัดเฉพาะโฟลเดอร์ที่ผู้ใช้เลือกไว้
+**Needed in the real app**: routes that write tournament data (teams, series, games, tournament) and asset bundles to disk. The prototype has none.
+**Security**: in the prototype, `/api/tm/media` reads any file on the machine by extension. The real app should restrict it to folders the user has chosen.
 
 ---
 
 ## 9. Design system
 
-### 9.1 สี (CSS variables)
+### 9.1 Colors (CSS variables)
 
-| Token | ค่า | ใช้กับ |
+| Token | Value | Used for |
 | --- | --- | --- |
-| `--bg` | `#232323` | พื้นหลักของหน้า |
-| `--side` | `#161616` | sidebar |
-| `--panel` | `#1b1b1b` | กล่อง, header |
-| `--card` | `#2a2a2a` | การ์ด |
-| `--field` / `--line` | `#3a3a3a` | ช่องกรอก, เส้น |
-| `--ink` | `#f2f2f2` | ตัวอักษรหลัก |
-| `--mute` | `#a8a8a8` | ตัวอักษรรอง |
-| `--acc` | `#d2ff6a` | สีหลัก (ปุ่มหลัก, ตำแหน่งในเกม, ชื่อทัวร์) |
-| `--accInk` | `#141414` | ตัวอักษรบนสีหลัก |
-| `--red` | `#ff5a5a` | ลบ, อันตราย |
-| `--live` | `#e5383f` | สถานะสด |
-| `--blue` / `--redt` | `#9cc3ff` / `#ffa3ae` | ฝั่ง Blue / Red |
-| ส้มเตือน | `#f3c26b` บนพื้น `#2a2213` | Unsaved changes, แถวที่ต้องตรวจ, Looks like … |
+| `--bg` | `#232323` | Page background |
+| `--side` | `#161616` | Sidebar |
+| `--panel` | `#1b1b1b` | Boxes, header |
+| `--card` | `#2a2a2a` | Cards |
+| `--field` / `--line` | `#3a3a3a` | Inputs, lines |
+| `--ink` | `#f2f2f2` | Primary text |
+| `--mute` | `#a8a8a8` | Secondary text |
+| `--acc` | `#d2ff6a` | Accent (primary buttons, in-game position, tournament name) |
+| `--accInk` | `#141414` | Text on the accent color |
+| `--red` | `#ff5a5a` | Delete, danger |
+| `--live` | `#e5383f` | Live status |
+| `--blue` / `--redt` | `#9cc3ff` / `#ffa3ae` | Blue / Red side |
+| Warning orange | `#f3c26b` on `#2a2213` | Unsaved changes, rows needing review, Looks like … |
 
-### 9.2 ตัวอักษร
+### 9.2 Typography
 
-`"Segoe UI", system-ui, sans-serif` · ชื่อทัวร์ 22–32 px (clamp) weight 800 · h2 22 px weight 800 sentence case · ปุ่ม weight 700 ไม่ตัวพิมพ์ใหญ่ทั้งหมด · Overlay ใช้ Barlow Condensed และ Kanit
+`"Segoe UI", system-ui, sans-serif` · tournament name 22–32 px (clamp) weight 800 · h2 22 px weight 800 sentence case · buttons weight 700, never all caps · overlays use Barlow Condensed and Kanit
 
 ### 9.3 Components
 
-| Component | การใช้ |
+| Component | Use |
 | --- | --- |
-| ปุ่ม `pri` (เขียว) | การกระทำหลัก 1 ปุ่มต่อพื้นที่ เช่น Import…, Save changes, Next |
-| ปุ่ม `ghost` / `line` | การกระทำรอง เช่น Cancel, Back, + Add hero |
-| ปุ่ม `txt` | ลิงก์ในบรรทัด เช่น Change…, Remove logo |
-| ไอคอน × สีเทา | ลบรายการ (แดงเมื่อชี้) |
-| Modal (`wide` สำหรับหน้าตรวจผล) | หัวข้อ, `1 · … → 2 · …` ถ้ามีหลายขั้น, ท้าย: Back ซ้าย, Cancel + ปุ่มหลักขวา |
-| Confirm | หัวข้อคำถาม, คำอธิบายผลกระทบ, ปุ่มยืนยันบอกการกระทำ (สีแดงถ้าอันตราย) |
-| Pop menu (`···`, ชิป ▾) | รายการคำสั่ง, คำสั่งอันตรายอยู่ล่างสุดคั่นด้วยเส้น |
-| Toast | ผลลัพธ์สั้นๆ หลังทำงาน เช่น "120 videos imported" |
-| Seg (ปุ่มกลุ่ม) | เลือก 1 จากหลายทาง เช่น List/Grid, Replace/Keep |
-| Chip สรุป (`vsum`) | ตัวเลขสรุปบนหน้าตรวจผล: เขียว = ปกติ, ส้ม = ต้องตรวจ |
-| Pill select | dropdown ในการ์ดผู้เล่น (สถานะสีเทา, ตำแหน่งสีเขียว) |
+| `pri` button (green) | The one primary action per area, e.g. Import…, Save changes, Next |
+| `ghost` / `line` button | Secondary actions, e.g. Cancel, Back, + Add hero |
+| `txt` button | Inline links, e.g. Change…, Remove logo |
+| Grey × icon | Remove an item (red on hover) |
+| Modal (`wide` for review steps) | Title, `1 · … → 2 · …` for multi-step flows; footer: Back on the left, Cancel + primary on the right |
+| Confirm | Question as title, consequence as text, confirm button names the action (red if dangerous) |
+| Pop menu (`···`, chip ▾) | Command list; dangerous commands last, after a divider |
+| Toast | Short result after an action, e.g. "120 videos imported" |
+| Seg (button group) | Choose 1 of several, e.g. List/Grid, Replace/Keep |
+| Summary chip (`vsum`) | Counts on review steps: green = fine, orange = needs review |
+| Pill select | Dropdowns on player cards (role grey, position green) |
 
 ---
 
-## 10. เรื่องที่ยังเปิดอยู่
+## 10. Open issues
 
-| เรื่อง | สถานะ |
+| Issue | Status |
 | --- | --- |
-| ชื่อเรียก Templates ใน Overlay Studio | ยังไม่ตัดสินใจ |
-| ซ่อน `+ Video` ในแต่ละแถว | ยังไม่ตัดสินใจ (ตอนนี้แสดงแบบจาง) |
-| หน้าจอแคบ (< ~600 px) | ตาราง Overlays เลื่อนแนวนอนเล็กน้อย, "Saved ✓" ทับป้ายชนิด bundle (ยอมรับได้สำหรับเดสก์ท็อป) |
-| `Ban.png` ในโฟลเดอร์ไอคอน | ถูกเสนอเป็นฮีโร่ใหม่ตอน import ผู้ใช้ต้องเลือก Skip เอง |
-| ทดสอบบนแท็บเล็ตและทดสอบกับผู้ใช้จริง | ยังไม่ได้ทำ (ดู UX-REVIEW.md) |
+| Naming of "Templates" in Overlay Studio | Not decided |
+| Hiding `+ Video` on each row | Not decided (currently shown muted) |
+| Narrow screens (< ~600 px) | Overlays table scrolls slightly sideways; "Saved ✓" overlaps the bundle type label (acceptable for desktop) |
+| `Ban.png` in the icon folder | Proposed as a new hero during import; the user must choose Skip |
+| Tablet testing and testing with real users | Not done yet (see UX-REVIEW.md) |
 
 ---
 
-## 11. Checklist สำหรับรับงาน
+## 11. Acceptance checklist
 
-- [ ] แก้ทีมแล้วรีโหลดแอป ข้อมูลยังอยู่หลัง Save และหายถ้า Discard
-- [ ] ออกจากหน้าทีมที่ยังไม่ Save ต้องถามก่อน
-- [ ] Import asset จากโฟลเดอร์ ICON 300x300 + Hero videos (test): ได้ 131 ฮีโร่ matched, คลิปสะกดผิด (`amil_pick`) เข้า Amily
-- [ ] Import teams ด้วย sample: ได้ทีม DRG 7 คน (5 main, 1 sub, 1 coach), แถวที่ผิดเป็นสีส้ม
-- [ ] เกมที่บันทึกจาก Match Controller ใช้ผู้เล่น main 5 คนแรกของแต่ละทีม
-- [ ] ไม่มีข้อมูลจำลองแสดงบนจอ Output จริง
-- [ ] ทุกหน้าตรวจผลไม่เปลี่ยนข้อมูลจนกว่าจะกดยืนยัน
-- [ ] Overlay Studio: Save แล้วเปิดใหม่ได้ scene และ layer ครบ, Preview (Tab) ตรงกับหน้าต่าง Output ทุกพิกเซล
+- [ ] Edit a team and reload the app: data is kept after Save and gone after Discard
+- [ ] Leaving a team page with unsaved changes asks first
+- [ ] Import assets from the ICON 300x300 + Hero videos (test) folders: 131 heroes matched; misspelled clip (`amil_pick`) goes to Amily
+- [ ] Import teams with the sample: team DRG with 7 members (5 main, 1 sub, 1 coach); bad rows shown orange
+- [ ] Games saved from Match Controller use the first 5 main players of each team
+- [ ] No mock data appears on the real Output screen
+- [ ] No review step changes data before the user confirms
+- [ ] Overlay Studio: after Save and reopen, all scenes and layers are back; Preview (Tab) matches the Output window pixel for pixel
 
 ---
 
-## 12. Overlay Studio (รายละเอียด)
+## 12. Overlay Studio (details)
 
 ### 12.1 Layout
 
 ```
-┌ Top bar ─ Ov <ทัวร์> · File Edit Help · <ชื่อโปรเจกต์> ······· ● Sample data · Preview · Save ┐
-├ Toolbar ─ เครื่องมือ (ซ้าย) · ตัวเลือกของเครื่องมือ / จัดแนว / Smart guides · Zoom (ขวา) ────────┤
-├ Layers ─┬─ แท็บ scene  [+] ──────────────────────────┬─ Properties ──────────────────────┤
-│ Search  │                                             │ (เปลี่ยนตามสิ่งที่เลือก)            │
-│ tree    │   Canvas + ไม้บรรทัด                          │                                   │
-│ ⧉ ⎘ 🗑  │                                             │                                   │
-└─────────┴─────────────────────────────────────────────┴───────────────────────────────────┘
+┌ Top bar ─ Ov <tournament> · File Edit Help · <project name> ······· ● Sample data · Preview · Save ┐
+├ Toolbar ─ tools (left) · tool options / align / Smart guides · Zoom (right) ──────────────────────┤
+├ Layers ─┬─ scene tabs  [+] ──────────────────────────────┬─ Properties ──────────────────────────┤
+│ Search  │                                                 │ (changes with the selection)          │
+│ tree    │   Canvas + rulers                               │                                       │
+│ ⧉ ⎘ 🗑  │                                                 │                                       │
+└─────────┴─────────────────────────────────────────────────┴───────────────────────────────────────┘
 ```
 
-- คอลัมน์ซ้ายและขวาลากปรับความกว้างได้ (เส้นคั่น "Drag to resize") ขนาดถูกจำไว้ (`localStorage` คีย์ `rovStudio.ui3`)
+- Left and right columns can be resized by dragging (divider "Drag to resize"); sizes are remembered (`localStorage` key `rovStudio.ui3`)
 - **Top bar**
-  - ป้ายแหล่งข้อมูล: `Sample data` (จุดเทา, ไม่มีเกม แสดงข้อมูลตัวอย่าง), `Live data` (จุดเขียว, รับข้อมูลจาก Detect), `File · <ชื่อไฟล์>` (พรีวิวจากไฟล์ snapshot, คลิกเพื่อ "Stop using file")
-  - **Preview** (Tab): ดู scene แบบขึ้นจอจริง ซ่อนเครื่องมือทั้งหมด มีแถบล่างเลือก scene, แหล่งข้อมูล และปุ่ม Play animation (Space), Esc กลับ
-  - **Save** (Ctrl+S): ไม่มีอะไรเปลี่ยนแสดงเป็น `Saved` (ปิด)
-- **เปิดครั้งแรก (โปรเจกต์ว่าง)**: ขึ้นหน้าต่าง **Choose scenes** เลือก template ได้หลายอัน (ช่อง Selected ด้านขวา) ปุ่ม Skip / Create
+  - Data source pill: `Sample data` (grey dot, no game, shows sample data), `Live data` (green dot, receiving from Detect), `File · <file name>` (previewing a snapshot file; click for "Stop using file")
+  - **Preview** (Tab): shows the scene as it will look on air with all tools hidden; a bottom bar picks the scene, shows the data source, and has Play animation (Space); Esc returns
+  - **Save** (Ctrl+S): shows `Saved` (disabled) when there is nothing to save
+- **First open (empty project)**: the **Choose scenes** window opens; several templates can be picked (Selected column on the right); buttons Skip / Create
 
-### 12.2 เมนู
+### 12.2 Menus
 
-| เมนู | รายการ |
+| Menu | Items |
 | --- | --- |
 | File | New scene… · Save (Ctrl+S) · Open… (Ctrl+O) · Export… (Ctrl+E) · Preview with File… · Revert |
 | Edit | Undo (Ctrl+Z) · Redo (Ctrl+Shift+Z) · Cut · Copy · Paste · Duplicate (Ctrl+J) · Delete (Del) · Select all (Ctrl+A) · Deselect (Ctrl+D) |
 | Help | Keyboard shortcuts… (?) · Quick start |
 
-### 12.3 Scene (แท็บเหนือ canvas)
+### 12.3 Scenes (tabs above the canvas)
 
-- แต่ละแท็บคือ 1 scene ตรงกับ scene ที่ Match Controller เลือกขึ้นจอ (ค่าเริ่มต้นของทัวร์ใหม่: Draft pick, In-game, Summary, Player stat, Player Key)
-- ดับเบิลคลิกชื่อเพื่อเปลี่ยนชื่อ, ลากแท็บเพื่อเรียงลำดับ, × ปิด scene, `+` = New scene (เปิดหน้าต่าง template)
-- **Template** (หน้าต่าง New scene): แท็บหมวด All / Draft pick / In-game / Summary / …, ช่องค้นหา, การ์ดพรีวิว
-  | Template | หมวด |
+- Each tab is one scene, matching the scenes Match Controller puts on air (defaults for a new tournament: Draft pick, In-game, Summary, Player stat, Player Key)
+- Double-click a name to rename, drag tabs to reorder, × closes a scene, `+` = New scene (opens the template window)
+- **Template** (New scene window): category tabs All / Draft pick / In-game / Summary / …, search box, preview cards
+  | Template | Category |
   | --- | --- |
   | Blank scene (1920 × 1080) | — |
   | League lower third | Draft pick |
@@ -443,66 +444,66 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
   | Summary board | Summary |
   | Player stat card | Player stat |
   | Key players | Player Key |
-- เพิ่ม template ใหม่ในโค้ด: รายการ `{id, name, cat, build}` ใน `studio.html` (ส่วน templates)
-- ไม่ได้เลือก layer: Properties แสดง **Scene** (ชื่อ) และ **Size** (ปุ่มเปิด Canvas size: 320–4096 × 180–2160 px)
+- Adding a template in code: an entry `{id, name, cat, build}` in `studio.html` (templates section)
+- Nothing selected: Properties shows **Scene** (name) and **Size** (button opening Canvas size: 320–4096 × 180–2160 px)
 
-### 12.4 เครื่องมือ (Toolbar)
+### 12.4 Tools (toolbar)
 
-| เครื่องมือ | ปุ่มลัด | การใช้ |
+| Tool | Shortcut | Use |
 | --- | --- | --- |
-| Move | V | คลิกเลือก group · ดับเบิลคลิกเข้าไปใน group · Ctrl+คลิก เลือก layer เดียว · Alt+ลาก = คัดลอก · Shift = เพิ่มในการเลือก |
-| Rectangle | U / M | ลากวาด · Shift = สี่เหลี่ยมจัตุรัส · คลิกเดียว = ขนาดเริ่มต้น |
-| Ellipse | O | ลากวาด · Shift = วงกลม |
-| Text | T | คลิกหรือลากแล้วพิมพ์ · Enter จบ |
-| Image / Video | Ctrl+Shift+P (Place) | ลากกรอบแล้วเลือกไฟล์ หรือวางไฟล์รูป/วิดีโอบน canvas ได้เลย |
-| Progress bar | — | ลากวาด แล้วตั้ง Properties › Data › Use for: Bar fill |
-| Hand | H / กด Space ค้าง | เลื่อน canvas |
-| Zoom | Z | คลิกซูมเข้า · Alt+คลิก ซูมออก |
+| Move | V | Click selects a group · double-click goes inside a group · Ctrl+click selects one layer · Alt+drag copies · Shift adds to selection |
+| Rectangle | U / M | Drag to draw · Shift = square · single click = default size |
+| Ellipse | O | Drag to draw · Shift = circle |
+| Text | T | Click or drag, then type · Enter finishes |
+| Image / Video | Ctrl+Shift+P (Place) | Drag a box, then choose a file, or drop picture/video files straight onto the canvas |
+| Progress bar | — | Drag to draw, then set Properties › Data › Use for: Bar fill |
+| Hand | H / hold Space | Pan the canvas |
+| Zoom | Z | Click to zoom in · Alt+click to zoom out |
 
-**แถบตัวเลือก (ขวาของเครื่องมือ)** เมื่อใช้ Move:
-- **Auto-select**: `Group` (คลิกเลือกทั้ง group) / `Layer` (คลิกเลือก layer เดียว)
-- **จัดแนว** (เมื่อเลือกแล้ว): ซ้าย กลาง ขวา บน กลาง ล่าง (เลือก 1 อัน = เทียบ canvas หรือ group), เลือก ≥ 3 อัน มี Distribute horizontally / vertically
-- **Smart guides** (Ctrl+U): เส้นช่วยจัดแนวตอนลาก (กด Ctrl ค้างระหว่างลากเพื่อปิดชั่วคราว)
-- **Zoom**: −, ช่องเปอร์เซ็นต์ (พิมพ์ได้), +, Fit on screen (Ctrl+0)
+**Options bar (right of the tools)** with Move:
+- **Auto-select**: `Group` (click selects the whole group) / `Layer` (click selects one layer)
+- **Align** (when something is selected): left, center, right, top, middle, bottom (1 item = relative to the canvas or its group); with ≥ 3 items, Distribute horizontally / vertically
+- **Smart guides** (Ctrl+U): alignment guides while dragging (hold Ctrl while dragging to turn them off temporarily)
+- **Zoom**: −, percentage field (editable), +, Fit on screen (Ctrl+0)
 
-### 12.5 Layers (คอลัมน์ซ้าย)
+### 12.5 Layers (left column)
 
-- ช่อง Search กรองชื่อ layer, จำนวน layer แสดงที่หัว
-- แต่ละแถว: ไอคอนชนิด, ชื่อ (ดับเบิลคลิกเปลี่ยนชื่อ), ปุ่มตา (ซ่อน/แสดง), ปุ่มกุญแจ (ล็อก ไม่ให้เลือกบน canvas) **แสดงตลอด ไม่ต้องชี้ก่อน**
-- group พับ/ขยายได้, ลากเพื่อเรียงลำดับ
-- ปุ่มล่าง: New group (Ctrl+G), Duplicate (Ctrl+J), Delete
+- Search box filters layer names; the layer count shows in the header
+- Each row: type icon, name (double-click to rename), eye (hide/show), lock (can't be selected on the canvas); **always visible, not only on hover**
+- Groups collapse/expand; drag to reorder
+- Bottom buttons: New group (Ctrl+G), Duplicate (Ctrl+J), Delete
 
-### 12.6 Properties (คอลัมน์ขวา)
+### 12.6 Properties (right column)
 
-หัว: ไอคอนชนิด, ชื่อ layer, ตา, กุญแจ แล้วตามด้วยส่วนพับได้ (สถานะพับถูกจำไว้)
+Header: type icon, layer name, eye, lock, followed by collapsible sections (collapsed state is remembered)
 
-| ส่วน | ฟิลด์ | ใช้กับ |
+| Section | Fields | Applies to |
 | --- | --- | --- |
-| Transform | X, Y, W, H (ปุ่มโซ่ = Keep proportions), Rotate °, Scale % · ลากตัวเลขเพื่อปรับ (Shift = ×10) | ทุก layer |
-| Appearance | Opacity %, Stroke px + สี, Fill/Color, Drop shadow (สี, Blur, Y) | ทุกชนิดยกเว้น group |
-| Character | Text, Font (Barlow Condensed ค่าเริ่มต้น), Weight, Size, Tracking, Left/Center/Right, All caps, Installed font, Load font file… | Text |
-| Image / Video | Choose/Replace…, File, Scaling Fit/Fill, Loop (muted) สำหรับวิดีโอ | Image, Video, Rectangle ที่มีรูป |
+| Transform | X, Y, W, H (chain button = Keep proportions), Rotate °, Scale % · drag a number to adjust (Shift = ×10) | All layers |
+| Appearance | Opacity %, Stroke px + color, Fill/Color, Drop shadow (color, Blur, Y) | All types except group |
+| Character | Text, Font (Barlow Condensed by default), Weight, Size, Tracking, Left/Center/Right, All caps, Installed font, Load font file… | Text |
+| Image / Video | Choose/Replace…, File, Scaling Fit/Fill, Loop (muted) for video | Image, Video, Rectangle with a picture |
 | Bar | Fill when no data (%) | Progress bar |
-| Data | การ์ดผูกข้อมูล (ข้อ 12.7), ปุ่ม + Add data | ทุก layer |
-| Animation | การ์ด event (ข้อ 12.8), Pulse + Cycle (s) | layer เดียว |
+| Data | Data binding cards (12.7), + Add data button | All layers |
+| Animation | Event cards (12.8), Pulse + Cycle (s) | Single layer |
 
-- เลือกหลาย layer: แสดง "N layers selected" + Transform รวม (ค่าไม่เท่ากันแสดง "Mixed") + Animation
-- **ตัวเลือกสี**: Hue/Saturation, Brightness, Alpha, Hex, ดูดสีจากหน้าจอ (Pick from screen), ปุ่มคืนสีเดิม, **My colors** (บันทึกสีที่ใช้บ่อย ลบได้ด้วย × ที่แสดงตลอด)
+- Multiple layers selected: shows "N layers selected" + combined Transform (differing values show "Mixed") + Animation
+- **Color picker**: Hue/Saturation, Brightness, Alpha, Hex, Pick from screen, reset to original, **My colors** (saved frequently used colors, removable with an always-visible ×)
 
-### 12.7 การผูกข้อมูล (Data)
+### 12.7 Data binding (Data)
 
-แต่ละ layer มีการ์ดผูกข้อมูลได้หลายใบ การ์ดหนึ่งใบ = "ข้อมูล → ใช้ทำอะไร"
+Each layer can have several binding cards. One card = "data → what it's used for"
 
-| ช่อง | ตัวเลือก |
+| Field | Options |
 | --- | --- |
-| Data | กลุ่ม Player / Team / Draft / Bans / Match / Custom (ตารางด้านล่าง) |
-| Player | Blue 1–5, Red 1–5 (เมื่อเลือกข้อมูลของผู้เล่น) |
-| Team | Blue / Red (เมื่อเลือกข้อมูลของทีม) |
-| JSON key | เมื่อเลือก Custom: พิมพ์คีย์เอง เช่น `tournament.name` |
+| Data | Groups Player / Team / Draft / Bans / Match / Custom (table below) |
+| Player | Blue 1–5, Red 1–5 (when player data is chosen) |
+| Team | Blue / Red (when team data is chosen) |
+| JSON key | When Custom is chosen: type a key, e.g. `tournament.name` |
 | Use for | Text · Show / hide · Bar fill · Image · Opacity |
-| Show when | Has a value · Is empty · Yes · No · Is… · Is not… · Contains… (ไม่แสดงเมื่อ Use for = Opacity) |
+| Show when | Has a value · Is empty · Yes · No · Is… · Is not… · Contains… (hidden when Use for = Opacity) |
 
-| กลุ่ม | คีย์ |
+| Group | Keys |
 | --- | --- |
 | Player | name, hero, hero_display, kda, kda.kills/deaths/assists, kills, deaths, assists, gold, alive, respawn_timer, is_active, is_next, pick_state, rating, damage_dealt, damage_taken, teamfight_participation, items[0–5] |
 | Team | name, score, kills, gold |
@@ -510,42 +511,42 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | Bans | banned_heroes[0–7] |
 | Match | match.time, match.duration_seconds, scene, phase, match_id, tournament.name, match.title |
 
-- ข้อความผูกข้อมูลใช้รูปแบบได้: `{0}` = ค่า เช่น `Game {0}`
-- Use for: Image กับข้อมูลฮีโร่/ไอเท็ม → ดึงรูปจากคลัง Overlays Asset ของ TM (bundle ตาม profile)
-- Show / hide ใช้ซ่อน layer เมื่อไม่มีข้อมูล เช่น ซ่อนกรอบผู้เล่นที่ยังไม่ pick
+- Bound text supports a format: `{0}` = the value, e.g. `Game {0}`
+- Use for: Image with hero/item data → pulls the picture from TM's Overlays Asset library (bundle per profile)
+- Show / hide hides a layer when there's no data, e.g. hide a player frame until the hero is picked
 
 ### 12.8 Animation (Events)
 
-- **Preset** เข้าแบบเร็ว: Fade in, From left, From right, From top, From bottom, Scale up, Pop
-- **Event** (การ์ดต่อ layer, เรียงลำดับ, ปุ่ม ▶ ทดลองเล่นบน canvas, 🗑 ลบ)
-  | ช่อง | ตัวเลือก |
+- Quick-entry **presets**: Fade in, From left, From right, From top, From bottom, Scale up, Pop
+- **Events** (cards per layer, in order; ▶ plays the event on the canvas, 🗑 removes it)
+  | Field | Options |
   | --- | --- |
   | Event | When scene starts · When scene ends · When value changes · When value is empty · When other value changes · When other value is empty |
-  | Watch layer | เมื่อเป็น "other …": เลือก layer ที่จะดู |
+  | Watch layer | For "other …" events: the layer to watch |
   | Play | In · Out · Out → In |
-  | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe มีทิศทาง) |
-- ตัวอย่าง: ชื่อฮีโร่เปลี่ยน (When value changes) → Out → In แบบ Slide
-- Space = เล่น animation ของ scene, ปุ่ม Play ในแถบ Preview
+  | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe have a direction) |
+- Example: hero name changes (When value changes) → Out → In with Slide
+- Space plays the scene's animation; Play button in the Preview bar
 
-### 12.9 การบันทึกและไฟล์
+### 12.9 Saving and files
 
-| คำสั่ง | ผล |
+| Command | Result |
 | --- | --- |
-| Save | เขียน `project.json` ผ่าน `/api/project` (ของทัวร์: `tours/<id>/project.json`) และเก็บสำรองใน browser (`rovStudio.project`) ถ้าเขียนดิสก์ไม่ได้ แจ้ง "Saved in this browser only…" |
-| Open… | เปิดไฟล์โปรเจกต์ |
-| Export… | ดาวน์โหลด `overlay-layout.json` (`format: "rov-overlay-layout"`) ให้ระบบหลักใช้ |
-| Preview with File… | พรีวิวด้วยไฟล์ snapshot ของ Detect แทนข้อมูลสด |
-| Revert | กลับไปสถานะที่ Save ล่าสุด |
+| Save | Writes `project.json` via `/api/project` (per tournament: `tours/<id>/project.json`) and keeps a backup in the browser (`rovStudio.project`). If disk write fails: "Saved in this browser only…" |
+| Open… | Opens a project file |
+| Export… | Downloads `overlay-layout.json` (`format: "rov-overlay-layout"`) for the main system |
+| Preview with File… | Previews with a Detect snapshot file instead of live data |
+| Revert | Returns to the last saved state |
 
-- TM อ่านรายชื่อ scene จากโปรเจกต์นี้ไปแสดงใน Create game (เมื่อ Save ใน Studio รายการใน TM อัปเดตตาม)
-- ภาพบน Output / player ใช้ `renderer.js` ตัวเดียวกับ Studio จึงตรงกับที่ออกแบบทุกพิกเซล
+- TM reads the scene list from this project for Create game (after Save in Studio, TM's list updates)
+- Output / player render with the same `renderer.js` as Studio, so they match the design pixel for pixel
 
-### 12.10 ปุ่มลัด (Help › Keyboard shortcuts…)
+### 12.10 Keyboard shortcuts (Help › Keyboard shortcuts…)
 
-| กลุ่ม | ปุ่ม |
+| Group | Keys |
 | --- | --- |
-| เครื่องมือ | V Move · U/M Rectangle · O Ellipse · T Text · Ctrl+Shift+P Place · H หรือ Space ค้าง Hand · Z Zoom |
-| เลือก | คลิก = group/layer ตาม Auto-select · ดับเบิลคลิก = เข้า group · Ctrl+คลิก = layer เดียว · Shift+คลิก = เพิ่ม · Ctrl+A ทั้งหมด · Ctrl+D / Esc ยกเลิก · Ctrl+Shift+I กลับด้าน |
-| ย้าย / ขนาด | ลูกศร 1 px · Shift+ลูกศร 10 px · Alt+ลาก คัดลอก · Shift+ลากมุม คงสัดส่วน · Alt+ลากมุม จากกึ่งกลาง · Ctrl ค้าง = ไม่ใช้ smart guides |
-| แก้ไข | Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y · Ctrl+C/X/V (วางรูปจากแอปอื่นได้) · Ctrl+J · Del · Ctrl+G / Ctrl+Shift+G · Ctrl+] / Ctrl+[ · Ctrl+Shift+] / Ctrl+Shift+[ |
-| มุมมอง | Tab Preview · Space เล่น animation · Ctrl+0 Fit · Ctrl++ / Ctrl+− ซูม · Ctrl+U Smart guides · Ctrl+S Save |
+| Tools | V Move · U/M Rectangle · O Ellipse · T Text · Ctrl+Shift+P Place · H or hold Space Hand · Z Zoom |
+| Select | Click = group/layer per Auto-select · Double-click = enter group · Ctrl+click = one layer · Shift+click = add · Ctrl+A all · Ctrl+D / Esc deselect · Ctrl+Shift+I inverse |
+| Move / size | Arrows 1 px · Shift+arrows 10 px · Alt+drag copies · Shift+drag handle keeps proportions · Alt+drag handle from center · hold Ctrl = no smart guides |
+| Edit | Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y · Ctrl+C/X/V (paste images from other apps) · Ctrl+J · Del · Ctrl+G / Ctrl+Shift+G · Ctrl+] / Ctrl+[ · Ctrl+Shift+] / Ctrl+Shift+[ |
+| View | Tab Preview · Space play animation · Ctrl+0 Fit · Ctrl++ / Ctrl+− zoom · Ctrl+U Smart guides · Ctrl+S Save |
