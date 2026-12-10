@@ -734,6 +734,14 @@ kbd{font-family:inherit}
 .vml.real div{grid-template-columns:40px minmax(0,1fr) auto minmax(0,140px) 60px}
 .vml div:hover{background:#2a2a2a;border-radius:6px}
 .vreal{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* video picker: real clips */
+.vth.real video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vth.real{position:relative;overflow:hidden;background:#111}
+.vopt:hover .vth.real i{opacity:0}
+.vnone{display:grid;place-items:center;text-align:center;color:var(--mute);font-size:13px;padding:20px;background:#1a1a1a;border:1px dashed #444}
+.vempty{padding:24px 16px;border:1px dashed #444;border-radius:10px;color:var(--mute);font-size:13px;line-height:1.6;text-align:center}
+.vfoot{flex-wrap:wrap;gap:8px}.vdir{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:4px;min-width:0}.vdir b{color:#ddd;font-weight:700}
 </style>
 </head>
 <body>
@@ -1039,26 +1047,68 @@ function timeline(t){
 }
 // tournament logo letters: first letter of the first two words (Winter Cup -> WC), else the first two characters
 const tourInitials = n => { const w = String(n).replace(/\(.*?\)/g, '').match(/[A-Za-z0-9ก-๙]+/g) || []; return (w.length > 1 ? w[0][0] + w[1][0] : initials(n)).toUpperCase(); };
-/* hero videos (design prototype: the clip list is made up, nothing is read from disk) */
-const clipName = v => String(v || '').split(/[\\/]/).pop();
-function videoPicker(e, done, pic = '', tall = false){
+/* hero videos: real clips from the hero videos folder when it can be read; sample clips (the hero picture in motion) otherwise */
+const BLOB_NAMES = {};   // web version: a file chosen in the browser plays from memory
+const clipName = v => BLOB_NAMES[v] || String(v || '').split(/[\\/]/).pop();
+const dirOf = v => String(v || '').replace(/[\\/][^\\/]*$/, '');
+// the folder the picker lists: the last one used, else where this bundle's clips are, else the test folder next to the hero pictures
+function heroVideoDir(entries = []){
+  if (S.vidDir) return S.vidDir;
+  const has = entries.find(x => isRealClip(x.video) && !/^blob:/.test(x.video)); if (has) return dirOf(has.video);
+  const pk = S.paths?.heroes || ''; if (/^[A-Za-z]:/.test(pk)) return pk.replace(/[\\/][^\\/]+[\\/][^\\/]+$/, '') + '\\Overlay asset\\Hero videos (test)';
+  return window.NREL_WEB?.on ? 'This browser\\Hero videos (test)' : '';
+}
+async function listClips(dir){
+  if (!dir) return null;
+  try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(dir) + '&ext=.webm,.mp4,.mov'); if (!r.ok) return null; return (await r.json()).files || []; } catch { return null; }
+}
+const fmtDur = t => isFinite(t) && t > 0 ? `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}` : '';
+async function videoPicker(e, done, pic = '', tall = false, entries = []){
   const base = normName(e.label || e.key || 'clip') || 'clip';
-  // each sample clip gets its own motion so the thumbnails read as different videos
-  const clips = [[base + '_pick.webm', 'WebM · 0:04 · plays once', 'pick'], [base + '_intro.webm', 'WebM · 0:06 · plays once', 'intro'], [base + '_idle_loop.webm', 'WebM · 0:10 · loops', 'loop'], [base + '_showcase.mp4', 'MP4 · 0:12 · plays once', 'show']];
-  let sel = Math.max(0, clips.findIndex(c => c[0] === clipName(e.video)));
-  const vthumb = (k, big) => `<span class="vth ${big ? 'big' : ''} ${tall ? 'tall' : ''}"><span class="vpic va-${k}">${pic}</span>${big ? '' : '<i>▶</i>'}</span>`;
-  const draw = () => modal(`<h2>${e.video ? 'Replace' : 'Add'} video · ${esc(e.label || e.key)}</h2>
+  let dir = heroVideoDir(entries), files = await listClips(dir), real = !!files;
+  // a clip belongs to this hero when its name, without the clip type, is the hero's name
+  const mine = fs => fs.filter(f => normName(f.name.replace(/\.[^.]+$/, '').replace(CLIP_SUFFIX, '')) === base);
+  const sample = [[base + '_pick.webm', 'WebM · 0:04 · plays once', 'pick'], [base + '_intro.webm', 'WebM · 0:06 · plays once', 'intro'], [base + '_idle_loop.webm', 'WebM · 0:10 · loops', 'loop'], [base + '_showcase.mp4', 'MP4 · 0:12 · plays once', 'show']];
+  let clips = [];
+  const build = () => {
+    clips = real ? mine(files).map(f => ({ name: f.name, path: f.path, meta: f.name.split('.').pop().toUpperCase() })) : sample.map(([n, m, k]) => ({ name: n, path: 'assets/media/' + n, meta: m, k }));
+    // the hero's current clip, or one chosen with Choose a file…, stays in the list
+    if (e.video && !clips.some(c => c.path === e.video)) clips.unshift({ name: clipName(e.video), path: e.video, meta: 'Current video', k: 'pick' });
+  };
+  build();
+  let sel = Math.max(0, clips.findIndex(c => c.path === e.video));
+  const isVid = c => isRealClip(c.path) || /^blob:/.test(c.path), src = c => /^blob:/.test(c.path) ? c.path : clipUrl(c.path);
+  const vthumb = c => `<span class="vth ${tall ? 'tall' : ''} ${isVid(c) ? 'real' : ''}">${isVid(c) ? `<video src="${src(c)}" muted loop playsinline preload="metadata"></video>` : `<span class="vpic va-${c.k}">${pic}</span>`}<i>▶</i></span>`;
+  const draw = () => { const c = clips[sel]; modal(`<h2>${e.video ? 'Replace' : 'Add'} video · ${esc(e.label || e.key)}</h2>
     <p class="sub" style="margin:-8px 0 0">Used on overlay layers set to <b>Video</b>. The picture stays for layers set to <b>Picture</b>.</p>
     <div class="vpk">
-      <div class="vstage"><div class="vprev ${tall ? 'tall' : ''}" style="margin:0"><div class="vpic va-${clips[sel][2]}">${pic}</div><span class="vplay">▶ ${esc(clips[sel][0])}</span><div class="vbar"><i style="animation-duration:${[4, 6, 10, 12][sel]}s"></i></div></div></div>
-      <div class="vlist">${clips.map(([f, m, k], i) => `<button class="vopt ${i === sel ? 'on' : ''}" data-vi="${i}" aria-pressed="${i === sel}">${vthumb(k)}<span class="vtx"><b>${esc(f)}</b><small>${m}</small></span>${i === sel ? '<span class="vchk">✓</span>' : ''}</button>`).join('')}</div>
+      <div class="vstage">${c ? `<div class="vprev ${tall ? 'tall' : ''}" style="margin:0">${isVid(c) ? `<video class="vreal" src="${src(c)}" autoplay loop muted playsinline></video>` : `<div class="vpic va-${c.k}">${pic}</div><div class="vbar"><i style="animation-duration:${[4, 6, 10, 12][sel] || 6}s"></i></div>`}<span class="vplay">▶ ${esc(c.name)}</span></div>`
+        : `<div class="vprev vnone ${tall ? 'tall' : ''}" style="margin:0"><span>No clip for ${esc(e.label || e.key)} in this folder</span></div>`}</div>
+      <div class="vlist">${clips.map((x, i) => `<button class="vopt ${i === sel ? 'on' : ''}" data-vi="${i}" aria-pressed="${i === sel}">${vthumb(x)}<span class="vtx"><b>${esc(x.name)}</b><small data-vm="${i}">${esc(x.meta)}</small></span>${i === sel ? '<span class="vchk">✓</span>' : ''}</button>`).join('')
+        || `<div class="vempty">No clips named <b>${esc(base)}_…</b> in this folder.<br>Choose a file, or another folder.</div>`}</div>
     </div>
-    <div class="mfoot"><span class="sub" style="font-size:12px">Hero videos folder</span><span style="flex:1"></span><button class="btn ghost" id="vNo">Cancel</button><button class="btn pri" id="vOk">${e.video ? 'Replace' : 'Add video'}</button></div>`, () => {
+    <div class="mfoot vfoot"><span class="vdir" title="${esc(dir)}">${real ? `Folder: <b>${esc(clipName(dir))}</b>` : 'Sample clips'} <button class="btn txt" id="vDir">${real ? 'Change…' : 'Choose folder…'}</button></span>
+      <span style="flex:1"></span><button class="btn line" id="vFile">Choose a file…</button><button class="btn ghost" id="vNo">Cancel</button><button class="btn pri" id="vOk" ${c ? '' : 'disabled'}>${e.video ? 'Replace' : 'Add video'}</button></div>`, () => {
     $('#modal').classList.add('wide');
     $$('[data-vi]').forEach(x => { x.onclick = () => { sel = +x.dataset.vi; draw(); }; x.ondblclick = () => { sel = +x.dataset.vi; $('#vOk').click(); }; });
+    // thumbnails play on hover; the length shows once the clip is read
+    $$('#modal .vopt').forEach(o => { const v = o.querySelector('video'); if (!v) return; const i = +o.dataset.vi;
+      v.onloadedmetadata = () => { const d = fmtDur(v.duration), m = $(`[data-vm="${i}"]`); if (d && m && !/·/.test(m.textContent)) m.textContent += ' · ' + d; };
+      o.onmouseenter = () => v.play().catch(() => {}); o.onmouseleave = () => { v.pause(); v.currentTime = 0; }; });
     $('#vNo').onclick = closeModal;
-    $('#vOk').onclick = () => { e.video = 'assets/media/' + clips[sel][0]; closeModal(); done(); };
-  });
+    $('#vOk').onclick = () => { if (!clips[sel]) return; e.video = clips[sel].path; closeModal(); done(); };
+    $('#vDir').onclick = async () => { const d = await choosePath({ kind:'folder', title:'Choose the hero videos folder', start: dir });
+      if (!d) return; S.vidDir = dir = d; files = await listClips(d); real = !!files; build(); sel = 0; draw(); };
+    $('#vFile').onclick = async () => {
+      let path = '', name = '';
+      if (window.NREL_WEB?.on) {   // web version: play the chosen file from memory
+        const f = await new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*,.webm,.mp4,.mov'; i.onchange = () => ok(i.files[0] || null); i.addEventListener('cancel', () => ok(null)); i.click(); });
+        if (f) { path = URL.createObjectURL(f); name = BLOB_NAMES[path] = f.name; }
+      } else { path = await choosePath({ kind:'file', title:`Choose a video for ${e.label || e.key}`, start: dir }); name = clipName(path); }
+      if (!path) return;
+      if (!/\.(webm|mp4|mov)$/i.test(name)) return toast('Choose a WebM, MP4 or MOV video');
+      clips = clips.filter(x => x.path !== path); clips.unshift({ name, path, meta: name.split('.').pop().toUpperCase() + ' · chosen file' }); sel = 0; draw(); };
+  }); };
   draw();
 }
 function videoPreview(e, pic, tall){
@@ -1077,9 +1127,10 @@ function mockVideoFolder(entries){
   return files;
 }
 // a clip from a real folder (on disk, or imported into this browser) plays for real; sample clips are pictures in motion
-const isRealClip = v => /^[A-Za-z]:[\\/]|^This browser[\\/]/.test(v || '');
-const clipUrl = v => 'api/tm/media?p=' + encodeURIComponent(v);
+const isRealClip = v => /^[A-Za-z]:[\\/]|^This browser[\\/]|^blob:/.test(v || '');
+const clipUrl = v => /^blob:/.test(v) ? v : 'api/tm/media?p=' + encodeURIComponent(v);
 async function videoImportReview(b, folder, done, back, u){
+  S.vidDir = folder;
   let real = null;   // the clips really in the chosen folder; a made-up list when the folder can't be read (design prototype)
   try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(folder) + '&ext=.webm,.mp4,.mov'); if (r.ok) { const j = await r.json(); if (j.files?.length) real = j.files; } } catch {}
   const files = real ? real.map(f => f.name) : mockVideoFolder(b.entries), pathOf = {}, byName = {};
@@ -1868,10 +1919,10 @@ PAGES.ovasset = () => {
   $$('[data-oe]').forEach(el => el.onchange = () => { const [i, k] = el.dataset.oe.split('.'); const e = b.entries[+i]; e[k] = el.value.trim(); if (k === 'label' && !e.key) e.key = e.label; if (k === 'key' && !e.key) e.key = e.label; render(); saved(); });
   $$('[data-oi]').forEach(x => x.onclick = () => pickImage((url, name) => { const e = b.entries[+x.dataset.oi]; e.image = 'assets/' + name; e.src = url; render(); saved(); }));
   const picOf = i => { const el = $(`[data-oi="${i}"]`); if (!el) return ''; const c = el.cloneNode(true); c.querySelector('.vbadge')?.remove(); return c.innerHTML; };
-  $$('[data-ov]').forEach(x => x.onclick = () => { const i = +x.dataset.ov; videoPicker(b.entries[i], () => { render(); saved(); toast('Video added'); }, picOf(i), isCard); });
+  $$('[data-ov]').forEach(x => x.onclick = () => { const i = +x.dataset.ov; videoPicker(b.entries[i], () => { render(); saved(); toast('Video added'); }, picOf(i), isCard, b.entries); });
   $$('[data-ovm]').forEach(x => x.onclick = ev => { ev.stopPropagation(); const i = +x.dataset.ovm, e = b.entries[i], pic = picOf(i);
     pop(x, [{ label:'Play preview', run: () => videoPreview(e, pic, isCard) },
-      { label:'Replace…', run: () => videoPicker(e, () => { render(); saved(); toast('Video replaced'); }, pic, isCard) },
+      { label:'Replace…', run: () => videoPicker(e, () => { render(); saved(); toast('Video replaced'); }, pic, isCard, b.entries) },
       { label:'Remove video', danger:true, sep:true, run: () => { e.video = ''; render(); saved(); toast('Video removed'); } }]); });
   $$('[data-orm]').forEach(x => x.onclick = () => { const i = +x.dataset.orm, e = b.entries[i]; confirmBox('Remove entry?', `<b>${esc(e.label || e.key || 'This entry')}</b> leaves the bundle. Its files stay on disk.`, 'Remove', () => { b.entries.splice(i, 1); render(); saved(); }); });
 };
