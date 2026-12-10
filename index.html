@@ -752,8 +752,8 @@ kbd{font-family:inherit}
 .vh{margin:16px 0 8px;font-size:13px}
 .pth{width:36px;height:36px;flex:none;border-radius:6px;overflow:hidden;object-fit:cover;background:#111;display:grid;place-items:center}.pth .hc{width:100%;height:100%}
 .pth.none{background:#333;color:#ddd;font-size:12px;font-weight:800}
-.pnew{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;background:#232323;cursor:pointer}
-.pnew input{width:18px;height:18px;accent-color:var(--acc)}
+.pnew{display:grid;grid-template-columns:auto minmax(0,1fr) 220px;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;background:#232323;cursor:pointer}
+.pnew select{width:100%}.pnew small b{display:inline;color:#f3c26b;font-size:inherit}
 .pml div{grid-template-columns:36px minmax(0,1fr) auto minmax(0,140px) 90px!important}
 
 .ovempty{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin-top:14px;padding:48px 20px;border:1.5px dashed #4a4a4a;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
@@ -1151,34 +1151,47 @@ async function pictureImportReview(b, folder, done, back, u){
   let real = null;
   try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(folder) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) { const j = await r.json(); if (j.files?.length) real = j.files; } } catch {}
   // without a readable folder: the bundle's own names plus a few new ones (design prototype)
-  const files = real ? real.map(f => ({ name: f.name, path: f.path })) : [...b.entries.filter((e, i) => i % 11 !== 3).map(e => (e.label || e.key) + '.png'), ...SAMPLE_NEW_PICS].map(n => ({ name: n, path: 'assets/' + n }));
+  const files = real ? real.map(f => ({ name: f.name, path: f.path })) : [...b.entries.filter((e, i) => i % 11 !== 3).map(e => (e.label || e.key) + '.png'), ...(b.entries[3] ? [(b.entries[3].label || '').replace(/[aeiou](?=[^aeiou]*$)/i, '') + '.png'] : []), ...SAMPLE_NEW_PICS].map(n => ({ name: n, path: 'assets/' + n }));
   const byName = {}; b.entries.forEach((e, i) => { byName[normName(e.key || e.label)] = i; byName[normName(e.label)] = i; });
   const rows = files.map(f => { const n = f.name.replace(/\.[^.]+$/, ''), i = byName[normName(n)]; return { ...f, label: n, i, kind: i === undefined ? 'new' : b.entries[i].image ? 'has' : 'fill' }; });
   const has = rows.filter(r => r.kind === 'has'), fill = rows.filter(r => r.kind === 'fill'), fresh = rows.filter(r => r.kind === 'new');
-  const addNew = new Set(fresh.map((r, k) => k));
+  const taken = new Set([...has, ...fill].map(r => r.i));
+  const dist = (a, c) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= c.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= c.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === c[j - 1] ? 0 : 1)); return d[a.length][c.length]; };
+  fresh.forEach(r => { const n = normName(r.label); let best = -1, bd = 99;
+    b.entries.forEach((e, i) => { if (taken.has(i)) return; const d = dist(n, normName(e.label || e.key)); if (d < bd) { bd = d; best = i; } });
+    r.near = best >= 0 && n.length > 3 && bd <= Math.max(1, Math.floor(n.length / 4)) ? best : -1; });
+  const pick = fresh.map(r => r.near >= 0 ? r.near : 'new');
   let rep = u.replaceSame !== false, openM = false;
   const th = r => real ? `<img class="pth" src="${clipUrl(r.path)}" alt="" loading="lazy">` : r.i !== undefined ? `<span class="pth">${b.kind === 'items' ? itm(b.entries[r.i].label) : hc(b.entries[r.i].key, '', 'icon')}</span>` : `<span class="pth none">${esc(initials(r.label))}</span>`;
   const word = b.kind === 'items' ? 'item' : 'hero';
   const draw = () => {
-    const nUpd = fill.length + (rep ? has.length : 0), nNew = addNew.size;
+    const nUpd = fill.length + (rep ? has.length : 0) + pick.filter(v => typeof v === 'number').length, nNew = pick.filter(v => v === 'new').length;
     modal(`<h2>Import pictures</h2>
     <p class="sub" style="margin:-8px 0 14px">From <b>${esc(folder)}</b> · ${files.length} pictures</p>
     <div class="vsum"><span class="ok">✓ ${has.length + fill.length} match a ${word}</span>${fresh.length ? `<span class="warn">${fresh.length} new name${fresh.length === 1 ? '' : 's'}</span>` : ''}</div>
-    ${fresh.length ? `<h3 class="vh">New names <span class="sub">· tick to add as new ${word}es</span></h3>
-    <div class="vun">${fresh.map((r, k) => `<label class="pnew">${th(r)}<span class="vtx"><b>${esc(r.label)}</b><small>${esc(r.name)}</small></span><input type="checkbox" data-pn="${k}" ${addNew.has(k) ? 'checked' : ''} aria-label="Add ${esc(r.label)}"></label>`).join('')}</div>` : ''}
+    ${fresh.length ? `<h3 class="vh">New names <span class="sub">· add as new ${word}es, match to one you have, or skip</span></h3>
+    <div class="vun">${fresh.map((r, k) => `<div class="pnew">${th(r)}<span class="vtx"><b>${esc(r.label)}</b><small>${r.near >= 0 ? `Looks like <b>${esc(b.entries[r.near].label)}</b>` : esc(r.name)}</small></span>
+      <select class="field sm" data-pn="${k}" aria-label="What to do with ${esc(r.name)}">
+        <option value="new" ${pick[k] === 'new' ? 'selected' : ''}>+ Add as new ${word}</option>
+        ${r.near >= 0 ? `<option value="${r.near}" ${pick[k] === r.near ? 'selected' : ''}>Use for ${esc(b.entries[r.near].label)} (suggested)</option>` : ''}
+        <optgroup label="Use for ${word}">${b.entries.map((e, i) => i === r.near ? '' : `<option value="${i}" ${pick[k] === i ? 'selected' : ''}>${esc(e.label || e.key)}</option>`).join('')}</optgroup>
+        <option value="skip" ${pick[k] === 'skip' ? 'selected' : ''}>Skip this file</option>
+      </select></div>`).join('')}</div>` : ''}
     ${has.length ? `<div class="lbl" style="margin-top:16px">${has.length} ${word}${has.length === 1 ? '' : 'es'} already have a picture<div class="seg" style="margin-top:6px"><button data-pr="1" class="${rep ? 'on' : ''}">Replace it</button><button data-pr="0" class="${rep ? '' : 'on'}">Keep the old one</button></div></div>` : ''}
     <details class="vmd" ${openM ? 'open' : ''}><summary>Matched pictures (${has.length + fill.length})</summary>
       <div class="vml pml">${[...fill, ...has].map(r => `<div>${th(r)}<span>${esc(r.name)}</span><span>→</span><b>${esc(b.entries[r.i].label)}</b><small>${r.kind === 'fill' ? 'adds picture' : rep ? 'replaces' : 'kept'}</small></div>`).join('')}</div></details>
     <div class="mfoot"><button class="btn ghost" id="piBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="piGo" ${nUpd + nNew ? '' : 'disabled'}>${nUpd ? `Update ${nUpd} picture${nUpd === 1 ? '' : 's'}` : ''}${nUpd && nNew ? ' + ' : ''}${nNew ? `add ${nNew} ${word}${nNew === 1 ? '' : 'es'}` : ''}${nUpd + nNew ? '' : 'Nothing to import'}</button></div>`, () => {
       $('#modal').classList.add('wide');
       $('.vmd').ontoggle = () => { openM = $('.vmd').open; };
-      $$('[data-pn]').forEach(x => x.onchange = () => { const k = +x.dataset.pn; x.checked ? addNew.add(k) : addNew.delete(k); draw(); });
+      $$('[data-pn]').forEach(x => x.onchange = () => { const v = x.value; pick[+x.dataset.pn] = v === 'new' || v === 'skip' ? v : +v; draw(); });
       $$('[data-pr]').forEach(x => x.onclick = () => { rep = x.dataset.pr === '1'; u.replaceSame = rep; draw(); });
       $('#piBack').onclick = back;
       $('#piGo').onclick = () => {
         const set = (e, r) => { e.image = r.path; e.src = real ? clipUrl(r.path) : ''; };
         fill.forEach(r => set(b.entries[r.i], r)); if (rep) has.forEach(r => set(b.entries[r.i], r));
-        fresh.forEach((r, k) => { if (addNew.has(k)) { const e = { key: r.label, label: r.label, image: '', video: '' }; set(e, r); if (!real) e.image = r.path; b.entries.push(e); } });
+        fresh.forEach((r, k) => { const v = pick[k]; if (typeof v === 'number') set(b.entries[v], r);
+          else if (v === 'new') { const e = { key: r.label, label: r.label, image: '', video: '' }; set(e, r); b.entries.push(e); } });
         closeModal(); done(); toast([nUpd && `${nUpd} picture${nUpd === 1 ? '' : 's'} updated`, nNew && `${nNew} ${word}${nNew === 1 ? '' : 'es'} added`].filter(Boolean).join(' · ')); };
     });
   };
