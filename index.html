@@ -1099,12 +1099,8 @@ function needDetect(then){
 async function pickHeroes(){ const pth = await choosePath({ kind:'folder', title:'Choose the hero picture folder', hint:'The folder with the 45x45 hero pictures.' });
   if (pth && window.NREL_WEB?.on) { await NREL_WEB.setKV('heroRoot', pth); await loadHeroes(); render(); toast(HEROES.length ? HEROES.length + ' heroes loaded' : 'No hero pictures found in that folder – choose the ASSET folder or the Pick 45x45 folder'); return; }
   if (pth) { S.paths.heroes = pth; toast('Folder chosen. Loading hero pictures from another folder is not in this prototype yet.'); } }
-function heroBanner(){ return HEROES.length ? '' : `<div class="banner">Hero pictures not found – heroes show as coloured initials.<span style="flex:1"></span><button class="btn sm" data-pkhero>Choose folder…</button></div>`; }
-function missingBanner(){
-  const miss = [!S.paths.det && ['Detection Studio', 'data-pkdet'], !HEROES.length && ['hero pictures', 'data-pkhero']].filter(Boolean);
-  if (S.loading || !miss.length) return '';
-  return `<div class="banner">Can't find ${miss.map(m => m[0]).join(' and ')}. Things that need ${miss.length > 1 ? 'them' : 'it'} won't work until ${miss.length > 1 ? 'they are' : 'it is'} found.<span style="flex:1"></span>${miss.map(m => `<button class="btn sm" ${m[1]}>Find ${m[0].replace(/^hero/, 'Hero')}…</button>`).join('')}</div>`;
-}
+function heroBanner(){ return ''; }   // design prototype: no "pictures not found" warnings
+function missingBanner(){ return ''; }   // design prototype: no "Detection Studio / hero pictures not found" warnings
 function wireFind(){
   $$('[data-pkdet]').forEach(b => b.onclick = () => needDetect(() => {}));
   $$('[data-pkhero]').forEach(b => b.onclick = pickHeroes);
