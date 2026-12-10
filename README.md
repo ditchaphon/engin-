@@ -1,0 +1,46 @@
+# NREL Engine · Design prototype
+
+The finished UX/UI design for **NREL Engine**, a toolkit for running ROV (Arena of Valor) tournament broadcasts. It covers the **Tournament Manager** (teams, matches, results, assets, live Match Controller) and **Overlay Studio** (overlay graphics design).
+
+This repo is a **clickable design prototype**, not the production app. Screens, flows, wording and rules are final; data is sample data.
+
+| | |
+| --- | --- |
+| 🖥️ **Try the prototype** | https://ditchaphon.github.io/engin-/ |
+| 📄 **System document (start here)** | [SYSTEM-DOC.md](SYSTEM-DOC.md) · AI-friendly: [raw](https://raw.githubusercontent.com/ditchaphon/engin-/main/SYSTEM-DOC.md) |
+| 🇹🇭 Thai version | [docs/SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md) |
+
+## For developers
+
+1. Read [SYSTEM-DOC.md](SYSTEM-DOC.md): every page, data model, import flows, API, design system, problem states and the acceptance checklist.
+2. Click through the prototype. Overlay Studio opens from the left menu: **STUDIO › Overlay Studio ↗**.
+3. To see what each screen shows when something goes wrong: **Settings › Problem states (Design preview)**.
+4. When the document and the prototype disagree, the document wins; when the document is silent, follow the prototype.
+
+Not in scope: Detection Studio (a separate app, not designed here).
+
+## Run locally
+
+Needs [Node.js](https://nodejs.org). Then:
+
+```
+node server.js
+```
+
+Open http://127.0.0.1:5600/ (or double-click `start-studio.bat` on Windows). Running locally reads real folders on your machine. The web version uses sample data instead.
+
+## What's in this repo
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | Tournament Manager |
+| `studio.html` | Overlay Studio |
+| `output.html`, `player.html`, `renderer.js` | Clean output for OBS and the shared overlay renderer |
+| `server.js`, `pick.ps1`, `start-studio.bat` | Local server: serves files, reads folders, opens the Windows file picker |
+| `sw.js`, `web.js` | Lets the prototype run on GitHub Pages (no server) |
+| `asset/` | Hero, item, ban and card pictures used by the prototype |
+| `project/` | Sample on-air state used by the player (`program.json`) |
+| `SYSTEM-DOC.md` | System document for developers (English) |
+| `docs/SYSTEM-DOC.th.md` | System document (Thai) |
+| `docs/INTEGRATION.md` | How Overlay Studio connects to the main system |
+| `docs/UX-REVIEW.md` | UX review notes and design rationale |

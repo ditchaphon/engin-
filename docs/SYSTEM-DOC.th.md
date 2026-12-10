@@ -1,6 +1,6 @@
 # NREL Engine · System Document (สำหรับ Dev) · ฉบับภาษาไทย
 
-English version: [SYSTEM-DOC.md](SYSTEM-DOC.md)
+English version: [SYSTEM-DOC.md](../SYSTEM-DOC.md)
 
 เอกสารนี้อธิบายระบบตามแบบที่ออกแบบเสร็จแล้วใน prototype (repo นี้) ให้ Dev นำไปสร้างแอปจริง
 อ่านคู่กับ prototype ที่รันได้ทันที เพราะหน้าตาและพฤติกรรมในเอกสารนี้อ้างอิงจาก prototype ทั้งหมด
@@ -326,7 +326,7 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 หน้าต่างแยกสำหรับออกแบบกราฟิก overlay ทีละ **scene** (เช่น Draft pick, In-game, Summary) แต่ละ scene มี **layer** ที่ผูกกับข้อมูลจาก Detect ได้
 เปิดจาก TM: sidebar → Overlay Studio ↗ (`studio.html?tour=<id>`) ทัวร์หนึ่งมีโปรเจกต์ overlay ของตัวเอง
-รายละเอียดเต็มอยู่ในบทที่ 12 รูปแบบไฟล์ layout และ renderer ดูใน INTEGRATION.md
+รายละเอียดเต็มอยู่ในบทที่ 12 รูปแบบไฟล์ layout และ renderer ดูใน [INTEGRATION.md](INTEGRATION.md)
 
 
 ### 4.10 หน้าจอเมื่อเกิดปัญหา
@@ -563,7 +563,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | Detection Studio | **ตัดสินใจแล้ว**: ยังไม่อยู่ในงานออกแบบนี้ |
 | หน้าจอแคบ (< ~600 px) | ตาราง Overlays เลื่อนแนวนอนเล็กน้อย, "Saved ✓" ทับป้ายชนิด bundle (ยอมรับได้สำหรับเดสก์ท็อป) |
 | `Ban.png` ในโฟลเดอร์ไอคอน | ถูกเสนอเป็นฮีโร่ใหม่ตอน import ผู้ใช้ต้องเลือก Skip เอง |
-| ทดสอบบนแท็บเล็ตและทดสอบกับผู้ใช้จริง | ยังไม่ได้ทำ (ดู UX-REVIEW.md) |
+| ทดสอบบนแท็บเล็ตและทดสอบกับผู้ใช้จริง | ยังไม่ได้ทำ (ดู [UX-REVIEW.md](UX-REVIEW.md)) |
 
 ---
 

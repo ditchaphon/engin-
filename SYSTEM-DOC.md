@@ -5,8 +5,8 @@ Read it alongside the prototype: every screen and behavior described here is tak
 
 - Prototype on the web: https://ditchaphon.github.io/engin-/
 - Run locally: `node server.js`, then open http://127.0.0.1:5600/ (or double-click `start-studio.bat`)
-- Related documents: [INTEGRATION.md](INTEGRATION.md) (how Overlay Studio connects to the main system), [UX-REVIEW.md](UX-REVIEW.md) (UX review results and design rationale)
-- Thai version: [SYSTEM-DOC.th.md](SYSTEM-DOC.th.md)
+- Related documents: [INTEGRATION.md](docs/INTEGRATION.md) (how Overlay Studio connects to the main system), [UX-REVIEW.md](docs/UX-REVIEW.md) (UX review results and design rationale)
+- Thai version: [SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md)
 
 ---
 
@@ -46,7 +46,7 @@ Many data sources, however, are mock data. Developers must replace them with the
 | **Local server** | `server.js`, `pick.ps1` | Serves files, reads tournament and asset folders, opens Windows file pickers |
 | **Web version** | `sw.js`, `web.js` | Lets the prototype run on GitHub Pages by emulating the API with a Service Worker + IndexedDB |
 
-Relationship: TM owns all data (teams, players, picture and video library). Overlay Studio stores no assets of its own; it receives them from TM through `OverlayRenderer.setAssets(heroes, items)` (see INTEGRATION.md).
+Relationship: TM owns all data (teams, players, picture and video library). Overlay Studio stores no assets of its own; it receives them from TM through `OverlayRenderer.setAssets(heroes, items)` (see [INTEGRATION.md](docs/INTEGRATION.md)).
 
 ---
 
@@ -325,7 +325,7 @@ The open Clean output window updates right away.
 
 A separate window for designing overlay graphics one **scene** at a time (e.g. Draft pick, In-game, Summary). Each scene has **layers** that can be bound to Detect data.
 Opened from TM: sidebar → Overlay Studio ↗ (`studio.html?tour=<id>`). Each tournament has its own overlay project.
-Full details are in section 12. Layout file format and renderer: see INTEGRATION.md.
+Full details are in section 12. Layout file format and renderer: see [INTEGRATION.md](docs/INTEGRATION.md).
 
 
 ### 4.10 Problem states
@@ -504,7 +504,7 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | `/api/tm/pick` | POST `{kind, title, start, ext}` | Opens the Windows file/folder picker (`pick.ps1`) |
 | `/api/tm/reveal` | POST `{path}` | Opens the tournament folder in File Explorer |
 | `/api/tm/detect` | GET | Detection Studio status (scenes, profile) from `NREL/control/detect_status.json` |
-| `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | Used by Overlay Studio and the player; see INTEGRATION.md |
+| `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | Used by Overlay Studio and the player; see [INTEGRATION.md](docs/INTEGRATION.md) |
 
 **Needed in the real app**: routes that write tournament data (teams, series, games, tournament) and asset bundles to disk. The prototype has none.
 **Security**: in the prototype, `/api/tm/media` reads any file on the machine by extension. The real app should restrict it to folders the user has chosen.
@@ -562,7 +562,7 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | Detection Studio | **Decided**: not part of this design yet |
 | Narrow screens (< ~600 px) | Overlays table scrolls slightly sideways; "Saved ✓" overlaps the bundle type label (acceptable for desktop) |
 | `Ban.png` in the icon folder | Proposed as a new hero during import; the user must choose Skip |
-| Tablet testing and testing with real users | Not done yet (see UX-REVIEW.md) |
+| Tablet testing and testing with real users | Not done yet (see [UX-REVIEW.md](docs/UX-REVIEW.md)) |
 
 ---
 

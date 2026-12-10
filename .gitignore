@@ -4,3 +4,5 @@ project/.test*
 node_modules/
 FFMPEG/
 tours/
+# Local media used while testing Overlay Studio (not part of the design)
+project/assets/
