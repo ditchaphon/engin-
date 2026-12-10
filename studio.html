@@ -214,13 +214,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .cpop{position:fixed;z-index:80;width:232px;padding:10px;border-radius:8px;background:#2b2b2b;border:1px solid #444;box-shadow:0 12px 32px #000a;display:grid;gap:10px}
 .cpop.ps{width:318px}
 .cp-main{display:flex;gap:8px;align-items:stretch}
-.cp-sb{position:relative;width:184px;height:184px;flex:none;cursor:crosshair;touch-action:none;border-radius:3px;box-shadow:0 0 0 1px #000a}
-.cp-sb::before,.cp-sb::after{content:"";position:absolute;inset:0;border-radius:3px;pointer-events:none}
-.cp-sb::before{background:linear-gradient(to right,#fff,rgba(255,255,255,0))}
-.cp-sb::after{background:linear-gradient(to top,#000,rgba(0,0,0,0))}
+.cp-sb{position:relative;width:184px;height:184px;flex:none;cursor:crosshair;touch-action:none;border-radius:50%;box-shadow:0 0 0 1px #000a;
+ background:radial-gradient(closest-side,#fff,rgba(255,255,255,0)),conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.cp-sb b{position:absolute;inset:0;border-radius:50%;background:#000;pointer-events:none}
 .cp-sb i{position:absolute;z-index:1;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #000a;pointer-events:none}
 .cp-vh,.cp-va{position:relative;width:16px;flex:none;border-radius:3px;cursor:ns-resize;touch-action:none;box-shadow:0 0 0 1px #000a}
-.cp-vh{background:linear-gradient(to bottom,#f00,#f0f,#00f,#0ff,#0f0,#ff0,#f00)}
 .cp-va{background:repeating-conic-gradient(#888 0 25%,#ddd 0 50%) 0 0/8px 8px}.cp-va b{position:absolute;inset:0;border-radius:3px}
 .cp-vh i,.cp-va i{position:absolute;left:-4px;right:-4px;height:6px;margin-top:-3px;border-radius:2px;background:transparent;border:2px solid #fff;box-shadow:0 0 0 1px #000c;pointer-events:none}
 .cp-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -236,7 +234,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .cp-hexrow>span{font-weight:600}.cp-hexrow .in{width:100%}
 .cpin{display:grid;gap:8px;padding:8px;border-radius:6px;background:#1f1f1f;border:1px solid #333}
 .cpw{display:grid;gap:8px}
-.cpin .cp-sb{flex:1;width:auto;height:150px}.cpin .cp-side{flex:none;width:46px}
+.cpin .cp-sb{width:150px;height:150px;margin:0 auto}.cpin .cp-side{flex:none;width:46px}
 .cpin .cp-hexrow{grid-template-columns:auto minmax(0,1fr) 64px}
 .cpk{display:flex;gap:2px;padding:2px;border-radius:5px;background:#2a2a2a}
 .cpk button{flex:1;border:0;background:none;color:var(--mute);font:inherit;font-size:11px;padding:4px 0;border-radius:4px;cursor:pointer}
@@ -1437,7 +1435,7 @@ function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.mi
 function hsv2rgb(h,s,v){const f=n=>{const k=(n+h/60)%6;return (v-v*s*Math.max(0,Math.min(k,4-k,1)))*255;};return [f(5),f(3),f(1)];}
 const CP_EYE=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3z"/></svg>`;
 const cpFld=(k,lab,mx,t)=>`<label class="cp-f" title="${t}"><span>${lab}</span><input class="in" type="number" min="0" max="${mx}" data-cp="${k}" aria-label="${t}"></label>`;
-const cpHTML=()=>`<div class="cp-main"><div class="cp-sb" title="Saturation · Brightness"><i></i></div><div class="cp-vh" title="Hue"><i></i></div><div class="cp-va" title="Alpha"><b></b><i></i></div>
+const cpHTML=()=>`<div class="cp-main"><div class="cp-sb" title="Hue · Saturation"><b></b><i></i></div><div class="cp-vh" title="Brightness"><i></i></div><div class="cp-va" title="Alpha"><b></b><i></i></div>
  <div class="cp-side"><div class="cp-nc"><span>new</span><div class="cp-swp"><span class="cp-new"></span><button class="cp-cur" title="Back to the original colour" aria-label="Back to the original colour"></button></div><span>current</span></div>${window.EyeDropper?`<button class="ib cp-eye" title="Pick from screen" aria-label="Pick from screen">${CP_EYE}</button>`:''}</div></div>
  <div class="cp-nums">${cpFld('h','H',360,'Hue (°)')}${cpFld('s','S',100,'Saturation (%)')}${cpFld('bv','B',100,'Brightness (%)')}${cpFld('r','R',255,'Red')}${cpFld('g','G',255,'Green')}${cpFld('b','B',255,'Blue')}</div>
  <div class="cp-hexrow"><span>#</span><input class="in" data-cp="hex" spellcheck="false" maxlength="7" aria-label="Hex"><label class="cp-pc"><input class="in" type="number" min="0" max="100" data-cp="a" aria-label="Alpha"><span>%</span></label></div>
@@ -1448,8 +1446,8 @@ function cpWidget(d,hex,alpha,opt){const st={h:0,s:0,v:1,a:alpha??1};
  const set=hx=>{const [h,s,v]=rgb2hsv(...hex2rgb(hx));if(s>0&&v>0)st.h=h;st.s=s;st.v=v;};
  set(hex);st.o=opt.orig||{hex:hexOf(),a:st.a};d.innerHTML=cpHTML();
  const paint=()=>{const hx=hexOf(),[r,g,b]=hex2rgb(hx);
-  const sb=d.querySelector('.cp-sb');sb.style.background=`hsl(${st.h},100%,50%)`;Object.assign(sb.querySelector('i').style,{left:st.s*100+'%',top:(1-st.v)*100+'%'});
-  d.querySelector('.cp-vh i').style.top=(1-st.h/360)*100+'%';
+  const sb=d.querySelector('.cp-sb'),rad=st.h*Math.PI/180;sb.querySelector('b').style.opacity=1-st.v;Object.assign(sb.querySelector('i').style,{left:50+st.s*50*Math.sin(rad)+'%',top:50-st.s*50*Math.cos(rad)+'%',background:hx});
+  const [fr,fg,fb]=hsv2rgb(st.h,st.s,1).map(Math.round),vh=d.querySelector('.cp-vh');vh.style.background=`linear-gradient(to bottom,rgb(${fr},${fg},${fb}),#000)`;vh.querySelector('i').style.top=(1-st.v)*100+'%';
   const al=d.querySelector('.cp-va');al.querySelector('b').style.background=`linear-gradient(to bottom,rgb(${r},${g},${b}),rgba(${r},${g},${b},0))`;al.querySelector('i').style.top=(1-st.a)*100+'%';
   d.querySelector('.cp-new').style.setProperty('--c',`rgba(${r},${g},${b},${st.a})`);
   const [or,og,ob]=hex2rgb(st.o.hex);d.querySelector('.cp-cur').style.setProperty('--c',`rgba(${or},${og},${ob},${st.o.a})`);
@@ -1459,7 +1457,7 @@ function cpWidget(d,hex,alpha,opt){const st={h:0,s:0,v:1,a:alpha??1};
  const drag=(sel,fn)=>{const z=d.querySelector(sel);z.addEventListener('pointerdown',ev=>{ev.preventDefault();try{z.setPointerCapture(ev.pointerId);}catch(_){}
   const mv=e=>{const bx=z.getBoundingClientRect();fn(Math.max(0,Math.min(1,(e.clientX-bx.left)/bx.width)),Math.max(0,Math.min(1,(e.clientY-bx.top)/bx.height)));paint();emit();};
   mv(ev);z.onpointermove=mv;z.onpointerup=z.onpointercancel=()=>{z.onpointermove=null;z.onpointerup=z.onpointercancel=null;commit();};});};
- drag('.cp-sb',(x,y)=>{st.s=x;st.v=1-y;});drag('.cp-vh',(x,y)=>{st.h=Math.min(359.99,(1-y)*360);});drag('.cp-va',(x,y)=>{st.a=Math.round((1-y)*100)/100;});
+ drag('.cp-sb',(x,y)=>{const dx=x-.5,dy=y-.5;st.s=Math.min(1,Math.hypot(dx,dy)*2);if(st.s>0.001)st.h=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;if(st.v<0.05)st.v=1;});drag('.cp-vh',(x,y)=>{st.v=1-y;});drag('.cp-va',(x,y)=>{st.a=Math.round((1-y)*100)/100;});
  d.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.cp;if(!k)return;
   if(k==='hex'){const m=t.value.trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return;set('#'+m[1]);}
   else{if(t.value==='')return;const v=+t.value;
