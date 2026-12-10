@@ -262,7 +262,7 @@ async function api(req, res, url) {
 
 function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
-  if (rel === '/') rel = '/manager.html'; // the app opens on Tournament Manager; Overlay Studio lives inside it (index.html)
+  if (rel === '/') rel = '/index.html'; // index.html = Tournament Manager; Overlay Studio is studio.html and opens from inside it
   if (rel === '/output' || rel === '/player') rel = '/player.html';
   let file;
   if (/^\/tours\//.test(rel)) { file = path.resolve(TOURS, '.' + rel.slice(6)); if (!inside(TOURS, file)) return send(res, 403, 'Forbidden', 'text/plain'); }

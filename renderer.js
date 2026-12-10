@@ -1,4 +1,4 @@
-/* ROV overlay renderer — shared by the designer (index.html) and any player that shows the graphics on air.
+/* ROV overlay renderer — shared by the designer (studio.html) and any player that shows the graphics on air.
  * Plain script, no build step. Exposes window.OverlayRenderer.
  *
  * Inputs
