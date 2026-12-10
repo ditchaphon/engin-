@@ -177,8 +177,9 @@ Output: Background ของหน้าต่าง Output และ Canvas siz
 
 ### 4.9 Overlay Studio (`studio.html`)
 
-หน้าต่างแยก เครื่องมือออกแบบแบบโปรแกรมกราฟิก: scene เป็นแท็บ, layers (lock, group, duplicate), เครื่องมือ Place, Smart guides, ตัวเลือกสี (เก็บ My colors ได้), animation/events ต่อ layer, Preview data (Tab), Save (Ctrl+S)
-การผูกข้อมูล รูปแบบไฟล์ layout และ renderer ดูใน INTEGRATION.md
+หน้าต่างแยกสำหรับออกแบบกราฟิก overlay ทีละ **scene** (เช่น Draft pick, In-game, Summary) แต่ละ scene มี **layer** ที่ผูกกับข้อมูลจาก Detect ได้
+เปิดจาก TM: sidebar → Overlay Studio ↗ (`studio.html?tour=<id>`) ทัวร์หนึ่งมีโปรเจกต์ overlay ของตัวเอง
+รายละเอียดเต็มอยู่ในบทที่ 12 รูปแบบไฟล์ layout และ renderer ดูใน INTEGRATION.md
 
 ---
 
@@ -394,3 +395,157 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 - [ ] เกมที่บันทึกจาก Match Controller ใช้ผู้เล่น main 5 คนแรกของแต่ละทีม
 - [ ] ไม่มีข้อมูลจำลองแสดงบนจอ Output จริง
 - [ ] ทุกหน้าตรวจผลไม่เปลี่ยนข้อมูลจนกว่าจะกดยืนยัน
+- [ ] Overlay Studio: Save แล้วเปิดใหม่ได้ scene และ layer ครบ, Preview (Tab) ตรงกับหน้าต่าง Output ทุกพิกเซล
+
+---
+
+## 12. Overlay Studio (รายละเอียด)
+
+### 12.1 Layout
+
+```
+┌ Top bar ─ Ov <ทัวร์> · File Edit Help · <ชื่อโปรเจกต์> ······· ● Sample data · Preview · Save ┐
+├ Toolbar ─ เครื่องมือ (ซ้าย) · ตัวเลือกของเครื่องมือ / จัดแนว / Smart guides · Zoom (ขวา) ────────┤
+├ Layers ─┬─ แท็บ scene  [+] ──────────────────────────┬─ Properties ──────────────────────┤
+│ Search  │                                             │ (เปลี่ยนตามสิ่งที่เลือก)            │
+│ tree    │   Canvas + ไม้บรรทัด                          │                                   │
+│ ⧉ ⎘ 🗑  │                                             │                                   │
+└─────────┴─────────────────────────────────────────────┴───────────────────────────────────┘
+```
+
+- คอลัมน์ซ้ายและขวาลากปรับความกว้างได้ (เส้นคั่น "Drag to resize") ขนาดถูกจำไว้ (`localStorage` คีย์ `rovStudio.ui3`)
+- **Top bar**
+  - ป้ายแหล่งข้อมูล: `Sample data` (จุดเทา, ไม่มีเกม แสดงข้อมูลตัวอย่าง), `Live data` (จุดเขียว, รับข้อมูลจาก Detect), `File · <ชื่อไฟล์>` (พรีวิวจากไฟล์ snapshot, คลิกเพื่อ "Stop using file")
+  - **Preview** (Tab): ดู scene แบบขึ้นจอจริง ซ่อนเครื่องมือทั้งหมด มีแถบล่างเลือก scene, แหล่งข้อมูล และปุ่ม Play animation (Space), Esc กลับ
+  - **Save** (Ctrl+S): ไม่มีอะไรเปลี่ยนแสดงเป็น `Saved` (ปิด)
+- **เปิดครั้งแรก (โปรเจกต์ว่าง)**: ขึ้นหน้าต่าง **Choose scenes** เลือก template ได้หลายอัน (ช่อง Selected ด้านขวา) ปุ่ม Skip / Create
+
+### 12.2 เมนู
+
+| เมนู | รายการ |
+| --- | --- |
+| File | New scene… · Save (Ctrl+S) · Open… (Ctrl+O) · Export… (Ctrl+E) · Preview with File… · Revert |
+| Edit | Undo (Ctrl+Z) · Redo (Ctrl+Shift+Z) · Cut · Copy · Paste · Duplicate (Ctrl+J) · Delete (Del) · Select all (Ctrl+A) · Deselect (Ctrl+D) |
+| Help | Keyboard shortcuts… (?) · Quick start |
+
+### 12.3 Scene (แท็บเหนือ canvas)
+
+- แต่ละแท็บคือ 1 scene ตรงกับ scene ที่ Match Controller เลือกขึ้นจอ (ค่าเริ่มต้นของทัวร์ใหม่: Draft pick, In-game, Summary, Player stat, Player Key)
+- ดับเบิลคลิกชื่อเพื่อเปลี่ยนชื่อ, ลากแท็บเพื่อเรียงลำดับ, × ปิด scene, `+` = New scene (เปิดหน้าต่าง template)
+- **Template** (หน้าต่าง New scene): แท็บหมวด All / Draft pick / In-game / Summary / …, ช่องค้นหา, การ์ดพรีวิว
+  | Template | หมวด |
+  | --- | --- |
+  | Blank scene (1920 × 1080) | — |
+  | League lower third | Draft pick |
+  | Bottom player cards | Draft pick |
+  | Side player cards | Draft pick |
+  | In-game top bar | In-game |
+  | Summary board | Summary |
+  | Player stat card | Player stat |
+  | Key players | Player Key |
+- เพิ่ม template ใหม่ในโค้ด: รายการ `{id, name, cat, build}` ใน `studio.html` (ส่วน templates)
+- ไม่ได้เลือก layer: Properties แสดง **Scene** (ชื่อ) และ **Size** (ปุ่มเปิด Canvas size: 320–4096 × 180–2160 px)
+
+### 12.4 เครื่องมือ (Toolbar)
+
+| เครื่องมือ | ปุ่มลัด | การใช้ |
+| --- | --- | --- |
+| Move | V | คลิกเลือก group · ดับเบิลคลิกเข้าไปใน group · Ctrl+คลิก เลือก layer เดียว · Alt+ลาก = คัดลอก · Shift = เพิ่มในการเลือก |
+| Rectangle | U / M | ลากวาด · Shift = สี่เหลี่ยมจัตุรัส · คลิกเดียว = ขนาดเริ่มต้น |
+| Ellipse | O | ลากวาด · Shift = วงกลม |
+| Text | T | คลิกหรือลากแล้วพิมพ์ · Enter จบ |
+| Image / Video | Ctrl+Shift+P (Place) | ลากกรอบแล้วเลือกไฟล์ หรือวางไฟล์รูป/วิดีโอบน canvas ได้เลย |
+| Progress bar | — | ลากวาด แล้วตั้ง Properties › Data › Use for: Bar fill |
+| Hand | H / กด Space ค้าง | เลื่อน canvas |
+| Zoom | Z | คลิกซูมเข้า · Alt+คลิก ซูมออก |
+
+**แถบตัวเลือก (ขวาของเครื่องมือ)** เมื่อใช้ Move:
+- **Auto-select**: `Group` (คลิกเลือกทั้ง group) / `Layer` (คลิกเลือก layer เดียว)
+- **จัดแนว** (เมื่อเลือกแล้ว): ซ้าย กลาง ขวา บน กลาง ล่าง (เลือก 1 อัน = เทียบ canvas หรือ group), เลือก ≥ 3 อัน มี Distribute horizontally / vertically
+- **Smart guides** (Ctrl+U): เส้นช่วยจัดแนวตอนลาก (กด Ctrl ค้างระหว่างลากเพื่อปิดชั่วคราว)
+- **Zoom**: −, ช่องเปอร์เซ็นต์ (พิมพ์ได้), +, Fit on screen (Ctrl+0)
+
+### 12.5 Layers (คอลัมน์ซ้าย)
+
+- ช่อง Search กรองชื่อ layer, จำนวน layer แสดงที่หัว
+- แต่ละแถว: ไอคอนชนิด, ชื่อ (ดับเบิลคลิกเปลี่ยนชื่อ), ปุ่มตา (ซ่อน/แสดง), ปุ่มกุญแจ (ล็อก ไม่ให้เลือกบน canvas) **แสดงตลอด ไม่ต้องชี้ก่อน**
+- group พับ/ขยายได้, ลากเพื่อเรียงลำดับ
+- ปุ่มล่าง: New group (Ctrl+G), Duplicate (Ctrl+J), Delete
+
+### 12.6 Properties (คอลัมน์ขวา)
+
+หัว: ไอคอนชนิด, ชื่อ layer, ตา, กุญแจ แล้วตามด้วยส่วนพับได้ (สถานะพับถูกจำไว้)
+
+| ส่วน | ฟิลด์ | ใช้กับ |
+| --- | --- | --- |
+| Transform | X, Y, W, H (ปุ่มโซ่ = Keep proportions), Rotate °, Scale % · ลากตัวเลขเพื่อปรับ (Shift = ×10) | ทุก layer |
+| Appearance | Opacity %, Stroke px + สี, Fill/Color, Drop shadow (สี, Blur, Y) | ทุกชนิดยกเว้น group |
+| Character | Text, Font (Barlow Condensed ค่าเริ่มต้น), Weight, Size, Tracking, Left/Center/Right, All caps, Installed font, Load font file… | Text |
+| Image / Video | Choose/Replace…, File, Scaling Fit/Fill, Loop (muted) สำหรับวิดีโอ | Image, Video, Rectangle ที่มีรูป |
+| Bar | Fill when no data (%) | Progress bar |
+| Data | การ์ดผูกข้อมูล (ข้อ 12.7), ปุ่ม + Add data | ทุก layer |
+| Animation | การ์ด event (ข้อ 12.8), Pulse + Cycle (s) | layer เดียว |
+
+- เลือกหลาย layer: แสดง "N layers selected" + Transform รวม (ค่าไม่เท่ากันแสดง "Mixed") + Animation
+- **ตัวเลือกสี**: Hue/Saturation, Brightness, Alpha, Hex, ดูดสีจากหน้าจอ (Pick from screen), ปุ่มคืนสีเดิม, **My colors** (บันทึกสีที่ใช้บ่อย ลบได้ด้วย × ที่แสดงตลอด)
+
+### 12.7 การผูกข้อมูล (Data)
+
+แต่ละ layer มีการ์ดผูกข้อมูลได้หลายใบ การ์ดหนึ่งใบ = "ข้อมูล → ใช้ทำอะไร"
+
+| ช่อง | ตัวเลือก |
+| --- | --- |
+| Data | กลุ่ม Player / Team / Draft / Bans / Match / Custom (ตารางด้านล่าง) |
+| Player | Blue 1–5, Red 1–5 (เมื่อเลือกข้อมูลของผู้เล่น) |
+| Team | Blue / Red (เมื่อเลือกข้อมูลของทีม) |
+| JSON key | เมื่อเลือก Custom: พิมพ์คีย์เอง เช่น `tournament.name` |
+| Use for | Text · Show / hide · Bar fill · Image · Opacity |
+| Show when | Has a value · Is empty · Yes · No · Is… · Is not… · Contains… (ไม่แสดงเมื่อ Use for = Opacity) |
+
+| กลุ่ม | คีย์ |
+| --- | --- |
+| Player | name, hero, hero_display, kda, kda.kills/deaths/assists, kills, deaths, assists, gold, alive, respawn_timer, is_active, is_next, pick_state, rating, damage_dealt, damage_taken, teamfight_participation, items[0–5] |
+| Team | name, score, kills, gold |
+| Draft | seconds_remaining, action, enabled, timer_estimated, active_players, next_players |
+| Bans | banned_heroes[0–7] |
+| Match | match.time, match.duration_seconds, scene, phase, match_id, tournament.name, match.title |
+
+- ข้อความผูกข้อมูลใช้รูปแบบได้: `{0}` = ค่า เช่น `Game {0}`
+- Use for: Image กับข้อมูลฮีโร่/ไอเท็ม → ดึงรูปจากคลัง Overlays Asset ของ TM (bundle ตาม profile)
+- Show / hide ใช้ซ่อน layer เมื่อไม่มีข้อมูล เช่น ซ่อนกรอบผู้เล่นที่ยังไม่ pick
+
+### 12.8 Animation (Events)
+
+- **Preset** เข้าแบบเร็ว: Fade in, From left, From right, From top, From bottom, Scale up, Pop
+- **Event** (การ์ดต่อ layer, เรียงลำดับ, ปุ่ม ▶ ทดลองเล่นบน canvas, 🗑 ลบ)
+  | ช่อง | ตัวเลือก |
+  | --- | --- |
+  | Event | When scene starts · When scene ends · When value changes · When value is empty · When other value changes · When other value is empty |
+  | Watch layer | เมื่อเป็น "other …": เลือก layer ที่จะดู |
+  | Play | In · Out · Out → In |
+  | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe มีทิศทาง) |
+- ตัวอย่าง: ชื่อฮีโร่เปลี่ยน (When value changes) → Out → In แบบ Slide
+- Space = เล่น animation ของ scene, ปุ่ม Play ในแถบ Preview
+
+### 12.9 การบันทึกและไฟล์
+
+| คำสั่ง | ผล |
+| --- | --- |
+| Save | เขียน `project.json` ผ่าน `/api/project` (ของทัวร์: `tours/<id>/project.json`) และเก็บสำรองใน browser (`rovStudio.project`) ถ้าเขียนดิสก์ไม่ได้ แจ้ง "Saved in this browser only…" |
+| Open… | เปิดไฟล์โปรเจกต์ |
+| Export… | ดาวน์โหลด `overlay-layout.json` (`format: "rov-overlay-layout"`) ให้ระบบหลักใช้ |
+| Preview with File… | พรีวิวด้วยไฟล์ snapshot ของ Detect แทนข้อมูลสด |
+| Revert | กลับไปสถานะที่ Save ล่าสุด |
+
+- TM อ่านรายชื่อ scene จากโปรเจกต์นี้ไปแสดงใน Create game (เมื่อ Save ใน Studio รายการใน TM อัปเดตตาม)
+- ภาพบน Output / player ใช้ `renderer.js` ตัวเดียวกับ Studio จึงตรงกับที่ออกแบบทุกพิกเซล
+
+### 12.10 ปุ่มลัด (Help › Keyboard shortcuts…)
+
+| กลุ่ม | ปุ่ม |
+| --- | --- |
+| เครื่องมือ | V Move · U/M Rectangle · O Ellipse · T Text · Ctrl+Shift+P Place · H หรือ Space ค้าง Hand · Z Zoom |
+| เลือก | คลิก = group/layer ตาม Auto-select · ดับเบิลคลิก = เข้า group · Ctrl+คลิก = layer เดียว · Shift+คลิก = เพิ่ม · Ctrl+A ทั้งหมด · Ctrl+D / Esc ยกเลิก · Ctrl+Shift+I กลับด้าน |
+| ย้าย / ขนาด | ลูกศร 1 px · Shift+ลูกศร 10 px · Alt+ลาก คัดลอก · Shift+ลากมุม คงสัดส่วน · Alt+ลากมุม จากกึ่งกลาง · Ctrl ค้าง = ไม่ใช้ smart guides |
+| แก้ไข | Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y · Ctrl+C/X/V (วางรูปจากแอปอื่นได้) · Ctrl+J · Del · Ctrl+G / Ctrl+Shift+G · Ctrl+] / Ctrl+[ · Ctrl+Shift+] / Ctrl+Shift+[ |
+| มุมมอง | Tab Preview · Space เล่น animation · Ctrl+0 Fit · Ctrl++ / Ctrl+− ซูม · Ctrl+U Smart guides · Ctrl+S Save |
