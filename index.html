@@ -9,7 +9,7 @@
 <style>
 /* NREL Engine – Tournament Manager with Match Controller inside. Overlay Studio and Detection Studio open as separate apps.
    UX prototype: all data is sample data kept in the page. */
-:root{--bg:#232323;--side:#161616;--panel:#1b1b1b;--card:#2a2a2a;--field:#3a3a3a;--line:#3a3a3a;--ink:#f2f2f2;--mute:#9a9a9a;--acc:#d2ff6a;--accInk:#141414;--red:#ff5a5a;--live:#e5383f;--blue:#9cc3ff;--redt:#ffa3ae}
+:root{--bg:#232323;--side:#161616;--panel:#1b1b1b;--card:#2a2a2a;--field:#3a3a3a;--line:#3a3a3a;--ink:#f2f2f2;--mute:#a8a8a8;--acc:#d2ff6a;--accInk:#141414;--red:#ff5a5a;--live:#e5383f;--blue:#9cc3ff;--redt:#ffa3ae}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",Inter,system-ui,sans-serif;overflow:hidden}
@@ -47,21 +47,21 @@ button{cursor:pointer}
 /* main */
 main{display:flex;flex-direction:column;min-height:0}
 .hd{display:flex;align-items:center;gap:14px;padding:0 24px;height:72px;border-bottom:2px solid #121212;flex:none}
-.hd h1{margin:0;font-size:32px;font-weight:800;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd h1{margin:0;min-width:0;font-size:clamp(22px,2.4vw,32px);font-weight:800;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .back{border:0;background:none;font-size:28px;line-height:1;padding:4px;color:#fff}
 .hd .sp{flex:1}
 .livebar{display:none;align-items:center;gap:12px;background:var(--live);color:#fff;padding:0 8px 0 14px;height:38px;border-radius:6px;font-weight:700;white-space:nowrap}
 .livebar.show{display:flex}
-.livebar .clk{font-variant-numeric:tabular-nums;opacity:.9;font-weight:600}
+.livebar .clk{font-variant-numeric:tabular-nums;opacity:.9;font-weight:600;padding-left:12px;border-left:1px solid #ffffff55}
 .livebar button{background:#fff;color:var(--live);border:0;border-radius:4px;height:26px;padding:0 10px;font-weight:800}
 .view{flex:1;min-height:0;overflow:auto;padding:22px 28px 60px}
 
 /* common */
-h2{font-size:20px;font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px;text-transform:uppercase;flex-wrap:wrap}
+h2{font-size:22px;font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 h2 .sp{flex:1}
 h3{font-size:13px;font-weight:800;margin:0 0 10px;text-transform:uppercase;letter-spacing:.02em}
 .sub{color:var(--mute);font-size:13px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:5px;border:0;background:var(--field);font-weight:800;text-transform:uppercase;white-space:nowrap;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:5px;border:0;background:var(--field);font-weight:700;white-space:nowrap;font-size:13px}
 .btn:hover{filter:brightness(1.12)}
 .btn.pri{background:var(--acc);color:var(--accInk)}
 .btn.live{background:var(--live);color:#fff}
@@ -298,7 +298,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .mx{display:inline-grid;place-items:center;width:20px;color:#888;font-size:11px;transition:transform .15s}.open .mx{transform:rotate(90deg)}
 .mteams{display:flex;align-items:center;gap:10px;font-weight:800;white-space:nowrap}.mteams>span:not(.sc){display:inline-flex;align-items:center;gap:8px}.mteams>span>*{flex:none}.mteams .sc{font-size:15px;font-weight:900;min-width:42px;text-align:center}
 .mteams .lose{color:#888}
-.mst{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}.mst.live{color:var(--red)}.mst.done{color:var(--acc)}.mst.wait{color:#888}
+.mst{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}.mst.live{color:var(--red)}.mst.done{color:#c8c8c8}.mst.wait{color:#888}.mst.prog{color:var(--blue)}
 .mact{display:flex;gap:6px;justify-content:flex-end}
 .ptable tr.mr.removed td{opacity:.5}
 .pfoot{display:flex;align-items:center;gap:12px;margin-top:12px}
@@ -320,6 +320,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .cg-side b{font-size:19px}.cg-side .sub{font-size:12.5px}
 .cg-lab{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
 .cg-side.blue .cg-lab{color:#8fb4ff}.cg-side.red .cg-lab{color:#ff9aa4}
+@media (max-width:1180px){.cg-wrap{grid-template-columns:minmax(0,1fr)}.cg-list{flex-direction:row;flex-wrap:wrap}.cg-list .cg-lh{flex-basis:100%}.cg-m{flex:1 1 200px}}
+@media (max-width:760px){.cg-vs{grid-template-columns:1fr}.cg-swap{justify-self:center}}
 
 .cg-swap{display:flex;flex-direction:column;align-items:center;gap:2px;width:50px;height:50px;justify-content:center;border-radius:50%;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:18px;cursor:pointer}
 .cg-swap small{font-size:9px;font-weight:700;text-transform:uppercase;color:var(--mute)}.cg-swap:hover{border-color:var(--acc)}
@@ -462,12 +464,14 @@ h2 .mst{font-size:12px;margin-left:4px}
 .ovth{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:6px;background:#111;cursor:pointer;overflow:hidden}
 .ovth.card{width:34px;height:60px}.ovth .hc,.ovth .item{width:100%;height:100%;border-radius:0}
 .ovth:hover{box-shadow:0 0 0 2px var(--acc)}.ovth.empty{background:#2a2a2a;border:1px dashed #555;color:#888;font-size:18px}
-.okey{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;color:#666;text-transform:none;letter-spacing:0;font-weight:500}
-.okey input{border:0;background:none;color:#888;font:inherit;padding:1px 3px;border-radius:3px;width:150px}.okey input:hover,.okey input:focus{background:#2a2a2a;color:#ddd;outline:none}
+.okey{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;color:#8a8a8a;text-transform:none;letter-spacing:0;font-weight:500}
+.okey input{border:0;background:none;color:#a8a8a8;font:inherit;padding:1px 3px;border-radius:3px;width:150px;max-width:100%;min-width:0}.okey input:hover,.okey input:focus{background:#2a2a2a;color:#ddd;outline:none}
 .okey.diff,.okey.diff input{color:#f3c26b}
 
 .vchip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;border:0;background:#2f3a1a;color:var(--acc);font-weight:700;font-size:12px}
-.ovt tr .rm{opacity:0}.ovt tr:hover .rm,.ovt tr:focus-within .rm{opacity:1}.ovt .rm{color:var(--red)}
+.ovt{width:100%}.okey{white-space:nowrap}
+@media (max-width:1100px){.assets{grid-template-columns:minmax(0,1fr)}.assets .alist{flex-direction:row;flex-wrap:wrap}.assets .aopt-w{flex:1 1 180px}}.ovt .rm{color:#8a8a8a}.ovt .rm:hover{color:var(--red)}
+.vadd{color:#cfcfcf!important}.vadd:hover{color:var(--acc)!important}
 .ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
 .ovcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px 8px;border-radius:8px;background:#262626}
 .ovcard .ovth{width:72px;height:72px}.ovcard .ovth.card{width:60px;height:110px}
@@ -528,7 +532,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .dir4{display:inline-flex;gap:4px}.dir4 button{width:32px;height:28px;border-radius:5px;border:1px solid #444;background:#2a2a2a;color:#ddd;font-size:14px;cursor:pointer}.dir4 button.on{background:var(--acc);border-color:var(--acc);color:#111}
 .outcol{display:flex;flex-direction:column;gap:8px}
 .clearb{width:100%;justify-content:center;gap:6px}.clearb kbd{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid #555;font-size:10px;line-height:15px}
-.outrow{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:12px;align-items:start;margin-top:12px;max-width:980px}
+.outrow{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-top:12px;max-width:980px}.outrow>:first-child{flex:999 1 280px;min-width:0}.outrow>.outcol{flex:1 0 200px}
 .outrow .pages{margin-top:0}
 .outbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;height:100%;border-radius:10px;border:0;background:var(--live);color:#fff;font:inherit;cursor:pointer;box-shadow:0 4px 0 #8c1c22;transition:transform .05s,box-shadow .05s}
 .outbtn:hover:not(:disabled){filter:brightness(1.1)}.outbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #8c1c22}
@@ -657,10 +661,11 @@ kbd{font-family:inherit}
   <aside class="side">
     <button class="logo" id="logo" title="All tournaments"><svg class="mk" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="miter" aria-hidden="true"><path d="M2.5 8V37.5H12V24.5L25 37.5"/><path d="M37.5 32V2.5H28V15.5L15 2.5"/><path d="M6.5 2.5 37.5 33.5M2.5 6.5 33.5 37.5"/></svg><span class="lt"><b>NREL</b><b>ENGINE</b></span></button>
     <div class="tourOnly">
+      <button class="nav small alltours" id="allTours"><span aria-hidden="true">‹</span><span>All tournaments</span></button>
       <div class="grp">TOURNAMENT</div>
       <button class="nav" data-go="dashboard"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg><span>Dashboard</span></button>
       <button class="nav" data-go="match"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v12H2zm3 3v6h6V5z"/></svg><span>Match</span></button>
-      <button class="nav" data-go="teams"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="5" r="2.5"/><circle cx="11" cy="5" r="2.5"/><path d="M0 14c0-3 2-5 5-5s5 2 5 5zm9 0c0-2-.6-3.6-1.7-4.6A5 5 0 0 1 16 14z"/></svg><span>Player Team</span></button>
+      <button class="nav" data-go="teams"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="5" r="2.5"/><circle cx="11" cy="5" r="2.5"/><path d="M0 14c0-3 2-5 5-5s5 2 5 5zm9 0c0-2-.6-3.6-1.7-4.6A5 5 0 0 1 16 14z"/></svg><span>Teams</span></button>
       <div class="grp">GAME</div>
       <button class="nav" data-go="live" id="navLive"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 4h14v9H1zm4 2v5l5-2.5z"/></svg><span>Match Controller</span></button>
       <div class="grp">ASSETS</div>
@@ -680,7 +685,7 @@ kbd{font-family:inherit}
       <h1 id="title"></h1>
       <div class="sp"></div>
       <div class="hd-act" id="hdAct"></div>
-      <div class="livebar" id="livebar"><span class="dot" style="background:#fff"></span><span id="lbTxt"></span><span class="clk" id="lbClk"></span><button id="lbGo">CONTROLLER</button></div>
+      <div class="livebar" id="livebar"><span class="dot" style="background:#fff"></span><span id="lbTxt"></span><span class="clk" id="lbClk"></span><button id="lbGo">Open controller</button></div>
     </header>
     <section class="view" id="view"><div id="page"></div></section>
   </main>
@@ -789,7 +794,7 @@ function pickImage(cb){ const f = $('#filePick'); f.value = ''; f.onchange = () 
 /* =================================================================== navigation */
 function go(p, detail){ S.page = p; if (detail !== undefined) S.detail = detail; closePop(); render(); $('#view').scrollTop = 0; }
 $$('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go, null); });
-$('#logo').onclick = () => { if (S.live) return toast('End or close the live game first'); S.tour = null; go('tours'); };
+$('#logo').onclick = $('#allTours').onclick = () => { if (S.live) return toast('End or close the live game first'); S.tour = null; go('tours'); };
 $('#lbGo').onclick = () => go('live');
 const PARENT = { matchdetail:'match', newmatch:'match', game:'match', manual:'match', teamdetail:'teams' };
 $('#back').onclick = () => {
@@ -891,9 +896,9 @@ function render(){
   if (!L) nl.querySelector('.dot')?.remove();
   nl.querySelector('svg').style.display = L ? 'none' : '';
   $('#livebar').classList.toggle('show', !!L && S.page !== 'live');
-  if (L) $('#lbTxt').textContent = `LIVE  ${L.blue} vs ${L.red} · Game ${L.n}`;
+  if (L) $('#lbTxt').textContent = `Live · ${L.blue} vs ${L.red} · Game ${L.n}`;
   $('#back').style.display = PARENT[S.page] ? '' : 'none';
-  $('#title').textContent = home ? 'Tournament Manager' : S.page === 'live' ? 'Match Controller' : S.tour.name;
+  $('#title').textContent = home ? 'Tournament Manager' : S.tour.name;
   parkFrames();
   (PAGES[home ? 'tours' : S.page] || PAGES.match)(); wireFind();
   restoreFrames(); if (S.page === 'live') fitMonitors();
@@ -1237,7 +1242,7 @@ function heroFullTable(q){
 
 /* =================================================================== match */
 PAGES.match = () => {
-  $('#page').innerHTML = `<h2>Match<span class="sp"></span><button class="btn ghost sm" id="manualBtn">Add data by yourself</button><button class="btn pri sm" onclick="go('newmatch')">+ New match</button></h2>
+  $('#page').innerHTML = `<h2>Match<span class="sp"></span><button class="btn ghost sm" id="manualBtn">Add result manually</button><button class="btn pri sm" onclick="go('newmatch')">+ New match</button></h2>
   <div id="mpool"></div>`;
   $('#manualBtn').onclick = () => openManual(null);
   matchPool();
@@ -1283,14 +1288,14 @@ function matchPool(){
   const mPer = 10, mPages = Math.max(1, Math.ceil(ms.length / mPer)); if (f.page >= mPages) f.page = 0;
   const mShown = ms.slice(f.page * mPer, f.page * mPer + mPer), openM = S.ui.openM || (S.ui.openM = {});
   const plural2 = (x, w) => `${x} ${w}${x === 1 ? '' : w === 'match' ? 'es' : 's'}`;
-  const status = x => S.live?.sid === x.id ? `<span class="mst live">● Live · G${S.live.n}</span>` : finished(x) ? '<span class="mst done">Finished</span>' : gamesOf(x.id).length ? '<span class="mst wait">In progress</span>' : '<span class="mst wait">Not started</span>';
+  const status = x => S.live?.sid === x.id ? `<span class="mst live">● Live · G${S.live.n}</span>` : finished(x) ? '<span class="mst done">Finished</span>' : gamesOf(x.id).length ? '<span class="mst prog">In progress</span>' : '<span class="mst wait">Not started</span>';
   const rowsFor = x => {
     const [sa, sb] = score(x), gl = (byMatch[x.id] || []).slice().sort((a, b) => (!a.win - !b.win) || a.n - b.n), open = chips.length ? true : !!openM[x.id], live = S.live?.sid === x.id;
     return `<tr class="mr ${open ? 'open' : ''} ${x.removed ? 'removed' : ''}" data-mx="${x.id}">
       <td><span class="mx">▶</span></td>
       <td><span class="mteams"><span class="${sa < sb ? 'lose' : ''}">${ini(x.a, 24)} ${esc(x.a)}</span><span class="sc">${sa} – ${sb}</span><span class="${sb < sa ? 'lose' : ''}">${esc(x.b)} ${ini(x.b, 24)}</span></span></td>
       <td>BO${x.bo}</td><td>${dmy(x.date)}</td><td>${status(x)}</td>
-      <td><span class="mact"><button class="btn ${live ? 'live' : 'pri'} sm" data-enter="${x.id}">${live ? 'Open controller' : 'Enter'}</button><button class="btn ghost sm" data-sm="${x.id}" aria-label="More for this match">···</button></span></td></tr>`
+      <td><span class="mact"><button class="btn ${live ? 'live' : 'ghost'} sm" data-enter="${x.id}">${live ? 'Open controller' : 'Open'}</button><button class="btn ghost sm" data-sm="${x.id}" aria-label="More for this match">···</button></span></td></tr>`
       + (open ? (gl.length ? gl.map(g => `<tr class="gr" data-game="${g.id}"><td>${gameLabel(g)}</td><td colspan="2"><span class="row" style="gap:14px;flex-wrap:nowrap">${draft(g, 'blue')}${draft(g, 'red')}</span></td>
           <td>${g.win ? `<b>${esc(g.win)}</b> won` : '<span class="sub">Not counted</span>'}</td><td>${g.dur && g.dur !== '00:00' ? esc(g.dur) : '<span class="sub">—</span>'}</td><td></td></tr>`).join('')
         : `<tr class="gx"><td colspan="6">No games played yet</td></tr>`) : '');
@@ -1345,7 +1350,7 @@ function matchPool(){
 PAGES.newmatch = () => {
   const tags = D().teams.filter(t => !t.removed).map(t => t.tag);
   $('#page').innerHTML = `<h2>Create match</h2>
-  ${tags.length < 2 ? `<div class="box empty">Add at least two teams first.<br><br><button class="btn pri" onclick="go('teams')">Player Team</button></div>` : `
+  ${tags.length < 2 ? `<div class="box empty">Add at least two teams first.<br><br><button class="btn pri" onclick="go('teams')">Go to Teams</button></div>` : `
   <div class="box" style="max-width:640px">
     <div class="row" style="gap:20px;align-items:flex-end">
       <label class="lbl">Team A<select class="field" id="cA" style="width:160px">${opts(tags, tags[0])}</select></label><b style="padding-bottom:8px">VS</b>
@@ -1372,7 +1377,7 @@ PAGES.newmatch = () => {
 PAGES.matchdetail = () => {
   const s = ser(S.detail) || D().series[0]; if (!s) return go('match'); S.detail = s.id;
   const [a,b] = score(s), done = finished(s), next = nextN(s.id), live = S.live?.sid === s.id, played = playedOf(s.id).length, need = Math.ceil(s.bo / 2);
-  const st = live ? `<span class="mst live">● Live · Game ${S.live.n}</span>` : done ? '<span class="mst done">Finished</span>' : played ? '<span class="mst wait">In progress</span>' : '<span class="mst wait">Not started</span>';
+  const st = live ? `<span class="mst live">● Live · Game ${S.live.n}</span>` : done ? '<span class="mst done">Finished</span>' : played ? '<span class="mst prog">In progress</span>' : '<span class="mst wait">Not started</span>';
   const acts = live ? `<button class="btn live" onclick="go('live')">● Open controller</button>`
     : done ? '' : `<button class="btn ghost sm" id="addM">Add game by hand</button><button class="btn pri" id="sg" ${S.live ? 'disabled title="Another game is live"' : ''}>Set up game ${next} ›</button>`;
   const gl = gamesOf(s.id).slice().sort((x, y) => (!x.win - !y.win) || x.n - y.n);
@@ -1435,7 +1440,7 @@ function openManual(g, sid){
 }
 PAGES.manual = () => {
   const F = S.form;
-  if (!F) { $('#page').innerHTML = `<h2>Add data by yourself</h2><div class="box empty">Create a match first.<br><br><button class="btn pri" onclick="go('newmatch')">+ New match</button></div>`; return; }
+  if (!F) { $('#page').innerHTML = `<h2>Add result manually</h2><div class="box empty">Create a match first.<br><br><button class="btn pri" onclick="go('newmatch')">+ New match</button></div>`; return; }
   const s = ser(F.sid);
   const prow = (sd, p, i) => `<tr>
     <td><select class="field sm" data-f="${sd}.${i}.role">${opts(ROLES, p.role)}</select></td>
@@ -1450,7 +1455,7 @@ PAGES.manual = () => {
       <div class="bans"><span class="sub">Bans</span>${F.bans[sd].map((b, j) => `<select class="field sm" data-f="bans.${sd}.${j}">${opts(HEROES, b, '—')}</select>`).join('')}</div></div>
     <table class="ptable" style="margin-top:10px"><tr><th>Role</th><th>Name</th><th>Hero</th><th>K</th><th>D</th><th>A</th><th>Gold</th><th>Score</th><th>Spell</th><th>Ench.</th><th>Items</th></tr>${F.players[sd].map((p, i) => prow(sd, p, i)).join('')}</table></div>`;
   const openS = D().series;
-  $('#page').innerHTML = `<div class="mform"><h2>${F.from === 'game' ? 'Edit all fields' : 'Add data by yourself'}<span class="sp"></span><button class="btn ghost" id="mfCancel">Cancel</button><button class="btn pri" id="mfSave">Save game</button></h2>
+  $('#page').innerHTML = `<div class="mform"><h2>${F.from === 'game' ? 'Edit all fields' : 'Add result manually'}<span class="sp"></span><button class="btn ghost" id="mfCancel">Cancel</button><button class="btn pri" id="mfSave">Save game</button></h2>
   <div class="box" style="margin-bottom:16px"><div class="row" style="gap:20px;align-items:flex-end">
     ${F.from === 'game' ? (() => { const m = ser(F.sid); return `<div class="lbl" title="This game belongs to this match. It cannot be moved.">Match<span class="locked"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" style="opacity:.6"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v8H3V7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z"/></svg>${m ? `${esc(m.a)} vs ${esc(m.b)} · BO${m.bo}` : '—'}</span></div>`; })()
       : `<label class="lbl">Match<select class="field sm" id="mfS">${openS.map(x => `<option value="${x.id}" ${x.id===F.sid?'selected':''}>${esc(x.a)} vs ${esc(x.b)} · BO${x.bo}</option>`).join('')}</select></label>`}
@@ -1480,7 +1485,7 @@ PAGES.manual = () => {
 /* =================================================================== player team */
 PAGES.teams = () => {
   const list = D().teams.filter(t => S.ui.showRemovedTeams || !t.removed), removedN = D().teams.filter(t => t.removed).length;
-  $('#page').innerHTML = `<h2>Player team<span class="sp"></span>${removedN ? `<label class="switch" style="text-transform:none;font-size:13px;font-weight:600"><button class="toggle ${S.ui.showRemovedTeams?'on':''}" id="shRT"></button> Show removed (${removedN})</label>` : ''}</h2>
+  $('#page').innerHTML = `<h2>Teams<span class="sp"></span>${removedN ? `<label class="switch" style="text-transform:none;font-size:13px;font-weight:600"><button class="toggle ${S.ui.showRemovedTeams?'on':''}" id="shRT"></button> Show removed (${removedN})</label>` : ''}</h2>
   <div class="row" style="gap:16px">
     <button class="tcard add" id="addT"><span class="pl">+</span><b>New team</b></button>
     ${list.map(t => `<div class="tcard ${t.removed?'removed':''}"><button class="more" data-tmore="${esc(t.tag)}" aria-label="More">···</button>
@@ -1652,7 +1657,7 @@ PAGES.ovasset = () => {
       : view === 'grid' ? `<div class="ovgrid">${rows.map(([e, i]) => `<div class="ovcard">${thumb(e, i)}<input class="ovname" data-oe="${i}.label" value="${esc(e.label)}" aria-label="Name">${keyDiff(e) ? `<small class="okey diff" title="Detect finds it as this">${esc(e.key)}</small>` : ''}<div class="ovc-f">${vid(e, i)}<button class="x" data-orm="${i}" aria-label="Remove ${esc(e.label)}">×</button></div></div>`).join('')}</div>`
       : `<table class="ovt"><tr><th style="width:${isCard ? 52 : 60}px"></th><th>Name</th><th>Video</th><th></th></tr>
         ${rows.map(([e, i]) => `<tr><td>${thumb(e, i)}</td>
-          <td><input class="field sm" data-oe="${i}.label" value="${esc(e.label)}" style="width:240px" aria-label="Name">
+          <td><input class="field sm" data-oe="${i}.label" value="${esc(e.label)}" style="width:100%;max-width:280px;min-width:110px" aria-label="Name">
             <label class="okey ${keyDiff(e) ? 'diff' : ''}">Detected as <input data-oe="${i}.key" value="${esc(e.key)}" aria-label="Detected key" placeholder="same as name"></label></td>
           <td>${vid(e, i)}</td><td style="text-align:right"><button class="btn txt rm" data-orm="${i}">Remove</button></td></tr>`).join('')}</table>`}
     </div>
@@ -1719,7 +1724,7 @@ function setupView(){
       <div class="cg-k">Game ${n} <span class="sub">· BO${s.bo} · first to ${wins} wins${s.date ? ' · ' + (niceDate(s.date) || dmy(s.date)) : ''}</span></div>
       <div class="cg-vs">${sideCard(blue, 'blue')}<button class="cg-swap" id="sSwap" title="Swap sides" aria-label="Swap sides">⇄<small>Swap</small></button>${sideCard(red, 'red')}</div>
       <div class="cg-row" style="flex-direction:column;gap:10px">
-        <div class="row" style="justify-content:space-between;width:100%;flex-wrap:nowrap"><span class="cg-rl" style="width:auto">Scenes${st.all.length ? ` <span style="font-weight:600;text-transform:none;letter-spacing:0">· ${st.scenes.length} of ${st.all.length} selected</span>` : ''}</span>
+        <div class="row" style="justify-content:space-between;width:100%;flex-wrap:wrap;gap:6px 12px"><span class="cg-rl" style="width:auto">Scenes${st.all.length ? ` <span style="font-weight:600;text-transform:none;letter-spacing:0">· ${st.scenes.length} of ${st.all.length} selected</span>` : ''}</span>
           ${st.all.length ? `<span class="ovlink" title="Scenes come from this Overlay Studio project and update when you open this page">Overlay project <b>${esc(S.tour.ovFrom)}</b><button class="btn txt" id="sImport">Change</button><button class="xbtn" id="sRefresh" title="Get the latest scenes" aria-label="Get the latest scenes">↻</button></span>` : '<button class="btn pri sm" id="sImport">Import from Overlay Studio</button>'}</div>
         ${st.all.length ? `<div class="scards">${st.all.map(nm => { const on = st.scenes.includes(nm); return `<button class="scard ${on ? 'on' : ''}" data-sc="${esc(nm)}" aria-pressed="${on}"><span class="scard-t"><iframe src="${frameSrc(nm)}" title="${esc(nm)}" tabindex="-1" loading="lazy"></iframe><i>${on ? '✓' : ''}</i></span><b>${esc(nm)}</b></button>`; }).join('')}</div>
           <p class="sub" style="margin:0;font-size:12px">Click a scene to turn it on or off for this game.</p>`
