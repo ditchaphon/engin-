@@ -1041,7 +1041,7 @@ function videoPicker(e, done, pic = '', tall = false){
   let sel = Math.max(0, clips.findIndex(c => c[0] === clipName(e.video)));
   const vthumb = (k, big) => `<span class="vth ${big ? 'big' : ''} ${tall ? 'tall' : ''}"><span class="vpic va-${k}">${pic}</span>${big ? '' : '<i>▶</i>'}</span>`;
   const draw = () => modal(`<h2>${e.video ? 'Replace' : 'Add'} video · ${esc(e.label || e.key)}</h2>
-    <p class="sub" style="margin:-8px 0 0">Plays instead of the picture on overlay layers set to show video.</p>
+    <p class="sub" style="margin:-8px 0 0">Used on overlay layers set to <b>Video</b>. The picture stays for layers set to <b>Picture</b>.</p>
     <div class="vpk">
       <div class="vstage"><div class="vprev ${tall ? 'tall' : ''}" style="margin:0"><div class="vpic va-${clips[sel][2]}">${pic}</div><span class="vplay">▶ ${esc(clips[sel][0])}</span><div class="vbar"><i style="animation-duration:${[4, 6, 10, 12][sel]}s"></i></div></div></div>
       <div class="vlist">${clips.map(([f, m, k], i) => `<button class="vopt ${i === sel ? 'on' : ''}" data-vi="${i}" aria-pressed="${i === sel}">${vthumb(k)}<span class="vtx"><b>${esc(f)}</b><small>${m}</small></span>${i === sel ? '<span class="vchk">✓</span>' : ''}</button>`).join('')}</div>
@@ -1818,7 +1818,7 @@ PAGES.ovasset = () => {
         <button class="btn ghost sm" id="oeImp">Import folder…</button><button class="btn sm" id="oeAdd">+ Add</button></div>
       ${!rows.length ? `<p class="sub" style="margin:16px 0">${b.entries.length ? 'Nothing matches.' : 'No entries yet. Add one, or import a folder of pictures.'}</p>`
       : view === 'grid' ? `<div class="ovgrid">${rows.map(([e, i]) => `<div class="ovcard">${thumb(e, i)}<input class="ovname" data-oe="${i}.label" value="${esc(e.label)}" aria-label="Name">${keyDiff(e) ? `<small class="okey diff" title="Detect finds it as this">${esc(e.key)}</small>` : ''}<div class="ovc-f">${vid(e, i)}<button class="x" data-orm="${i}" aria-label="Remove ${esc(e.label)}">×</button></div></div>`).join('')}</div>`
-      : `<table class="ovt"><tr><th style="width:${isCard ? 52 : 60}px"></th><th>Name</th><th>Video</th><th></th></tr>
+      : `<table class="ovt"><tr><th style="width:${isCard ? 52 : 60}px">Picture</th><th>Name</th><th>Video</th><th></th></tr>
         ${rows.map(([e, i]) => `<tr><td>${thumb(e, i)}</td>
           <td><input class="field sm" data-oe="${i}.label" value="${esc(e.label)}" style="width:100%;max-width:280px;min-width:110px" aria-label="Name">
             <label class="okey ${keyDiff(e) ? 'diff' : ''}">Detected as <input data-oe="${i}.key" value="${esc(e.key)}" aria-label="Detected key" placeholder="same as name"></label></td>
