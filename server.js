@@ -140,7 +140,7 @@ async function api(req, res, url) {
     return json(res, 200, { heroes, items, folders: H, detect: exe && fs.existsSync(exe) ? exe : '', toursHome: TOURS_HOME });
   }
   if (route === 'tm/media' && req.method === 'GET') { // a video clip chosen in Overlays asset (video files only)
-    const file = path.resolve(String(q.get('p') || '')); if (!/\.(webm|mp4|mov)$/i.test(file)) return json(res, 403, { error: 'Videos only.' });
+    const file = path.resolve(String(q.get('p') || '')); if (!/\.(webm|mp4|mov|png|jpe?g|webp)$/i.test(file)) return json(res, 403, { error: 'Videos and pictures only.' });
     try { return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()]); } catch { return json(res, 404, { error: 'Video not found.' }); }
   }
   if (route === 'tm/ls' && req.method === 'GET') {    // folders (and files with ext=) for the app's own chooser

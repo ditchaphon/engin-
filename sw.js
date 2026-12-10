@@ -134,7 +134,7 @@ async function api(rel, url, request) {
     const r = await getFile(d + '/' + f); return r ? fileResp(r) : json(404, { error: 'Picture not found.' });
   }
   if (route === 'tm/media') {
-    const f = String(q.get('p') || ''); if (!/\.(webm|mp4|mov)$/i.test(f)) return json(403, { error: 'Videos only.' });
+    const f = String(q.get('p') || ''); if (!/\.(webm|mp4|mov|png|jpe?g|webp)$/i.test(f)) return json(403, { error: 'Videos and pictures only.' });
     const r = await getFile(toKey(f)); return r ? fileResp(r) : json(404, { error: 'Video not found.' });
   }
   if (route === 'tm/ls') {
