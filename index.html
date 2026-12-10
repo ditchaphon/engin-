@@ -759,6 +759,10 @@ kbd{font-family:inherit}
 .ovempty{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin-top:14px;padding:48px 20px;border:1.5px dashed #4a4a4a;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
 .ovempty b{font-size:16px}.ovempty span{color:var(--mute);font-size:13px}.ovempty i{font-style:normal;margin-top:8px}.ovempty:hover{border-color:var(--acc)}
 .vnear{display:block;font-size:12px;color:var(--mute)}.vnear b{display:inline;color:#f3c26b;font-size:inherit}
+
+.impdirs{display:grid;gap:6px;margin-top:6px}.impdirs #impPick{justify-self:start}
+.impdir{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:8px;background:var(--field);font-size:13px}.impdir span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+video.pth{display:block}
 </style>
 </head>
 <body>
@@ -1147,53 +1151,69 @@ function mockVideoFolder(entries){
 const isRealClip = v => /^[A-Za-z]:[\\/]|^This browser[\\/]|^blob:/.test(v || '');
 const clipUrl = v => /^blob:/.test(v) ? v : 'api/tm/media?p=' + encodeURIComponent(v);
 // Import pictures, step 2: what each picture will do before anything changes
-const SAMPLE_NEW_PICS = ['Aurora.png', 'Kael.png', 'Sable.png', 'Vex.png'];
-async function pictureImportReview(b, folder, done, back, u){
-  let real = null;
-  try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(folder) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) { const j = await r.json(); if (j.files?.length) real = j.files; } } catch {}
-  // without a readable folder: the bundle's own names plus a few new ones (design prototype)
-  const files = real ? real.map(f => ({ name: f.name, path: f.path })) : [...b.entries.filter((e, i) => i % 11 !== 3).map(e => (e.label || e.key) + '.png'), ...(b.entries[3] ? [(b.entries[3].label || '').replace(/[aeiou](?=[^aeiou]*$)/i, '') + '.png'] : []), ...SAMPLE_NEW_PICS].map(n => ({ name: n, path: 'assets/' + n }));
-  const byName = {}; b.entries.forEach((e, i) => { byName[normName(e.key || e.label)] = i; byName[normName(e.label)] = i; });
-  const rows = files.map(f => { const n = f.name.replace(/\.[^.]+$/, ''), i = byName[normName(n)]; return { ...f, label: n, i, kind: i === undefined ? 'new' : b.entries[i].image ? 'has' : 'fill' }; });
-  const has = rows.filter(r => r.kind === 'has'), fill = rows.filter(r => r.kind === 'fill'), fresh = rows.filter(r => r.kind === 'new');
-  const taken = new Set([...has, ...fill].map(r => r.i));
-  const dist = (a, c) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= c.length; j++) d[0][j] = j;
-    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= c.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === c[j - 1] ? 0 : 1)); return d[a.length][c.length]; };
-  fresh.forEach(r => { const n = normName(r.label); let best = -1, bd = 99;
-    b.entries.forEach((e, i) => { if (taken.has(i)) return; const d = dist(n, normName(e.label || e.key)); if (d < bd) { bd = d; best = i; } });
-    r.near = best >= 0 && n.length > 3 && bd <= Math.max(1, Math.floor(n.length / 4)) ? best : -1; });
-  const pick = fresh.map(r => r.near >= 0 ? r.near : 'new');
+const SAMPLE_NEW = ['Aurora', 'Kael', 'Sable', 'Vex'];
+const IS_PIC = /\.(png|jpe?g|webp)$/i, IS_VID = /\.(webm|mp4|mov)$/i;
+// Import, step 2: pictures and videos from one or more folders, grouped by name, matched to entries; new names can become new entries
+async function assetImportReview(b, folders, done, back, u){
+  let real = [];
+  for (const d of folders) { try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(d) + '&ext=.png,.jpg,.jpeg,.webp,.webm,.mp4,.mov'); if (r.ok) real.push(...((await r.json()).files || [])); } catch {} }
+  const isReal = real.length > 0, word = b.kind === 'items' ? 'item' : 'hero';
+  // without a readable folder: the bundle's own names, one misspelling and a few new names (design prototype)
+  const files = isReal ? real : [
+    ...b.entries.filter((e, i) => i % 11 !== 3).map(e => (e.label || e.key) + '.png'),
+    ...(b.entries[3] ? [(b.entries[3].label || '').replace(/[aeiou](?=[^aeiou]*$)/i, '') + '.png'] : []),
+    ...SAMPLE_NEW.map(n => n + '.png'), ...mockVideoFolder(b.entries), 'kael_pick.webm', 'aurora_intro.webm'
+  ].map(n => ({ name: n, path: (IS_VID.test(n) ? 'assets/media/' : 'assets/') + n }));
+  // group files by name: Aleister.png + aleister_pick.webm are one hero
+  const groups = {}, base = f => f.name.replace(/\.[^.]+$/, '').replace(CLIP_SUFFIX, '');
+  files.forEach(f => { const k = normName(base(f)); if (!k) return; const g = groups[k] ??= { key: k, label: '', pic: null, vids: [] };
+    if (IS_PIC.test(f.name)) { g.pic = g.pic || f; g.label = base(f); } else if (IS_VID.test(f.name)) { g.vids.push(f); if (!g.label) g.label = base(f).replace(/[_\-]+/g, ' '); } });
+  const rank = n => /_pick\./i.test(n) ? 0 : /_intro\./i.test(n) ? 1 : 2;
+  const list = Object.values(groups).map(g => ({ ...g, vid: g.vids.sort((a, c) => rank(a.name) - rank(c.name))[0] || null }));
+  const byName = {}; b.entries.forEach((e, i) => { byName[normName(e.label)] = i; if (e.key) byName[normName(e.key)] ??= i; });
+  const matched = [], other = [];
+  list.forEach(g => { const i = byName[g.key]; if (i == null) other.push(g); else matched.push({ ...g, i }); });
+  const takenPic = new Set(matched.filter(g => g.pic).map(g => g.i)), takenVid = new Set(matched.filter(g => g.vid).map(g => g.i));
+  // a close name is matched to that entry; a new name with a picture becomes a new entry; a lone clip (an opener, a bumper) is skipped
+  other.forEach(g => { g.near = nearEntry(g.label, b.entries, g.pic ? takenPic : takenVid);   // a misspelt file can join a hero that has no file of that kind here
+    g.to = g.near >= 0 ? g.near : g.pic ? 'new' : 'skip'; });
   let rep = u.replaceSame !== false, openM = false;
-  const th = r => real ? `<img class="pth" src="${clipUrl(r.path)}" alt="" loading="lazy">` : r.i !== undefined ? `<span class="pth">${b.kind === 'items' ? itm(b.entries[r.i].label) : hc(b.entries[r.i].key, '', 'icon')}</span>` : `<span class="pth none">${esc(initials(r.label))}</span>`;
-  const word = b.kind === 'items' ? 'item' : 'hero';
+  const nPic = files.filter(f => IS_PIC.test(f.name)).length, nVid = files.filter(f => IS_VID.test(f.name)).length;
+  const what = g => [g.pic && 'picture', g.vid && (g.vids.length > 1 ? `${g.vids.length} clips` : 'video')].filter(Boolean).join(' + ');
+  const th = g => isReal ? (g.pic ? `<img class="pth" src="${clipUrl(g.pic.path)}" alt="" loading="lazy">` : `<video class="pth vmv" src="${clipUrl(g.vid.path)}" muted loop playsinline preload="metadata"></video>`)
+    : g.i != null || g.to >= 0 ? `<span class="pth">${(e => b.kind === 'items' ? itm(e.label) : hc(e.key, '', 'icon'))(b.entries[g.i ?? g.to])}</span>` : `<span class="pth none">${esc(initials(g.label))}</span>`;
+  const changes = (e, g) => (g.pic && (!e.image || rep) ? 1 : 0) + (g.vid && (!e.video || rep) ? 1 : 0);
   const draw = () => {
-    const nUpd = fill.length + (rep ? has.length : 0) + pick.filter(v => typeof v === 'number').length, nNew = pick.filter(v => v === 'new').length;
-    modal(`<h2>Import pictures</h2>
-    <p class="sub" style="margin:-8px 0 14px">From <b>${esc(folder)}</b> · ${files.length} pictures</p>
-    <div class="vsum"><span class="ok">✓ ${has.length + fill.length} match a ${word}</span>${fresh.length ? `<span class="warn">${fresh.length} new name${fresh.length === 1 ? '' : 's'}</span>` : ''}</div>
-    ${fresh.length ? `<h3 class="vh">New names <span class="sub">· add as new ${word}es, match to one you have, or skip</span></h3>
-    <div class="vun">${fresh.map((r, k) => `<div class="pnew">${th(r)}<span class="vtx"><b>${esc(r.label)}</b><small>${r.near >= 0 ? `Looks like <b>${esc(b.entries[r.near].label)}</b>` : esc(r.name)}</small></span>
-      <select class="field sm" data-pn="${k}" aria-label="What to do with ${esc(r.name)}">
-        <option value="new" ${pick[k] === 'new' ? 'selected' : ''}>+ Add as new ${word}</option>
-        ${r.near >= 0 ? `<option value="${r.near}" ${pick[k] === r.near ? 'selected' : ''}>Use for ${esc(b.entries[r.near].label)} (suggested)</option>` : ''}
-        <optgroup label="Use for ${word}">${b.entries.map((e, i) => i === r.near ? '' : `<option value="${i}" ${pick[k] === i ? 'selected' : ''}>${esc(e.label || e.key)}</option>`).join('')}</optgroup>
-        <option value="skip" ${pick[k] === 'skip' ? 'selected' : ''}>Skip this file</option>
+    const had = matched.filter(g => (g.pic && b.entries[g.i].image) || (g.vid && b.entries[g.i].video)).length;
+    const nUpd = matched.filter(g => changes(b.entries[g.i], g)).length + other.filter(g => typeof g.to === 'number').length, nNew = other.filter(g => g.to === 'new').length;
+    modal(`<h2>Import</h2>
+    <p class="sub" style="margin:-8px 0 14px">From <b title="${esc(folders.join(' · '))}">${folders.map(d => esc(clipName(d))).join('</b> + <b>')}</b> · ${nPic} picture${nPic === 1 ? '' : 's'}, ${nVid} video${nVid === 1 ? '' : 's'}${isReal ? ' · hover a row to play its clip' : ''}</p>
+    <div class="vsum"><span class="ok">✓ ${matched.length} ${word}${matched.length === 1 ? '' : 'es'} matched</span>${other.length ? `<span class="warn">${other.length} new or unknown name${other.length === 1 ? '' : 's'}</span>` : ''}</div>
+    ${other.length ? `<h3 class="vh">New or unknown names <span class="sub">· add as a new ${word}, use for one you have, or skip</span></h3>
+    <div class="vun">${other.map((g, k) => `<div class="pnew">${th(g)}<span class="vtx"><b>${esc(g.label)}</b><small>${g.near >= 0 ? `Looks like <b>${esc(b.entries[g.near].label)}</b> · ` : ''}${what(g)}</small></span>
+      <select class="field sm" data-ao="${k}" aria-label="What to do with ${esc(g.label)}">
+        ${g.near >= 0 ? `<option value="${g.near}" ${g.to === g.near ? 'selected' : ''}>Use for ${esc(b.entries[g.near].label)} (suggested)</option>` : ''}
+        <option value="new" ${g.to === 'new' ? 'selected' : ''}>+ Add as new ${word}</option>
+        <option value="skip" ${g.to === 'skip' ? 'selected' : ''}>Skip</option>
+        <optgroup label="Use for ${word}">${b.entries.map((e, i) => i === g.near ? '' : `<option value="${i}" ${g.to === i ? 'selected' : ''}>${esc(e.label || e.key)}</option>`).join('')}</optgroup>
       </select></div>`).join('')}</div>` : ''}
-    ${has.length ? `<div class="lbl" style="margin-top:16px">${has.length} ${word}${has.length === 1 ? '' : 'es'} already have a picture<div class="seg" style="margin-top:6px"><button data-pr="1" class="${rep ? 'on' : ''}">Replace it</button><button data-pr="0" class="${rep ? '' : 'on'}">Keep the old one</button></div></div>` : ''}
-    <details class="vmd" ${openM ? 'open' : ''}><summary>Matched pictures (${has.length + fill.length})</summary>
-      <div class="vml pml">${[...fill, ...has].map(r => `<div>${th(r)}<span>${esc(r.name)}</span><span>→</span><b>${esc(b.entries[r.i].label)}</b><small>${r.kind === 'fill' ? 'adds picture' : rep ? 'replaces' : 'kept'}</small></div>`).join('')}</div></details>
-    <div class="mfoot"><button class="btn ghost" id="piBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="piGo" ${nUpd + nNew ? '' : 'disabled'}>${nUpd ? `Update ${nUpd} picture${nUpd === 1 ? '' : 's'}` : ''}${nUpd && nNew ? ' + ' : ''}${nNew ? `add ${nNew} ${word}${nNew === 1 ? '' : 'es'}` : ''}${nUpd + nNew ? '' : 'Nothing to import'}</button></div>`, () => {
+    ${had ? `<div class="lbl" style="margin-top:16px">${had} ${word}${had === 1 ? '' : 'es'} already have a picture or video<div class="seg" style="margin-top:6px"><button data-ar="1" class="${rep ? 'on' : ''}">Replace them</button><button data-ar="0" class="${rep ? '' : 'on'}">Keep what they have</button></div></div>` : ''}
+    <details class="vmd" ${openM ? 'open' : ''}><summary>Matched ${word}es (${matched.length})</summary>
+      <div class="vml pml">${matched.map(g => `<div>${th(g)}<span>${esc(g.label)}</span><span>→</span><b>${esc(b.entries[g.i].label)}</b><small>${what(g)}</small></div>`).join('')}</div></details>
+    <div class="mfoot"><button class="btn ghost" id="aiBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="aiGo" ${nUpd + nNew ? '' : 'disabled'}>${[nUpd && `Update ${nUpd} ${word}${nUpd === 1 ? '' : 'es'}`, nNew && `add ${nNew} new`].filter(Boolean).join(' + ') || 'Nothing to import'}</button></div>`, () => {
       $('#modal').classList.add('wide');
       $('.vmd').ontoggle = () => { openM = $('.vmd').open; };
-      $$('[data-pn]').forEach(x => x.onchange = () => { const v = x.value; pick[+x.dataset.pn] = v === 'new' || v === 'skip' ? v : +v; draw(); });
-      $$('[data-pr]').forEach(x => x.onclick = () => { rep = x.dataset.pr === '1'; u.replaceSame = rep; draw(); });
-      $('#piBack').onclick = back;
-      $('#piGo').onclick = () => {
-        const set = (e, r) => { e.image = r.path; e.src = real ? clipUrl(r.path) : ''; };
-        fill.forEach(r => set(b.entries[r.i], r)); if (rep) has.forEach(r => set(b.entries[r.i], r));
-        fresh.forEach((r, k) => { const v = pick[k]; if (typeof v === 'number') set(b.entries[v], r);
-          else if (v === 'new') { const e = { key: r.label, label: r.label, image: '', video: '' }; set(e, r); b.entries.push(e); } });
-        closeModal(); done(); toast([nUpd && `${nUpd} picture${nUpd === 1 ? '' : 's'} updated`, nNew && `${nNew} ${word}${nNew === 1 ? '' : 'es'} added`].filter(Boolean).join(' · ')); };
+      $$('[data-ao]').forEach(x => x.onchange = () => { const v = x.value; other[+x.dataset.ao].to = v === 'new' || v === 'skip' ? v : +v; draw(); });
+      $$('[data-ar]').forEach(x => x.onclick = () => { rep = x.dataset.ar === '1'; u.replaceSame = rep; draw(); });
+      $$('#modal video.pth').forEach(v => { const row = v.parentElement; row.onmouseenter = () => v.play().catch(() => {}); row.onmouseleave = () => { v.pause(); v.currentTime = 0; }; });
+      $('#aiBack').onclick = back;
+      $('#aiGo').onclick = () => {
+        const put = (e, g, force) => { if (g.pic && (force || !e.image || rep)) { e.image = g.pic.path; e.src = isReal ? clipUrl(g.pic.path) : ''; } if (g.vid && (force || !e.video || rep)) e.video = g.vid.path; };
+        matched.forEach(g => put(b.entries[g.i], g));
+        other.forEach(g => { if (typeof g.to === 'number') put(b.entries[g.to], g, true);
+          else if (g.to === 'new') { const e = { key: g.label, label: g.label, image: '', video: '' }; put(e, g, true); b.entries.push(e); } });
+        if (nVid) S.vidDir = folders[0];
+        closeModal(); done(); toast([nUpd && `${nUpd} ${word}${nUpd === 1 ? '' : 'es'} updated`, nNew && `${nNew} new ${word}${nNew === 1 ? '' : 'es'} added`].filter(Boolean).join(' · ')); };
     });
   };
   draw();
@@ -1205,45 +1225,6 @@ function nearEntry(name, entries, skip = new Set()){
     for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= c.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === c[j - 1] ? 0 : 1)); prev = cur; } return prev[c.length]; };
   let best = -1, bd = 99; entries.forEach((e, i) => { if (skip.has(i)) return; const d = dist(n, normName(e.label || e.key)); if (d < bd) { bd = d; best = i; } });
   return bd <= Math.max(1, Math.floor(n.length / 4)) ? best : -1;
-}
-async function videoImportReview(b, folder, done, back, u){
-  S.vidDir = folder;
-  let real = null;   // the clips really in the chosen folder; a made-up list when the folder can't be read (design prototype)
-  try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(folder) + '&ext=.webm,.mp4,.mov'); if (r.ok) { const j = await r.json(); if (j.files?.length) real = j.files; } } catch {}
-  const files = real ? real.map(f => f.name) : mockVideoFolder(b.entries), pathOf = {}, byName = {};
-  files.forEach((f, i) => pathOf[f] = real ? real[i].path : 'assets/media/' + f);
-  const mini = f => real ? `<video class="vmv" src="${clipUrl(pathOf[f])}" muted loop playsinline preload="metadata"></video>` : '';
-  b.entries.forEach((e, i) => { byName[normName(e.label)] = i; if (e.key) byName[normName(e.key)] ??= i; });
-  const matched = [], unmatched = [];
-  files.forEach(f => { const i = byName[normName(f.replace(/\.[^.]+$/, '').replace(CLIP_SUFFIX, ''))]; (i == null ? unmatched : matched).push({ f, i }); });
-  const pickFor = {}; let rep = u.replaceSame !== false, openM = false;
-  // a misspelt clip name is matched to the closest hero by default
-  const taken = new Set(matched.map(m => m.i));
-  unmatched.forEach((m, k) => { m.near = nearEntry(m.f.replace(/\.[^.]+$/, '').replace(CLIP_SUFFIX, ''), b.entries, taken); if (m.near >= 0) pickFor[k] = String(m.near); });
-  const draw = () => {
-    const had = matched.filter(m => b.entries[m.i].video), fresh = matched.length - had.length;
-    const manual = Object.entries(pickFor).filter(([, v]) => v !== '').length, total = fresh + (rep ? had.length : 0) + manual;
-    const missing = b.entries.filter((e, i) => !e.video && !matched.some(m => m.i === i) && !Object.values(pickFor).includes(String(i))).length;
-    modal(`<h2>Import videos</h2><p class="sub" style="margin:-8px 0 14px">From <b>${esc(folder)}</b> · ${files.length} clips${real ? ' · hover a row to play it' : ''}</p>
-      <div class="vsum"><span class="ok">✓ ${matched.length} matched</span><span class="${unmatched.length ? 'warn' : ''}">${unmatched.length} not matched</span><span>${had.length} already have a video</span></div>
-      ${unmatched.length ? `<h3 style="margin-top:16px">Not matched <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· check the suggested hero, choose one, or skip</span></h3>
-        <div class="vun">${unmatched.map((m, k) => `<div class="vur">${mini(m.f)}<span class="vtx"><b>${esc(m.f)}</b>${m.near >= 0 ? `<small class="vnear">Looks like <b>${esc(b.entries[m.near].label || b.entries[m.near].key)}</b></small>` : ''}</span><span class="sub">→</span><select class="field sm" data-um="${k}">${m.near >= 0 ? `<option value="${m.near}" ${pickFor[k] === String(m.near) ? 'selected' : ''}>Use for ${esc(b.entries[m.near].label || b.entries[m.near].key)} (suggested)</option>` : ''}<option value="" ${!pickFor[k] ? 'selected' : ''}>Skip this file</option><optgroup label="Use for hero">${b.entries.map((e, i) => i === m.near ? '' : `<option value="${i}" ${pickFor[k] === String(i) ? 'selected' : ''}>${esc(e.label || e.key)}${e.video ? ' (has a video)' : ''}</option>`).join('')}</optgroup></select></div>`).join('')}</div>` : ''}
-      ${had.length ? `<div class="lbl" style="margin-top:16px">${had.length} heroes already have a video<div class="seg" style="margin-top:6px"><button data-vr="1" class="${rep ? 'on' : ''}">Replace them</button><button data-vr="0" class="${rep ? '' : 'on'}">Keep their video</button></div></div>` : ''}
-      <details class="vmd" ${openM ? 'open' : ''}><summary>Matched clips (${matched.length})</summary><div class="vml ${real ? 'real' : ''}">${matched.map(m => `<div>${mini(m.f)}<span>${esc(m.f)}</span><span class="sub">→</span><b>${esc(b.entries[m.i].label || b.entries[m.i].key)}</b>${b.entries[m.i].video ? `<small>${rep ? 'replaces' : 'kept'}</small>` : ''}</div>`).join('')}</div></details>
-      ${missing ? `<p class="sub" style="font-size:12px;margin:12px 0 0">${missing} heroes still won't have a video. Find them with the <b>No video</b> filter.</p>` : ''}
-      <div class="mfoot"><button class="btn ghost" id="viBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="viGo" ${total ? '' : 'disabled'}>Import ${total} video${total === 1 ? '' : 's'}</button></div>`, () => {
-      $$('[data-um]').forEach(x => x.onchange = () => { pickFor[x.dataset.um] = x.value; openM = $('.vmd').open; draw(); });
-      $$('[data-vr]').forEach(x => x.onclick = () => { rep = x.dataset.vr === '1'; u.replaceSame = rep; openM = $('.vmd')?.open; draw(); });
-      $('.vmd').ontoggle = () => { openM = $('.vmd').open; };
-      $$('#modal .vmv').forEach(v => { const row = v.parentElement; row.onmouseenter = () => v.play().catch(() => {}); row.onmouseleave = () => { v.pause(); v.currentTime = 0; }; });
-      $('#viBack').onclick = back;
-      $('#viGo').onclick = () => { let n = 0;
-        matched.forEach(m => { const e = b.entries[m.i]; if (!e.video || rep) { e.video = pathOf[m.f]; n++; } });
-        Object.entries(pickFor).forEach(([k, v]) => { if (v !== '') { b.entries[+v].video = pathOf[unmatched[+k].f]; n++; } });
-        closeModal(); done(); toast(`${n} videos imported`); };
-    });
-  };
-  draw();
 }
 function tourCard(t){
   const i = S.tours.indexOf(t), st = tourStatus(t), db = t.db;
@@ -1961,8 +1942,8 @@ PAGES.ovasset = () => {
         <div class="ftabs" style="margin:0"><button class="${!f?'on':''}" data-of="">All <small>${b.entries.length}</small></button>${noImg ? `<button class="${f==='img'?'on':''}" data-of="img">No image <small>${noImg}</small></button>` : ''}<button class="${f==='vid'?'on':''}" data-of="vid">No video <small>${noVid}</small></button></div>
         <span style="flex:1"></span>
         <div class="seg"><button data-ovv="list" class="${view==='list'?'on':''}" title="List">☰ List</button><button data-ovv="grid" class="${view==='grid'?'on':''}" title="Grid">▦ Grid</button></div>
-        <button class="btn ghost sm" id="oeImpV" title="Clips are matched to ${b.kind === 'items' ? 'items' : 'heroes'} by file name">Import videos…</button><button class="btn pri sm" id="oeImpP" title="Every picture in a folder: matches update, new names become new entries">Import pictures…</button></div>
-      ${!b.entries.length ? `<button class="ovempty" id="oeEmpty"><b>Import a folder of pictures</b><span>Each picture becomes ${b.kind === 'items' ? 'an item' : 'a hero'}, named after its file. Add videos after.</span><i class="btn pri sm">Import pictures…</i></button>`
+        <button class="btn ghost sm" id="oeAdd" title="Add one ${b.kind === 'items' ? 'item' : 'hero'} by hand">+ Add ${b.kind === 'items' ? 'item' : 'hero'}</button><button class="btn pri sm" id="oeImp" title="Pictures and videos from a folder: matches are updated, new names become new entries">Import…</button></div>
+      ${!b.entries.length ? `<button class="ovempty" id="oeEmpty"><b>Import a folder</b><span>Pictures and videos in it become ${b.kind === 'items' ? 'items' : 'heroes'}, named after their files: Aleister.png and aleister_pick.webm go to one hero.</span><i class="btn pri sm">Import…</i></button>`
       : !rows.length ? `<p class="sub" style="margin:16px 0">${b.entries.length ? 'Nothing matches.' : ''}</p>`
       : view === 'grid' ? `<div class="ovgrid">${rows.map(([e, i]) => `<div class="ovcard">${thumb(e, i)}<input class="ovname" data-oe="${i}.label" value="${esc(e.label)}" aria-label="Name">${keyDiff(e) ? `<small class="okey diff" title="Detect finds it as this">${esc(e.key)}</small>` : ''}<div class="ovc-f">${vid(e, i)}<button class="x" data-orm="${i}" aria-label="Remove ${esc(e.label)}">×</button></div></div>`).join('')}</div>`
       : `<table class="ovt"><tr><th style="width:${isCard ? 52 : 60}px">Picture</th><th>Name</th><th>Video</th><th></th></tr>
@@ -1983,19 +1964,20 @@ PAGES.ovasset = () => {
   const oq = $('#ovQ'); oq.oninput = () => { u.ovQ = oq.value; const pos = oq.selectionStart; render(); const n = $('#ovQ'); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-of]').forEach(x => x.onclick = () => { u.ovF = x.dataset.of; render(); });
   $$('[data-ovv]').forEach(x => x.onclick = () => { u.ovView = x.dataset.ovv; render(); });
-  const ei = $('#oeEmpty'); if (ei) ei.onclick = () => openImport('pic');
-  const openImport = kind => modal(`<h2>Import ${kind === 'vid' ? 'videos' : 'pictures'}</h2>
-    <p class="steps"><b>1 · Choose folder</b><span>→</span>2 · Check matches</p>
-    <p class="sub" style="margin:0 0 14px">${kind === 'vid' ? 'Each clip is matched to a hero by its file name, e.g. <b>aleister_pick.webm</b> → Aleister.' : 'Each picture is matched by its file name, e.g. <b>Aleister.png</b> → Aleister. New names can become new entries.'} Nothing changes until you confirm.</p>
-    <label class="lbl">Folder<span class="row" style="gap:8px;flex-wrap:nowrap"><input class="field" id="impF" placeholder="Choose a folder" style="flex:1" readonly><button class="btn ghost sm" id="impPick" type="button">Browse…</button></span></label>
-    <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="impGo" disabled>Next: check matches →</button></div>`, () => {
-      $('#impPick').onclick = async () => { const pth = await choosePath({ kind:'folder', title: kind === 'vid' ? 'Choose a video folder' : 'Choose a picture folder', hint: kind === 'vid' ? 'Clips are matched to heroes by file name.' : 'Every picture inside becomes an entry.' }); if (pth) { $('#impF').value = pth; $('#impGo').disabled = false; } };
-      $('#impF').onclick = () => $('#impPick').click();
-      $('#impGo').onclick = () => { const folder = $('#impF')?.value || 'the folder';
-        if (kind === 'vid') return videoImportReview(b, folder, () => { render(); saved(); }, () => openImport('vid'), u);
-        pictureImportReview(b, folder, () => { render(); saved(); }, () => openImport('pic'), u); }; });
-  $('#oeImpP').onclick = () => openImport('pic');
-  $('#oeImpV').onclick = () => openImport('vid');
+  const ei = $('#oeEmpty'); if (ei) ei.onclick = () => openImport();
+  $('#oeAdd').onclick = () => { b.entries.unshift({ key:'', label:'', image:'', video:'' }); u.ovQ = ''; u.ovF = ''; u.ovView = 'list'; render(); $('[data-oe="0.label"]').focus(); };
+  const openImport = (dirs = []) => modal(`<h2>Import</h2>
+    <p class="steps"><b>1 · Choose folders</b><span>→</span>2 · Check matches</p>
+    <p class="sub" style="margin:0 0 14px">Pictures and videos are matched to ${b.kind === 'items' ? 'items' : 'heroes'} by file name: <b>Aleister.png</b> and <b>aleister_pick.webm</b> both go to Aleister. New names can become new ${b.kind === 'items' ? 'items' : 'heroes'}. Nothing changes until you confirm.</p>
+    <div class="lbl">Folders</div>
+    <div class="impdirs">${dirs.map((d, k) => `<div class="impdir"><span title="${esc(d)}">${esc(d)}</span><button class="rmx" data-idx="${k}" aria-label="Remove this folder">×</button></div>`).join('')}
+      <button class="btn line sm" id="impPick" type="button">${dirs.length ? '+ Add another folder' : 'Choose a folder…'}</button></div>
+    <p class="sub" style="font-size:12px;margin:8px 0 0">Pictures and videos can be in one folder or in separate ones.</p>
+    <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="impGo" ${dirs.length ? '' : 'disabled'}>Next: check matches →</button></div>`, () => {
+      $('#impPick').onclick = async () => { const pth = await choosePath({ kind:'folder', title:'Choose a folder of pictures or videos', hint:'Files are matched to heroes by name.' }); if (pth && !dirs.includes(pth)) openImport([...dirs, pth]); };
+      $$('[data-idx]').forEach(x => x.onclick = () => openImport(dirs.filter((d, k) => k !== +x.dataset.idx)));
+      $('#impGo').onclick = () => assetImportReview(b, dirs, () => { render(); saved(); }, () => openImport(dirs), u); });
+  $('#oeImp').onclick = () => openImport();
   $$('[data-oe]').forEach(el => el.onchange = () => { const [i, k] = el.dataset.oe.split('.'); const e = b.entries[+i]; e[k] = el.value.trim(); if (k === 'label' && !e.key) e.key = e.label; if (k === 'key' && !e.key) e.key = e.label; render(); saved(); });
   $$('[data-oi]').forEach(x => x.onclick = () => pickImage((url, name) => { const e = b.entries[+x.dataset.oi]; e.image = 'assets/' + name; e.src = url; render(); saved(); }));
   const picOf = i => { const el = $(`[data-oi="${i}"]`); if (!el) return ''; const c = el.cloneNode(true); c.querySelector('.vbadge')?.remove(); return c.innerHTML; };
