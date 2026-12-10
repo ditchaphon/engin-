@@ -758,6 +758,7 @@ kbd{font-family:inherit}
 
 .ovempty{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin-top:14px;padding:48px 20px;border:1.5px dashed #4a4a4a;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
 .ovempty b{font-size:16px}.ovempty span{color:var(--mute);font-size:13px}.ovempty i{font-style:normal;margin-top:8px}.ovempty:hover{border-color:var(--acc)}
+.vnear{display:block;font-size:12px;color:var(--mute)}.vnear b{display:inline;color:#f3c26b;font-size:inherit}
 </style>
 </head>
 <body>
@@ -1197,6 +1198,14 @@ async function pictureImportReview(b, folder, done, back, u){
   };
   draw();
 }
+// the closest entry name to a file name that matched nothing (a misspelling), or -1
+function nearEntry(name, entries, skip = new Set()){
+  const n = normName(name); if (n.length < 4) return -1;
+  const dist = (a, c) => { let prev = Array.from({ length: c.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= c.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === c[j - 1] ? 0 : 1)); prev = cur; } return prev[c.length]; };
+  let best = -1, bd = 99; entries.forEach((e, i) => { if (skip.has(i)) return; const d = dist(n, normName(e.label || e.key)); if (d < bd) { bd = d; best = i; } });
+  return bd <= Math.max(1, Math.floor(n.length / 4)) ? best : -1;
+}
 async function videoImportReview(b, folder, done, back, u){
   S.vidDir = folder;
   let real = null;   // the clips really in the chosen folder; a made-up list when the folder can't be read (design prototype)
@@ -1208,14 +1217,17 @@ async function videoImportReview(b, folder, done, back, u){
   const matched = [], unmatched = [];
   files.forEach(f => { const i = byName[normName(f.replace(/\.[^.]+$/, '').replace(CLIP_SUFFIX, ''))]; (i == null ? unmatched : matched).push({ f, i }); });
   const pickFor = {}; let rep = u.replaceSame !== false, openM = false;
+  // a misspelt clip name is matched to the closest hero by default
+  const taken = new Set(matched.map(m => m.i));
+  unmatched.forEach((m, k) => { m.near = nearEntry(m.f.replace(/\.[^.]+$/, '').replace(CLIP_SUFFIX, ''), b.entries, taken); if (m.near >= 0) pickFor[k] = String(m.near); });
   const draw = () => {
     const had = matched.filter(m => b.entries[m.i].video), fresh = matched.length - had.length;
     const manual = Object.entries(pickFor).filter(([, v]) => v !== '').length, total = fresh + (rep ? had.length : 0) + manual;
     const missing = b.entries.filter((e, i) => !e.video && !matched.some(m => m.i === i) && !Object.values(pickFor).includes(String(i))).length;
     modal(`<h2>Import videos</h2><p class="sub" style="margin:-8px 0 14px">From <b>${esc(folder)}</b> · ${files.length} clips${real ? ' · hover a row to play it' : ''}</p>
       <div class="vsum"><span class="ok">✓ ${matched.length} matched</span><span class="${unmatched.length ? 'warn' : ''}">${unmatched.length} not matched</span><span>${had.length} already have a video</span></div>
-      ${unmatched.length ? `<h3 style="margin-top:16px">Not matched <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· choose the hero, or leave it skipped</span></h3>
-        <div class="vun">${unmatched.map((m, k) => `<div class="vur">${mini(m.f)}<span class="vtx"><b>${esc(m.f)}</b></span><span class="sub">→</span><select class="field sm" data-um="${k}"><option value="">Skip this file</option>${b.entries.map((e, i) => `<option value="${i}" ${pickFor[k] === String(i) ? 'selected' : ''}>${esc(e.label || e.key)}${e.video ? ' (has a video)' : ''}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
+      ${unmatched.length ? `<h3 style="margin-top:16px">Not matched <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· check the suggested hero, choose one, or skip</span></h3>
+        <div class="vun">${unmatched.map((m, k) => `<div class="vur">${mini(m.f)}<span class="vtx"><b>${esc(m.f)}</b>${m.near >= 0 ? `<small class="vnear">Looks like <b>${esc(b.entries[m.near].label || b.entries[m.near].key)}</b></small>` : ''}</span><span class="sub">→</span><select class="field sm" data-um="${k}">${m.near >= 0 ? `<option value="${m.near}" ${pickFor[k] === String(m.near) ? 'selected' : ''}>Use for ${esc(b.entries[m.near].label || b.entries[m.near].key)} (suggested)</option>` : ''}<option value="" ${!pickFor[k] ? 'selected' : ''}>Skip this file</option><optgroup label="Use for hero">${b.entries.map((e, i) => i === m.near ? '' : `<option value="${i}" ${pickFor[k] === String(i) ? 'selected' : ''}>${esc(e.label || e.key)}${e.video ? ' (has a video)' : ''}</option>`).join('')}</optgroup></select></div>`).join('')}</div>` : ''}
       ${had.length ? `<div class="lbl" style="margin-top:16px">${had.length} heroes already have a video<div class="seg" style="margin-top:6px"><button data-vr="1" class="${rep ? 'on' : ''}">Replace them</button><button data-vr="0" class="${rep ? '' : 'on'}">Keep their video</button></div></div>` : ''}
       <details class="vmd" ${openM ? 'open' : ''}><summary>Matched clips (${matched.length})</summary><div class="vml ${real ? 'real' : ''}">${matched.map(m => `<div>${mini(m.f)}<span>${esc(m.f)}</span><span class="sub">→</span><b>${esc(b.entries[m.i].label || b.entries[m.i].key)}</b>${b.entries[m.i].video ? `<small>${rep ? 'replaces' : 'kept'}</small>` : ''}</div>`).join('')}</div></details>
       ${missing ? `<p class="sub" style="font-size:12px;margin:12px 0 0">${missing} heroes still won't have a video. Find them with the <b>No video</b> filter.</p>` : ''}
