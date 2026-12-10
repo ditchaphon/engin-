@@ -14,10 +14,13 @@
   }
 
   // the first visit has no service worker yet: start it, then load the page again through it
+  // resolves once sw.js answers this page's api/ calls (pages wait for it before reading data)
+  W.ready = navigator.serviceWorker.controller ? Promise.resolve() : new Promise(ok => { navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true }); setTimeout(ok, 6000); });
   if (!navigator.serviceWorker.controller) {
     document.documentElement.style.visibility = 'hidden';
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => { document.documentElement.style.visibility = ''; });
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    navigator.serviceWorker.ready.then(reg => { if (!navigator.serviceWorker.controller && reg.active) reg.active.postMessage('claim'); });
     setTimeout(() => { document.documentElement.style.visibility = ''; }, 6000);   // never stay blank
   } else navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});   // picks up a newer sw.js
 

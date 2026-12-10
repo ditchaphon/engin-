@@ -1069,7 +1069,7 @@ function wireTourGrid(){
 }
 PAGES.tours = () => {
   if (S.loading) { $('#page').innerHTML = '<div class="empty">Reading tournaments…</div>'; return; }
-  const banners = `${S.loadError ? `<div class="banner">Couldn't read the tournament files: ${esc(S.loadError)}</div>` : ''}${missingBanner()}`;
+  const banners = missingBanner();   // design prototype: when tournament files can't be read, the sample is shown without a warning
   const acts = `<button class="btn line" data-import>${ICO.imp}Import folder</button><button class="btn pri" data-newtour>${ICO.plus}New tournament</button>`;
   if (!S.tours.length) {
     $('#page').innerHTML = `<div class="tm">${banners}<div class="tempty"><div class="ic">${ICO.trophy}</div><h2>No tournaments yet</h2>
@@ -2072,6 +2072,7 @@ async function loadHeroes(){
   buildAssets();
 }
 async function loadReal(){
+  if (window.NREL_WEB?.ready) await NREL_WEB.ready;   // web version: wait until sw.js answers the api/ calls
   try {
     await loadHeroes();
     const det = await fetch('api/tm/detect').then(r => r.ok ? r.json() : null).catch(() => null);

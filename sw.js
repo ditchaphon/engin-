@@ -11,6 +11,7 @@ const typeOf = p => TYPES[(p.split('.').pop() || '').toLowerCase()] || 'applicat
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('message', e => { if (e.data === 'claim') e.waitUntil(self.clients.claim()); });   // a page that loaded without us asks to be taken over
 
 // ---------- storage: one IndexedDB store of files (key = path) and one of settings ----------
 let dbP = null;
