@@ -690,7 +690,9 @@ const ROLES = ['top','jungle','mid','bot','support'];
 let HEROES = [], ITEMS = [];            // filled from the hero and item picture folders
 const HERO_PIC = {}, ITEM_PIC = {};       // normalised name -> picture files
 const normName = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
-const picUrl = (kind, f) => f ? `api/tm/pic?kind=${kind}&f=${encodeURIComponent(f)}` : '';
+// STATIC_PICS: the website's own copy in asset/ (web version, when api/ is not answering)
+let STATIC_PICS = false;
+const picUrl = (kind, f) => !f ? '' : STATIC_PICS ? `asset/${kind}/${f.split('/').map(encodeURIComponent).join('/')}` : `api/tm/pic?kind=${kind}&f=${encodeURIComponent(f)}`;
 const SPELLS = ['Flicker','Punish','Execute','Heal','Purify','Sprint','Daze','Roar'];
 const ENCH = ['Wisdom','Fury','Guardian','Swift','Arcane','Hunter'];
 let DET_PROFILES = ['project.json'];
@@ -2063,7 +2065,8 @@ function sampleTour(){
     detProfile: DET_PROFILES[0], ovProfile: OV_PROFILES[0], db, real: false, sample: true };
 }
 async function loadHeroes(){
-  const hz = await fetch('api/tm/heroes').then(r => r.ok ? r.json() : null).catch(() => null);
+  let hz = await fetch('api/tm/heroes').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!hz?.heroes?.length && window.NREL_WEB?.on) { const j = await fetch('asset/heroes.json').then(r => r.ok ? r.json() : null).catch(() => null); if (j) { hz = { ...j, folders: { pick: 'asset/pick' }, detect: 'Web version (simulated)' }; STATIC_PICS = true; } }
   if (hz) {
       hz.heroes.forEach(h => HERO_PIC[normName(h.name)] = h); HEROES = hz.heroes.map(h => h.name);
       hz.items.forEach(i => ITEM_PIC[normName(i.name)] = i); ITEMS = hz.items.map(i => i.name);

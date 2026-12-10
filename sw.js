@@ -187,6 +187,10 @@ self.addEventListener('fetch', e => {
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   const rel = decodeURIComponent(url.pathname.slice(scope.pathname.length));
   if (rel.startsWith('api/')) { e.respondWith(api(rel, url, e.request).catch(err => json(500, { error: String(err && err.message || err) }))); return; }
+  // pages and scripts: always ask the website whether there is a newer version (GitHub Pages lets browsers keep them 10 minutes)
+  if (e.request.method === 'GET' && (e.request.mode === 'navigate' || /\.(html|js)$/.test(rel) || rel === '')) {
+    e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => fetch(e.request))); return;
+  }
   // project/... and tours/...: what was saved in this browser wins over the copy on the website
   if ((rel.startsWith('project/') || rel.startsWith('tours/')) && e.request.method === 'GET') {
     e.respondWith(getFile(rel).then(f => f ? fileResp(f) : fetch(e.request)).catch(() => fetch(e.request)));
