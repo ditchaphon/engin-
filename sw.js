@@ -96,6 +96,19 @@ async function api(rel, url, request) {
     const p = String(q.get('p') || '').replace(/\\/g, '/'); if (p.includes('..') || !IMG.test(p)) return json(403, { error: 'Pictures inside the tournament folder only.' });
     const f = await getFile(toKey(dir) + '/' + p); return f ? fileResp(f) : json(404, { error: 'Picture not found.' });
   }
+  // hero / item pictures that ship with the website (asset/), used until a folder is imported in this browser
+  const bundled = p => fetch(new URL('asset/' + p, self.registration.scope));
+  if (route === 'tm/heroes' && !(await getKV('heroRoot', ''))) {
+    const r = await bundled('heroes.json'); if (!r.ok) return json(200, { heroes: [], items: [], folders: {}, detect: 'Web version (simulated)', toursHome: ROOT });
+    const j = await r.json(), site = k => 'Website/asset/' + k;
+    return json(200, { ...j, folders: { icon: site('icon'), card: site('card'), pick: site('pick'), ban: site('ban'), item: site('item') }, detect: await getKV('detect', '') || 'Web version (simulated)', toursHome: ROOT });
+  }
+  if (route === 'tm/pic' && !(await getKV('heroRoot', ''))) {
+    const kind = q.get('kind'), f = String(q.get('f') || '');
+    if (!/^(icon|card|pick|ban|item)$/.test(kind)) return json(404, { error: 'Unknown picture kind.' });
+    if (f.includes('..') || !IMG.test(f)) return json(403, { error: 'Pictures only.' });
+    return bundled(kind + '/' + f.split('/').map(encodeURIComponent).join('/'));
+  }
   if (route === 'tm/heroes') {
     const F = await heroFolders(), imgs = async d => d ? (await listDir(d)).files.filter(f => IMG.test(f)) : [];
     const index = async d => { const o = {}; for (const f of await imgs(d)) o[norm(f)] = f; return o; };
