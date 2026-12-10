@@ -1946,9 +1946,29 @@ function snapBans(snap, sd){
 }
 const snapWinner = (snap, L) => snap?.team_summary?.blue?.result === 'win' ? L.blue : snap?.team_summary?.red?.result === 'win' ? L.red : null;
 function slotName(slot, L){ const m = /^(blue|red)(\d)$/.exec(String(slot)); if (!m) return String(slot); const t = team(L[m[1]]); return t?.members[+m[2] - 1]?.ign || slot; }
+/* design prototype: when Detection Studio isn't sending anything, the Live data tab shows a made-up game that moves with the clock */
+function mockSnap(L){
+  let seed = 0; for (const ch of L.blue + L.red + L.n) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = k => { let x = (seed + k * 2654435761) >>> 0; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
+  const pool = HEROES.length ? HEROES : ['Airi','Aleister','Alice','Allain','Amily','Annette','Arduin','Arthur','Arum','Astrid','Ata','Aoi','Baldum','Bijan','Bright','Butterfly','Capheny','Chaugnar','Cresht'];
+  const itemPool = ITEMS.length ? ITEMS.map(x => x.name || x) : ['Boots of speed','Omni arms','Medallion of troy','Frost cape','Aegis'];
+  const used = new Set(), pickHero = k => { let i = Math.floor(rnd(k) * pool.length); while (used.has(i)) i = (i + 1) % pool.length; used.add(i); return pool[i]; };
+  const bans = ['blue','red'].flatMap((sd, j) => [0,1,2,3].map(i => ({ team: sd, hero: pickHero(100 + j * 10 + i) })));
+  const t = 300 + L.sec, min = t / 60;   // the made-up game starts 5 minutes in
+  const players = ['blue','red'].flatMap((sd, j) => ROLES.map((r, i) => {
+    const k = j * 5 + i, lead = sd === 'blue' ? 1.1 : 0.9, kills = Math.floor(min * (0.25 + rnd(k + 20) * 0.35) * lead), deaths = Math.floor(min * (0.15 + rnd(k + 30) * 0.25) / lead);
+    const deadFor = (t + k * 7) % 53 < 9 ? 9 - (t + k * 7) % 53 : 0;
+    return { team: sd, slot: sd + (i + 1), hero: pickHero(k), kda: { kills, deaths, assists: Math.floor(min * (0.3 + rnd(k + 40) * 0.5)) },
+      gold: Math.round((min * (480 + rnd(k + 50) * 260)) * lead), alive: !deadFor, respawn_timer: deadFor || null,
+      items: itemPool.slice(0).sort((a, b) => rnd(k + a.length) - rnd(k + b.length)).slice(0, Math.min(6, 1 + Math.floor(min / 3))) };
+  }));
+  const sum = sd => players.filter(p => p.team === sd).reduce((a, p) => ({ kills: a.kills + p.kda.kills, gold: a.gold + p.gold }), { kills: 0, gold: 0 });
+  return { mock: true, scene: 'gameplay', phase: 'In game', duration_seconds: t, draft: {}, players, bans,
+    team_summary: { blue: sum('blue'), red: sum('red') }, match_id: `${L.blue}-${L.red}-G${L.n}`, timestamp: new Date().toISOString().replace(/\.\d+Z$/, '') };
+}
 function dataView(L){
+  if (!L.snap) L.snap = mockSnap(L);
   const s = L.snap, ts = s?.team_summary || {};
-  if (!s) return `<div class="banner">No live data from Detection Studio yet. Open Detection Studio and start detect.</div>`;
   const sceneName = DET_SCENES[DET_SCENE_IDS.indexOf(s.scene)] || s.scene || '–';
   const acting = (s.draft?.active_players || []).map(x => slotName(x, L)).join(', ') || '–';
   const dur = s.duration_seconds != null ? mmss(Math.round(s.duration_seconds)) : '–';
@@ -1985,7 +2005,10 @@ addEventListener('resize', fitMonitors);
 setInterval(async () => {
   const L = S.live; if (!L) return;
   L.sec++; if (L.sec - L.saved >= 10) L.saved = L.sec;
-  try { const r = await fetch('api/snapshot', { cache:'no-store' }); if (r.ok) { L.snap = await r.json();
+  let real = null; try { const r = await fetch('api/snapshot', { cache:'no-store' }); if (r.ok) real = await r.json(); } catch {}
+  if (real && !(real.players || []).some(p => p && p.hero)) real = null;   // an idle snapshot (detect not started) counts as no data
+  if (!real) L.snap = mockSnap(L);   // design prototype: a made-up game keeps the Live data tab filled
+  try { if (real) { L.snap = real;
     const id = L.snap.match_id; if (id && !L.matchIds.some(m => m.id === id)) L.matchIds.push({ id, at: L.sec });
     if (L.auto) { const i = DET_SCENE_IDS.indexOf(L.snap.scene); if (i >= 0 && i !== L.detScene) { L.detScene = i; if (S.page === 'live' && L.tab === 'ctl') render(); } } } } catch {}
   tickClock();
