@@ -779,6 +779,25 @@ video.pth{display:block}
 .tirf{width:34px;height:34px;border-radius:50%;background:#3a4a5a center/cover;display:grid;place-items:center;font-size:11px;font-weight:800}
 .tirp{font-size:11.5px;font-weight:700;color:#ccc}.tirp.pos{text-transform:uppercase;color:var(--acc);letter-spacing:.05em}
 .tirs small{font-size:12px;color:var(--mute)}.tirs .ok{color:var(--acc)}.tirs .iss{color:#f3c26b}
+
+/* problem states */
+.errbox{display:flex;gap:10px;align-items:flex-start;background:#2a1616;border:1px solid #5c2a2a;color:#ffb4b4;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;margin:14px 0 0}
+.errbox b{color:#fff}.errbox .eic{flex:none;width:18px;height:18px;border-radius:50%;background:var(--red);color:#1a0b0b;font-weight:900;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.errbox .eact{margin-left:auto;flex:none;display:flex;gap:6px;align-self:center}
+.tourc.err{cursor:default;border-color:#5c2a2a;background:#241b1b}.tourc.err:hover{transform:none;box-shadow:none}
+.tourc.err .tc-lg{background:#3a2a2a!important;color:#b88}
+.tc-err{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#ffb4b4}.tc-err b{color:#ff8f8f}
+.tc-err code{font:12px/1.4 Consolas,monospace;color:#a88;word-break:break-all}
+.tc-act{display:flex;gap:8px;align-items:center}
+.ovth.miss{border:1px dashed var(--red);background:#2a1616;color:var(--red);font-weight:900;font-size:16px}
+.vchip.miss{background:#3a1a1a;color:#ff9a9a}
+.ftabs .missf{color:#ff9a9a}.ftabs .missf.on{background:#3a1a1a;color:#ffb4b4}
+.savebar.err .sbt i{background:var(--red)!important}.savebar.err .sbt{color:#ffb4b4}
+.ctl-st .dot.lost{background:var(--red);box-shadow:0 0 0 3px #ff5a5a33}
+.vdir .errt{color:#ff8f8f;font-weight:700}
+.simrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #333}.simrow:first-of-type{border-top:0}
+.simrow .simt{flex:1;min-width:0}.simrow .simt b{display:block;font-size:14px}.simrow .simt span{font-size:12px}
+.simrow .simgo{font-size:12px}
 </style>
 </head>
 <body>
@@ -842,6 +861,7 @@ const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 function makeTeam(tag, color, names){ return { tag, id: tag, color, logo:'', removed:false, members: names.map((ign, i) => ({ ign, name:'', role: ROLES[i], photo:'' })) }; }
 function newDb(){ return { teams:[], series:[], games:[], gid:0 }; }
 const S = {
+  sim: (() => { try { return JSON.parse(localStorage.getItem('nrelSim') || '{}'); } catch { return {}; } })(), tsaveErr: null,
   tours: [], loading: true, loadError: '',
   tour: null, page: 'tours', detail: null, setup: null, live: null, autosaves: {},
   ovOpen: 'Default', detOpen: 'project.json', stingerFile: 'stinger_nrel.webm',
@@ -919,7 +939,7 @@ function pickImage(cb){ const f = $('#filePick'); f.value = ''; f.onchange = () 
 /* =================================================================== navigation */
 function go(p, detail){
   if (teamDirty() && !(p === 'teamdetail' && (detail === undefined || detail === S.detail))) return confirmBox('Leave without saving?', `${S.tdraft.isNew ? `The new team <b>${esc(S.tdraft.t.name || '')}</b> is not created yet.` : `Your changes to <b>${esc(S.tdraft.t.name || S.tdraft.t.tag)}</b> are not saved.`}`, S.tdraft.isNew ? 'Discard team' : 'Discard changes', () => { S.tdraft = null; go(p, detail); }, true);
-  S.page = p; if (detail !== undefined) S.detail = detail; closePop(); render(); $('#view').scrollTop = 0; }
+  if (p !== S.page) S.tsaveErr = null; S.page = p; if (detail !== undefined) S.detail = detail; closePop(); render(); $('#view').scrollTop = 0; }
 $$('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go, null); });
 $('#logo').onclick = $('#allTours').onclick = () => { if (S.live) return toast('End or close the live game first'); if (teamDirty()) return go('tours'); S.tour = null; go('tours'); };
 $('#lbGo').onclick = () => go('live');
@@ -1115,6 +1135,7 @@ async function videoPicker(e, done, pic = '', tall = false, entries = []){
     if (e.video && !clips.some(c => c.path === e.video)) clips.unshift({ name: clipName(e.video), path: e.video, meta: 'Current video', k: 'pick' });
   };
   build();
+  let gone = !!S.sim.fileMissing; if (gone) clips = [];
   let sel = Math.max(0, clips.findIndex(c => c.path === e.video));
   const isVid = c => isRealClip(c.path) || /^blob:/.test(c.path), src = c => /^blob:/.test(c.path) ? c.path : clipUrl(c.path);
   const vthumb = c => `<span class="vth ${tall ? 'tall' : ''} ${isVid(c) ? 'real' : ''}">${isVid(c) ? `<video src="${src(c)}" muted loop playsinline preload="metadata"></video>` : `<span class="vpic va-${c.k}">${pic}</span>`}<i>▶</i></span>`;
@@ -1122,11 +1143,11 @@ async function videoPicker(e, done, pic = '', tall = false, entries = []){
     <p class="sub" style="margin:-8px 0 0">Used on overlay layers set to <b>Video</b>. The picture stays for layers set to <b>Picture</b>.</p>
     <div class="vpk">
       <div class="vstage">${c ? `<div class="vprev ${tall ? 'tall' : ''}" style="margin:0">${isVid(c) ? `<video class="vreal" src="${src(c)}" autoplay loop muted playsinline></video>` : `<div class="vpic va-${c.k}">${pic}</div><div class="vbar"><i style="animation-duration:${[4, 6, 10, 12][sel] || 6}s"></i></div>`}<span class="vplay">▶ ${esc(c.name)}</span></div>`
-        : `<div class="vprev vnone ${tall ? 'tall' : ''}" style="margin:0"><span>No clip for ${esc(e.label || e.key)} in this folder</span></div>`}</div>
+        : `<div class="vprev vnone ${tall ? 'tall' : ''}" style="margin:0"><span>${gone ? 'Folder not found' : `No clip for ${esc(e.label || e.key)} in this folder`}</span></div>`}</div>
       <div class="vlist">${clips.map((x, i) => `<button class="vopt ${i === sel ? 'on' : ''}" data-vi="${i}" aria-pressed="${i === sel}">${vthumb(x)}<span class="vtx"><b>${esc(x.name)}</b><small data-vm="${i}">${esc(x.meta)}</small></span>${i === sel ? '<span class="vchk">✓</span>' : ''}</button>`).join('')
-        || `<div class="vempty">No clips named <b>${esc(base)}_…</b> in this folder.<br>Choose a file, or another folder.</div>`}</div>
+        || (gone ? `<div class="vempty">Can't open <b>${esc(clipName(dir) || 'the videos folder')}</b>.<br>It may have been moved or renamed. Choose another folder, or a file.</div>` : `<div class="vempty">No clips named <b>${esc(base)}_…</b> in this folder.<br>Choose a file, or another folder.</div>`)}</div>
     </div>
-    <div class="mfoot vfoot"><span class="vdir" title="${esc(dir)}">${real ? `Folder: <b>${esc(clipName(dir))}</b>` : 'Sample clips'} <button class="btn txt" id="vDir">${real ? 'Change…' : 'Choose folder…'}</button></span>
+    <div class="mfoot vfoot"><span class="vdir" title="${esc(dir)}">${gone ? `Folder: <b>${esc(clipName(dir) || 'Hero videos')}</b> <span class="errt">not found</span>` : real ? `Folder: <b>${esc(clipName(dir))}</b>` : 'Sample clips'} <button class="btn txt" id="vDir">${real ? 'Change…' : 'Choose folder…'}</button></span>
       <span style="flex:1"></span><button class="btn line" id="vFile">Choose a file…</button><button class="btn ghost" id="vNo">Cancel</button><button class="btn pri" id="vOk" ${c ? '' : 'disabled'}>${e.video ? 'Replace' : 'Add video'}</button></div>`, () => {
     $('#modal').classList.add('wide');
     $$('[data-vi]').forEach(x => { x.onclick = () => { sel = +x.dataset.vi; draw(); }; x.ondblclick = () => { sel = +x.dataset.vi; $('#vOk').click(); }; });
@@ -1137,7 +1158,7 @@ async function videoPicker(e, done, pic = '', tall = false, entries = []){
     $('#vNo').onclick = closeModal;
     $('#vOk').onclick = () => { if (!clips[sel]) return; e.video = clips[sel].path; closeModal(); done(); };
     $('#vDir').onclick = async () => { const d = await choosePath({ kind:'folder', title:'Choose the hero videos folder', start: dir });
-      if (!d) return; S.vidDir = dir = d; files = await listClips(d); real = !!files; build(); sel = 0; draw(); };
+      if (!d) return; S.vidDir = dir = d; gone = false; files = await listClips(d); real = !!files; build(); sel = 0; draw(); };
     $('#vFile').onclick = async () => {
       let path = '', name = '';
       if (window.NREL_WEB?.on) {   // web version: play the chosen file from memory
@@ -1182,6 +1203,10 @@ async function assetImportReview(b, folders, done, back, u){
     ...(b.entries[3] ? [(b.entries[3].label || '').replace(/[aeiou](?=[^aeiou]*$)/i, '') + '.png'] : []),
     ...SAMPLE_NEW.map(n => n + '.png'), ...mockVideoFolder(b.entries), 'kael_pick.webm', 'aurora_intro.webm'
   ].map(n => ({ name: n, path: (IS_VID.test(n) ? 'assets/media/' : 'assets/') + n }));
+  if (S.sim.emptyFolder || (isReal && !files.length)) return modal(`<h2>Import</h2>
+    <p class="steps">1 · Choose folders<span>→</span><b>2 · Check matches</b></p>
+    <div class="ovempty" style="cursor:default"><b>No pictures or videos found</b><span>Nothing in ${folders.map(d => `<b>${esc(clipName(d))}</b>`).join(', ')} can be imported. Pictures: .png .jpg .jpeg .webp · Videos: .webm .mp4 .mov</span></div>
+    <div class="mfoot"><button class="btn ghost" id="ieBack">‹ Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" disabled>Next</button></div>`, () => { $('#ieBack').onclick = back; });
   // group files by name: Aleister.png + aleister_pick.webm are one hero
   const groups = {}, base = f => f.name.replace(/\.[^.]+$/, '').replace(CLIP_SUFFIX, '');
   files.forEach(f => { const k = normName(base(f)); if (!k) return; const g = groups[k] ??= { key: k, label: '', pic: null, vids: [] };
@@ -1264,7 +1289,7 @@ function tourGrid(){
   const act = list.filter(x => x.st.rank < 4).sort((a, b) => a.st.rank - b.st.rank || (a.t.start || '9').localeCompare(b.t.start || '9'));
   const old = list.filter(x => x.st.rank === 4).sort((a, b) => (b.t.end || '').localeCompare(a.t.end || ''));
   const newTile = '';
-  return (act.length || !old.length ? `${old.length ? `<div class="tm-sec">Now &amp; upcoming <b>${act.length}</b></div>` : ''}<div class="tm-grid">${act.map(x => tourCard(x.t)).join('')}${newTile}</div>` : '')
+  return missingTourSec() + (act.length || !old.length ? `${old.length ? `<div class="tm-sec">Now &amp; upcoming <b>${act.length}</b></div>` : ''}<div class="tm-grid">${act.map(x => tourCard(x.t)).join('')}${newTile}</div>` : '')
     + (old.length ? `<div class="tm-sec">Finished <b>${old.length}</b></div><div class="tm-grid">${old.map(x => tourCard(x.t)).join('')}${act.length ? '' : newTile}</div>` : '');
 }
 
@@ -1348,15 +1373,35 @@ async function reloadTours(){ const r = await fetch('api/tm/tours', { cache:'no-
   const j = await r.json(); const fresh = j.tours.filter(t => t.ok).map(mapTour);
   S.tours = [...S.tours.filter(t => !t.real), ...fresh]; }
 // import: pick a tournament folder straight away, then add it
+function notTourModal(pth, why){
+  modal(`<h2>This folder isn't a tournament</h2>
+    <p class="sub" style="margin:0">There is no <b>tournament.json</b> in <b>${esc(pth)}</b>.</p>
+    <p class="sub" style="margin:10px 0 0">Choose the folder of a tournament made with NREL Engine. Tournament folders are marked in the folder picker. To start from scratch, create a new tournament.</p>
+    ${why && !/tournament\.json/i.test(why) ? `<div class="errbox"><span class="eic">!</span><span>${esc(why)}</span></div>` : ''}
+    <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><span style="flex:1"></span><button class="btn line" id="ntNew">New tournament</button><button class="btn pri" id="ntAgain">Choose another folder…</button></div>`, () => {
+    $('#ntNew').onclick = () => { closeModal(); newTourModal(); };
+    $('#ntAgain').onclick = () => { closeModal(); addExisting(); }; });
+}
 async function addExisting(){
   const pth = await choosePath({ kind:'folder', title:'Import a tournament', hint:'Open the folder of a tournament made with NREL Engine. Tournament folders are marked.', start: S.paths.tours, needTour: true });
   if (!pth) return;
+  if (S.sim.notTour) return notTourModal(pth);
   try { const r = await fetch('api/tm/addtour', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ path: pth }) }); const j = await r.json();
-    if (!r.ok) return toast(j.error || 'Could not import that folder');
+    if (!r.ok) return notTourModal(pth, j.error);
     await reloadTours(); render(); toast('Tournament imported'); }
   catch (e) { toast('Could not import that folder: ' + e.message); }
 }
+const MISSING_TOUR = { name:'Summer League 2026', folder:'D:\\NREL Tournaments\\Summer League 2026' };
+function missingTourSec(){ if (!S.sim.tourMissing) return ''; const t = MISSING_TOUR;
+  return `<div class="tm-sec">Can't open <b>1</b></div><div class="tm-grid"><article class="tourc err" aria-label="${esc(t.name)} can't be opened">
+    <div class="tc-body"><div class="tc-top"><span class="tc-lg">${esc(tourInitials(t.name))}</span><div class="tc-name"><h3>${esc(t.name)}</h3></div></div>
+      <div class="tc-err"><b>Folder not found</b><span>It may have been moved, renamed or be on a drive that isn't connected.</span><code>${esc(t.folder)}</code></div>
+      <div class="tc-act"><button class="btn pri sm" data-tloc>Locate folder…</button><button class="btn txt" data-trm>Remove from list</button></div></div></article></div>`; }
+function wireMissingTour(){
+  $$('[data-tloc]').forEach(b => b.onclick = async () => { const pth = await choosePath({ kind:'folder', title:'Where is Summer League 2026 now?', hint:'Choose the tournament folder. It has a tournament.json file.', needTour: true }); if (pth) toast('Summer League 2026 found – folder updated'); });
+  $$('[data-trm]').forEach(b => b.onclick = () => confirmBox('Remove from list?', `<b>${esc(MISSING_TOUR.name)}</b> leaves this list. If its folder turns up, add it again with Import folder.`, 'Remove', () => { setSim('tourMissing', false); render(); toast('Removed from list'); })); }
 function wireTourGrid(){
+  wireMissingTour();
   $$('[data-open]').forEach(c => { c.onclick = e => { if (!e.target.closest('.more')) openTour(+c.dataset.open); }; c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); openTour(+c.dataset.open); } }; });
   $$('[data-newtour]').forEach(b => b.onclick = newTourModal);
   $$('[data-tm]').forEach(b => b.onclick = e => { e.stopPropagation(); if (popEl && popEl._anchor === b) return closePop(); const t = S.tours[+b.dataset.tm]; pop(b, [
@@ -1925,15 +1970,18 @@ PAGES.teamdetail = () => {
     <button class="rc add" data-madd="${k}"><span class="pl">+</span>${addLabel}</button>
   </div>`; }).join('')}
   <div class="savebar" id="saveBar"><span class="sbt"></span><span style="flex:1"></span><button class="btn ghost sm" id="tDiscard">${isNew ? 'Cancel' : 'Discard'}</button><button class="btn pri sm" id="tSave">${isNew ? 'Create team' : 'Save changes'}</button></div>`;
-  const bar = () => { const el = $('#saveBar');
+  const bar = () => { const el = $('#saveBar'); el.classList.toggle('err', !!S.tsaveErr); $('#tSave').textContent = S.tsaveErr ? 'Try again' : isNew ? 'Create team' : 'Save changes';
+    if (S.tsaveErr) { el.classList.add('dirty'); el.querySelector('.sbt').innerHTML = `<i></i>Couldn't save · ${esc(S.tsaveErr)}`; $('#tSave').disabled = $('#tDiscard').disabled = false; return; }
     if (isNew) { el.classList.add('dirty'); el.querySelector('.sbt').innerHTML = '<i></i>New team · not created yet'; $('#tDiscard').disabled = false;
       const ok = !!(t.name.trim() && t.tag); $('#tSave').disabled = !ok; $('#tSave').title = ok ? '' : 'Add a team name and ID first'; return; }
     const d = teamDirty(); el.classList.toggle('dirty', d);
     el.querySelector('.sbt').innerHTML = d ? '<i></i>Unsaved changes' : '✓ All changes saved'; $('#tSave').disabled = $('#tDiscard').disabled = !d; };
   const save = bar, flashSaved = bar;
   bar();
-  $('#tDiscard').onclick = () => { S.tdraft = null; if (isNew) return go('teams'); render(); toast('Changes discarded'); };
+  $('#tDiscard').onclick = () => { S.tdraft = null; S.tsaveErr = null; if (isNew) return go('teams'); render(); toast('Changes discarded'); };
   $('#tSave').onclick = () => {
+    if (S.sim.saveFail) { S.tsaveErr = 'the folder is read-only'; bar(); $('#saveBar .sbt').title = 'The tournament folder is read-only. Your changes are still here: try again, or discard them.'; return; }
+    S.tsaveErr = null;
     if (isNew) { if (!t.name.trim() || !t.tag) return toast('Add a team name and ID'); if (team(t.tag)) return toast('That ID is taken');
       const nt = JSON.parse(JSON.stringify(t)); delete nt._idT; nt.name = nt.name.trim(); nt.id = nt.tag;
       nt.members = nt.members.filter(m => m.ign.trim() || m.name.trim() || m.photo);
@@ -2049,6 +2097,15 @@ PAGES.detasset = () => {
   $$('[data-pd]').forEach(b => b.onclick = () => { const i = +b.dataset.pd; confirmBox('Delete picture?', `<b>${esc(g.pics[i].name)}</b> is deleted from the bundle folder.`, 'Delete', () => { g.pics.splice(i, 1); render(); saved(); }); });
   $('#agNew').onclick = () => { DET_GROUPS.push({ name:'New bundle', id:'bundle' + DET_GROUPS.length, type:'pictures', size:'32 × 32', empty:'', folders:[], pics:[] }); S.ui.assetSel = DET_GROUPS.length - 1; render(); };
 };
+const SIMS = [
+  ['tourMissing', 'Tournament folder missing', 'Tournaments: a card that can\'t be opened, with Locate folder… and Remove from list', 'tours'],
+  ['notTour', 'Imported folder isn\'t a tournament', 'Tournaments › Import folder: the folder has no tournament.json', 'tours'],
+  ['saveFail', 'Can\'t save to disk', 'Team page Save and Match Controller End & save fail; the work is kept', 'teamdetail'],
+  ['fileMissing', 'Asset files moved or deleted', 'Overlays Asset: missing pictures and videos, and a videos folder that can\'t be opened', 'ovasset'],
+  ['emptyFolder', 'Import folder has nothing to import', 'Overlays Asset › Import…: no pictures or videos in the chosen folders', 'ovasset'],
+  ['detectLost', 'Detection stops sending', 'Match Controller while a game is live and detecting', 'live'],
+];
+function setSim(k, v){ S.sim[k] = v; try { localStorage.setItem('nrelSim', JSON.stringify(S.sim)); } catch {} }
 PAGES.settings = () => { const c = S.cout, SIZES = [[1920,1080],[1280,720],[2560,1440]]; coSend(coCfg());
   $('#page').innerHTML = `<h2>Settings</h2>
   <div class="box setbox"><h3>Output</h3><p class="sub" style="margin:-4px 0 18px">How the clean output looks to OBS. Start and stop it from the Match Controller.</p>
@@ -2059,18 +2116,26 @@ PAGES.settings = () => { const c = S.cout, SIZES = [[1920,1080],[1280,720],[2560
       <div><div class="seg">${SIZES.map(([w, h]) => `<button data-cosz="${w}x${h}" class="${c.w===w&&c.h===h&&!S.ui.coCustom?'on':''}">${w} × ${h}</button>`).join('')}<button data-cosz="custom" class="${SIZES.some(([w,h]) => c.w===w&&c.h===h) && !S.ui.coCustom ? '' : 'on'}">Custom</button></div>
       ${S.ui.coCustom || !SIZES.some(([w,h]) => c.w===w&&c.h===h) ? `<div class="row" style="gap:8px;margin-top:10px"><input class="field ms" id="coW" value="${c.w}" aria-label="Width"> <span class="sub">×</span> <input class="field ms" id="coH" value="${c.h}" aria-label="Height"> <span class="sub">px</span></div>` : ''}
       ${c.on ? '<p class="sub sethint">The open clean output window updates right away.</p>' : ''}</div></div>
+  </div>
+  <div class="box setbox" style="margin-top:16px"><h3>Problem states <span class="tag" style="vertical-align:2px">Design preview</span></h3>
+    <p class="sub" style="margin:-4px 0 8px">See how each screen looks when something goes wrong. The real app shows these only when the problem happens.</p>
+    ${SIMS.map(([k, t, d, pg]) => `<div class="simrow"><div class="simt"><b>${t}</b><span class="sub">${d}</span></div>${S.sim[k] && pg ? `<button class="btn txt simgo" data-simgo="${pg}">Go to page ›</button>` : ''}<button class="toggle ${S.sim[k] ? 'on' : ''}" data-sim="${k}" role="switch" aria-checked="${!!S.sim[k]}" aria-label="${t}"></button></div>`).join('')}
   </div>`;
   $$('[data-cobg]').forEach(b => b.onclick = () => { c.bg = b.dataset.cobg; render(); });
   $$('[data-cosz]').forEach(b => b.onclick = () => { if (b.dataset.cosz === 'custom') S.ui.coCustom = true; else { S.ui.coCustom = false; [c.w, c.h] = b.dataset.cosz.split('x').map(Number); } render(); });
   const num = (id, k) => { const f = $(id); if (f) f.onchange = e => { const v = Math.round(+e.target.value); if (v >= 320 && v <= 7680) c[k] = v; render(); }; };
   num('#coW', 'w'); num('#coH', 'h');
+  $$('[data-sim]').forEach(b => b.onclick = () => { setSim(b.dataset.sim, !S.sim[b.dataset.sim]); render(); });
+  $$('[data-simgo]').forEach(b => b.onclick = () => { const g = b.dataset.simgo; if (g === 'tours') { S.tour = null; return go('tours'); } if (g === 'teamdetail') return go('teamdetail', D().teams[0]?.tag); go(g); });
 };
 PAGES.ovasset = () => {
   const b = OV_BUNDLES[S.ui.ovBundle] || OV_BUNDLES[0], u = S.ui, q = (u.ovQ || '').trim().toLowerCase(), f = u.ovF || '', view = u.ovView || 'list';
   const isCard = b.name === 'Hero cards', noImg = b.entries.filter(e => !e.image).length, noVid = b.entries.filter(e => !e.video).length;
-  const rows = b.entries.map((e, i) => [e, i]).filter(([e]) => (!q || (e.label + ' ' + e.key).toLowerCase().includes(q)) && (f !== 'img' || !e.image) && (f !== 'vid' || !e.video));
-  const thumb = (e, i) => `<button class="ovth ${isCard ? 'card' : ''} ${e.image ? '' : 'empty'}" data-oi="${i}" title="${e.image ? esc(e.image) + ' · click to change' : 'Choose a picture'}">${e.video ? '<i class="vbadge" title="Has a video">▶</i>' : ''}${!e.image ? '<span>+</span>' : e.src ? `<span class="hc pic" style="background-image:url('${e.src}')"></span>` : b.kind === 'items' ? itm(e.label) : hc(e.key, '', isCard ? 'card' : 'icon')}</button>`;
-  const vid = (e, i) => e.video ? `<button class="vchip" data-ovm="${i}" title="${esc(clipName(e.video))} · click for options" aria-haspopup="menu">▶ <span>${esc(clipName(e.video))}</span> ▾</button>` : `<button class="btn txt vadd" data-ov="${i}">+ Video</button>`;
+  const rows = b.entries.map((e, i) => [e, i]).filter(([e, i]) => (!q || (e.label + ' ' + e.key).toLowerCase().includes(q)) && (f !== 'img' || !e.image) && (f !== 'vid' || !e.video) && (f !== 'miss' || (S.sim.fileMissing && ((e.image && i % 29 === 4) || (e.video && i % 2 === 0)))));
+  const mPic = (e, i) => !!(S.sim.fileMissing && e.image && i % 29 === 4), mVid = (e, i) => !!(S.sim.fileMissing && e.video && i % 2 === 0);
+  const nMiss = S.sim.fileMissing ? b.entries.filter((e, i) => mPic(e, i) || mVid(e, i)).length : 0;
+  const thumb = (e, i) => mPic(e, i) ? `<button class="ovth miss ${isCard ? 'card' : ''}" data-oi="${i}" title="File not found: ${esc(e.image)} · click to choose another">!</button>` : `<button class="ovth ${isCard ? 'card' : ''} ${e.image ? '' : 'empty'}" data-oi="${i}" title="${e.image ? esc(e.image) + ' · click to change' : 'Choose a picture'}">${e.video ? '<i class="vbadge" title="Has a video">▶</i>' : ''}${!e.image ? '<span>+</span>' : e.src ? `<span class="hc pic" style="background-image:url('${e.src}')"></span>` : b.kind === 'items' ? itm(e.label) : hc(e.key, '', isCard ? 'card' : 'icon')}</button>`;
+  const vid = (e, i) => e.video ? `<button class="vchip ${mVid(e, i) ? 'miss' : ''}" data-ovm="${i}" title="${mVid(e, i) ? 'File not found: ' + esc(e.video) + ' · click to replace' : esc(clipName(e.video)) + ' · click for options'}" aria-haspopup="menu">${mVid(e, i) ? '!' : '▶'} <span>${esc(clipName(e.video))}</span> ▾</button>` : `<button class="btn txt vadd" data-ov="${i}">+ Video</button>`;
   const keyDiff = e => e.key && e.key !== e.label && normName(e.key) !== normName(e.label);
   $('#page').innerHTML = `<h2>Overlays asset</h2>${heroBanner()}${profileBar('ov')}
   <div class="assets">
@@ -2080,7 +2145,7 @@ PAGES.ovasset = () => {
       <div class="bh"><label class="lbl bname">Bundle name<input class="field" id="obName" value="${esc(b.name)}"></label><span class="tag" style="margin-bottom:9px">${esc(b.kind)}</span><span class="saved" id="sv" style="margin-bottom:10px">Saved ✓</span></div>
       <div class="ovtool">
         <input class="field sm" id="ovQ" placeholder="Search ${esc(b.kind)}" value="${esc(u.ovQ || '')}" style="width:220px">
-        <div class="ftabs" style="margin:0"><button class="${!f?'on':''}" data-of="">All <small>${b.entries.length}</small></button>${noImg ? `<button class="${f==='img'?'on':''}" data-of="img">No image <small>${noImg}</small></button>` : ''}<button class="${f==='vid'?'on':''}" data-of="vid">No video <small>${noVid}</small></button></div>
+        <div class="ftabs" style="margin:0"><button class="${!f?'on':''}" data-of="">All <small>${b.entries.length}</small></button>${noImg ? `<button class="${f==='img'?'on':''}" data-of="img">No image <small>${noImg}</small></button>` : ''}<button class="${f==='vid'?'on':''}" data-of="vid">No video <small>${noVid}</small></button>${nMiss ? `<button class="missf ${f==='miss'?'on':''}" data-of="miss" title="Files that were moved, renamed or deleted">⚠ Missing files <small>${nMiss}</small></button>` : ''}</div>
         <span style="flex:1"></span>
         <div class="seg"><button data-ovv="list" class="${view==='list'?'on':''}" title="List">☰ List</button><button data-ovv="grid" class="${view==='grid'?'on':''}" title="Grid">▦ Grid</button></div>
         <button class="btn ghost sm" id="oeAdd" title="Add one ${b.kind === 'items' ? 'item' : 'hero'} by hand">+ Add ${b.kind === 'items' ? 'item' : 'hero'}</button><button class="btn pri sm" id="oeImp" title="Pictures and videos from a folder: matches are updated, new names become new entries">Import…</button></div>
@@ -2192,7 +2257,7 @@ PAGES.live = () => {
   $('#page').innerHTML = `
   <div class="ctl-top">
     <div><div class="ttl"><span class="tblue">${esc(L.blue)}</span> <span class="sub">vs</span> <span class="tred">${esc(L.red)}</span></div>
-      <div class="ctl-st">Game ${L.n} · BO${s.bo} · ${dmy(s.date)}<i>·</i><b id="gClock" style="font-variant-numeric:tabular-nums">${mmss(L.sec)}</b><i>·</i><span class="dot ${L.detect ? 'on' : ''}"></span>${L.detect ? 'Detecting' : 'Detect off'}<i>·</i><span id="asChip" title="A copy is saved every 10 s">Autosaved ${L.sec ? ago + 's ago' : '–'}</span></div></div>
+      <div class="ctl-st">Game ${L.n} · BO${s.bo} · ${dmy(s.date)}<i>·</i><b id="gClock" style="font-variant-numeric:tabular-nums">${mmss(L.sec)}</b><i>·</i>${L.detect && S.sim.detectLost ? '<span class="dot lost"></span><b style="color:#ff8f8f">No data for 14 s</b>' : `<span class="dot ${L.detect ? 'on' : ''}"></span>${L.detect ? 'Detecting' : 'Detect off'}`}<i>·</i><span id="asChip" title="A copy is saved every 10 s">Autosaved ${L.sec ? ago + 's ago' : '–'}</span></div></div>
     <div class="sp"></div>
     <span class="airst ${L.stream && L.program ? 'on' : ''}" role="status"><i></i>${L.stream && L.program ? `On air · <b>${esc(L.program)}</b>` : 'Nothing on air'}</span>
     <button class="btn ghost" id="endSave">End &amp; save</button>
@@ -2214,7 +2279,8 @@ function ctlView(L){
     <div class="ctl-l"><div class="box">
       <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Detection</h3><span class="row" style="gap:8px;font-size:12px;font-weight:700" title="Follow the game screen by itself">AUTO <button class="toggle ${L.auto?'on':''}" id="tAuto" aria-label="Auto follow"></button></span></div>
       <div class="dsteps">${DET_SCENES.map((d,i) => { const cur = L.detect && L.detScene === i, done = L.detect && i < L.detScene;
-        return `<button class="dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}" data-det="${i}"><span class="dn">${done ? '✓' : i + 1}</span><span class="dl">${esc(d)}${cur ? `<small>${L.auto ? 'Detecting now' : 'Held here'}</small>` : ''}</span></button>`; }).join('')}</div>
+        return `<button class="dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}" data-det="${i}"><span class="dn">${done ? '✓' : i + 1}</span><span class="dl">${esc(d)}${cur ? `<small>${S.sim.detectLost ? 'Waiting for data' : L.auto ? 'Detecting now' : 'Held here'}</small>` : ''}</span></button>`; }).join('')}</div>
+      ${L.detect && S.sim.detectLost ? `<div class="errbox"><span class="eic">!</span><span><b>No data for 14 s.</b> Detection Studio stopped sending. Check that it's open and the game is on screen. Scenes stay as they are until data comes back.</span></div><button class="btn pri" id="tRestart" style="width:100%;margin-top:10px">Restart detection</button>` : ''}
       <div class="row" style="margin-top:14px;gap:8px;flex-wrap:nowrap"><button class="btn ${L.detect?'ghost':'pri'}" id="tDet" style="flex:1">${L.detect?'Stop detect':'Start detect'}</button><button class="btn ghost" id="tRef" title="Refresh detection" ${L.detect?'':'disabled'}>↻</button></div>
     </div>
     </div>
@@ -2334,6 +2400,7 @@ function wireCtl(L){
   $('#tAuto').onclick = () => { L.auto = !L.auto; render(); };
   $('#tDet').onclick = () => { if (!L.detect && !S.paths.det) return needDetect(() => $('#tDet').click()); L.detect = !L.detect; toast(L.detect ? 'Detection started – team names and players sent' : 'Detection stopped'); render(); };
   $('#tRef').onclick = refreshDetection;
+  const trs = $('#tRestart'); if (trs) trs.onclick = () => toast('Restarting detection – team names and players are sent again');
   $$('[data-det]').forEach(b => b.onclick = () => { L.detScene = +b.dataset.det; L.auto = false; render(); });
   $('#txOpen').onclick = () => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }; wireCo();
   $$('[data-pg]').forEach(b => b.onclick = () => { const p = b.dataset.pg;
@@ -2442,12 +2509,15 @@ function openEnd(){
     <div class="win"><button data-w="${esc(L.blue)}" class="${L.winner===L.blue?'on':''}"><small class="tblue">BLUE</small>${esc(L.blue)}</button><button data-w="${esc(L.red)}" class="${L.winner===L.red?'on':''}"><small class="tred">RED</small>${esc(L.red)}</button></div>
     ${detWin ? `<div class="hint">Filled in from the MVP badge. Check it before saving.</div>` : `<div class="hint" style="color:var(--mute)">Detection didn't see the Summary screen. Choose the winner.</div>`}
     <div class="row"><h3 style="margin:0">Duration</h3><input class="field" id="dur" value="${dur}" style="width:90px"></div>
-    <div class="mfoot"><button class="btn txt" id="mDiscard" style="color:var(--red)">Close without saving</button><span style="flex:1"></span><button class="btn ghost" id="mCancel">Keep playing</button><button class="btn pri" id="mSave" ${L.winner?'':'disabled'}>Save game</button></div>`, () => {
+    ${L.saveErr ? `<div class="errbox"><span class="eic">!</span><span><b>Couldn't save game ${L.n}.</b> The tournament folder is read-only. The game is still running and its autosave is kept, so nothing is lost.</span></div>` : ''}
+    <div class="mfoot"><button class="btn txt" id="mDiscard" style="color:var(--red)">Close without saving</button><span style="flex:1"></span><button class="btn ghost" id="mCancel">Keep playing</button><button class="btn pri" id="mSave" ${L.winner?'':'disabled'}>${L.saveErr ? 'Try again' : 'Save game'}</button></div>`, () => {
     $$('[data-w]').forEach(b => b.onclick = () => { L.winner = b.dataset.w; openEnd(); });
     $$('[name=dm]').forEach(r => r.onchange = () => { L.chosenMatch = +r.value; openEnd(); });
     $('#mCancel').onclick = closeModal;
     $('#mDiscard').onclick = () => confirmBox('Close without saving?', `Game ${L.n} is kept as an autosave. Restore it next time you create game ${L.n}.`, 'Close game', () => { S.autosaves[L.sid + '#' + L.n] = L; S.live = null; toast('Game closed – autosave kept'); go('matchdetail', L.sid); });
     $('#mSave').onclick = () => {
+      if (S.sim.saveFail) { L.saveErr = true; return openEnd(); }
+      L.saveErr = false;
       const s = ser(L.sid), pl = sd => { const arr = sideOf(sd); return team(L[sd]).members.slice(0,5).map((m, i) => { const p = arr[i] || {}, k = p.kda || {}; return { role: ROLES[i], name: m.ign, hero: p.hero || '', k:k.kills || 0, d:k.deaths || 0, a:k.assists || 0, gold:p.gold || 0, score: +p.rating || 0, spell:'', ench:'', items: (p.items || []).map(x => x ? (x.name || x) : '').concat(['','','','','','']).slice(0,6) }; }); };
       const bans = sd => snapBans(snap, sd).concat(['','','','']).slice(0,4);
       const rec = { sid:s.id, n:L.n, blue:L.blue, red:L.red, win:L.winner, dur:$('#dur').value, date:s.date, edited:false, bans:{ blue:bans('blue'), red:bans('red') }, players:{ blue:pl('blue'), red:pl('red') } };

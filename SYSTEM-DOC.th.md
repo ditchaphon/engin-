@@ -28,7 +28,7 @@ Prototype นี้เป็น **งานออกแบบ** หน้าต�
 **หลักการออกแบบที่ต้องคงไว้**
 
 1. ปุ่มทุกปุ่มมองเห็นได้ตลอด ไม่ซ่อนไว้ให้เอาเมาส์ชี้ก่อน (ยกเว้นวิดีโอที่เล่นเมื่อชี้)
-2. ไม่มีแถบเตือนแบบ "ยังไม่เชื่อมต่อ" หรือ "หาไฟล์ไม่เจอ" ค้างบนหน้า ให้ใช้ empty state หรือ toast แทน
+2. ไม่มีแถบเตือนแบบ "ยังไม่เชื่อมต่อ" หรือ "หาไฟล์ไม่เจอ" ค้างบนหน้า เมื่อเกิดปัญหาจริง ให้แสดงตรงจุดที่เกิดพร้อมวิธีแก้ (ข้อ 4.10)
 3. การเพิ่มข้อมูลจำนวนมากใช้ **Import** และต้องมีหน้า **ตรวจสอบก่อนยืนยัน** เสมอ ข้อมูลไม่เปลี่ยนจนกว่าจะกดยืนยัน
 4. การแก้ข้อมูลทีมต้องกด **Save** (ข้อ 4.4) ส่วนการแก้ asset บันทึกทันที (มี "Saved ✓")
 5. คำบนปุ่มเป็น sentence case ภาษาอังกฤษ ปุ่มบอกผลลัพธ์ที่จะเกิด เช่น "Import 132 videos", "Update 135 heroes + add 3 new"
@@ -320,11 +320,46 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 หน้าต่าง Clean output ที่เปิดอยู่อัปเดตทันที
 
+**Problem states** (Design preview): สวิตช์สำหรับดูหน้าจอเมื่อเกิดปัญหาแต่ละแบบใน prototype ดูข้อ 4.10 ไม่มีในแอปจริง
+
 ### 4.9 Overlay Studio (`studio.html`)
 
 หน้าต่างแยกสำหรับออกแบบกราฟิก overlay ทีละ **scene** (เช่น Draft pick, In-game, Summary) แต่ละ scene มี **layer** ที่ผูกกับข้อมูลจาก Detect ได้
 เปิดจาก TM: sidebar → Overlay Studio ↗ (`studio.html?tour=<id>`) ทัวร์หนึ่งมีโปรเจกต์ overlay ของตัวเอง
 รายละเอียดเต็มอยู่ในบทที่ 12 รูปแบบไฟล์ layout และ renderer ดูใน INTEGRATION.md
+
+
+### 4.10 หน้าจอเมื่อเกิดปัญหา
+
+สิ่งที่แต่ละหน้าแสดงเมื่อเกิดปัญหา กฎ:
+
+- แสดงปัญหา**ตรงจุดที่เกิด** ในตอนที่เกิด ไม่ขึ้นแถบเตือนทั้งหน้าไว้ล่วงหน้า
+- บอก**เกิดอะไร อาจเกิดเพราะอะไร และต้องทำอะไร** โดยวิธีแก้เป็นปุ่ม
+- **งานของผู้ใช้ไม่หาย**: ข้อมูลที่แก้ยังอยู่บนจอ เกมสดยังเดินต่อ และไม่ลบไฟล์บนดิสก์
+
+ดูใน prototype ได้ที่ **Settings › Problem states (Design preview)** สวิตช์แต่ละตัวเปิดปัญหา 1 แบบ และ **Go to page ›** พาไปหน้าที่แสดงปัญหานั้น เบราว์เซอร์จำสวิตช์ไว้ ปิดสวิตช์เพื่อกลับเป็นปกติ สวิตช์นี้มีไว้ดูแบบเท่านั้น แอปจริงแสดงหน้าจอเหล่านี้เมื่อเกิดปัญหาจริง
+
+| ปัญหา | ที่ไหน | ผู้ใช้เห็นอะไร | ปุ่ม |
+| --- | --- | --- | --- |
+| โฟลเดอร์ทัวร์หาย (ถูกย้าย เปลี่ยนชื่อ หรือไดรฟ์ไม่ได้เสียบ) | Tournaments | หมวด **Can't open** การ์ดสีแดง: ชื่อ, "Folder not found", สาเหตุที่เป็นไปได้, ที่อยู่เดิม | **Locate folder…** (เลือกโฟลเดอร์ ต้องมี `tournament.json`) · **Remove from list** (ถามยืนยัน ไม่แตะไฟล์บนดิสก์) |
+| โฟลเดอร์ที่ Import ไม่ใช่ทัวร์ | Tournaments › Import folder | หน้าต่าง "This folder isn't a tournament": ไม่มี `tournament.json` ใน `<ที่อยู่>` ถ้า server แจ้งสาเหตุอื่นจะแสดงในกล่องแดง | Cancel · **New tournament** · **Choose another folder…** |
+| บันทึกลงดิสก์ไม่ได้ (โฟลเดอร์อ่านอย่างเดียว ดิสก์เต็ม) | Team detail › Save | กล่อง Save เป็นสีแดง: `Couldn't save · the folder is read-only` (ชี้เพื่ออ่านเต็ม) ข้อมูลที่แก้ยังอยู่บนจอ | **Discard** · **Try again** |
+| บันทึกลงดิสก์ไม่ได้ | Match Controller › End & save | กล่องแดงในหน้าต่าง: "Couldn't save game n. … The game is still running and its autosave is kept, so nothing is lost." | Close without saving · Keep playing · **Try again** |
+| ไฟล์ asset ถูกย้ายหรือลบ | Overlays Asset | รูป: กรอบประแดงมี **!** (ชี้แล้วขึ้น "File not found: <ที่อยู่> · click to choose another") ชิปวิดีโอเป็นสีแดงมี **!** ตัวกรอง **⚠ Missing files N** | คลิกรูปเพื่อเลือกใหม่ · เมนูชิปวิดีโอ › Replace… / Remove video |
+| โฟลเดอร์วิดีโอหาย | Add / Replace video | ท้ายหน้าต่าง `Folder: Hero videos · not found` รายการขึ้น "Can't open <โฟลเดอร์>. It may have been moved or renamed." พรีวิว "Folder not found" ปุ่ม Add กดไม่ได้ | **Change…** (โฟลเดอร์อื่น) · **Choose a file…** |
+| โฟลเดอร์ที่ Import ไม่มีอะไรนำเข้าได้ | Overlays Asset › Import… › ขั้น 2 | กล่อง "No pictures or videos found": บอกโฟลเดอร์ และชนิดไฟล์ที่รองรับ ปุ่ม Next กดไม่ได้ | **‹ Back** (เลือกโฟลเดอร์อื่น) · Cancel |
+| Detection หยุดส่งข้อมูล (Detection Studio ปิดหรือค้าง เกมไม่อยู่บนจอ) | Match Controller ขณะสด | หัว: จุดแดง "No data for 14 s" กล่อง Detection: ขั้นปัจจุบันขึ้น "Waiting for data" กล่องแดงอธิบาย scene ค้างไว้ตามเดิม | **Restart detection** (ส่งชื่อทีมและผู้เล่นใหม่ นาฬิกาเดินต่อ) |
+
+ที่มีอยู่แล้วใน prototype:
+
+| ปัญหา | ผู้ใช้เห็นอะไร |
+| --- | --- |
+| หา Detection Studio ไม่เจอตอนกด Start detect | หน้าต่าง "Can't find Detection Studio" บอกที่อยู่ปกติ · Not now / **Choose file…** (จำไว้) |
+| เบราว์เซอร์บล็อกหน้าต่าง Clean output | toast "The browser blocked the clean output window – allow pop-ups for this page" |
+| Overlay Studio เขียนดิสก์ไม่ได้ | toast "Saved in this browser only. Run start-studio.bat to save to disk, or use Export." |
+| ID ทีมซ้ำ | toast "That ID is taken" ปุ่ม Save / Create team ไม่ทำงาน |
+
+ยังไม่ได้ออกแบบ (ให้ Dev ทำตามกฎด้านบน): ไฟล์ `tournament.json` หรือไฟล์เกมเสีย, อ่านไฟล์ snapshot จาก Detect ไม่ได้, ไฟล์โปรเจกต์ Overlay Studio หาย
 
 ---
 
@@ -523,8 +558,9 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 
 | เรื่อง | สถานะ |
 | --- | --- |
-| ชื่อเรียก Templates ใน Overlay Studio | ยังไม่ตัดสินใจ |
-| ซ่อน `+ Video` ในแต่ละแถว | ยังไม่ตัดสินใจ (ตอนนี้แสดงแบบจาง) |
+| ชื่อเรียกใน Overlay Studio ("Templates") | **ตัดสินใจแล้ว**: ใช้ชื่อเดิม |
+| `+ Video` ในทุกแถวของ Overlays Asset | **ตัดสินใจแล้ว**: แสดงตลอด (จาง สว่างเมื่อชี้) |
+| Detection Studio | **ตัดสินใจแล้ว**: ยังไม่อยู่ในงานออกแบบนี้ |
 | หน้าจอแคบ (< ~600 px) | ตาราง Overlays เลื่อนแนวนอนเล็กน้อย, "Saved ✓" ทับป้ายชนิด bundle (ยอมรับได้สำหรับเดสก์ท็อป) |
 | `Ban.png` ในโฟลเดอร์ไอคอน | ถูกเสนอเป็นฮีโร่ใหม่ตอน import ผู้ใช้ต้องเลือก Skip เอง |
 | ทดสอบบนแท็บเล็ตและทดสอบกับผู้ใช้จริง | ยังไม่ได้ทำ (ดู UX-REVIEW.md) |
@@ -541,6 +577,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 - [ ] เกมที่บันทึกจาก Match Controller ใช้ผู้เล่น main 5 คนแรกของแต่ละทีม
 - [ ] ไม่มีข้อมูลจำลองแสดงบนจอ Output จริง
 - [ ] ทุกหน้าตรวจผลไม่เปลี่ยนข้อมูลจนกว่าจะกดยืนยัน
+- [ ] ปัญหาทุกแบบในข้อ 4.10 แสดงตรงจุดที่เกิด มีวิธีแก้ และงานของผู้ใช้ไม่หาย
 - [ ] Overlay Studio: Save แล้วเปิดใหม่ได้ scene และ layer ครบ, Preview (Tab) ตรงกับหน้าต่าง Output ทุกพิกเซล
 
 ---

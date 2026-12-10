@@ -27,7 +27,7 @@ Many data sources, however, are mock data. Developers must replace them with the
 **Design principles to keep**
 
 1. Every button is always visible. Nothing is hidden until hover (except videos, which play on hover).
-2. No persistent "not connected" or "file not found" banners. Use an empty state or a toast instead.
+2. No persistent "not connected" or "file not found" banners. When a real problem happens, show it where it happens with a way to fix it (section 4.10).
 3. Adding a lot of data uses **Import**, and Import always has a **review step before confirming**. Nothing changes until the user confirms.
 4. Team edits require **Save** (section 4.4). Asset edits save immediately (shown as "Saved ✓").
 5. Button labels are English sentence case and state the result, e.g. "Import 132 videos", "Update 135 heroes + add 3 new".
@@ -319,11 +319,46 @@ Library of pictures and videos used by overlays, organized in **bundles**, e.g. 
 
 The open Clean output window updates right away.
 
+**Problem states** (Design preview): switches that show each problem state in the prototype; see 4.10. Not part of the real app.
+
 ### 4.9 Overlay Studio (`studio.html`)
 
 A separate window for designing overlay graphics one **scene** at a time (e.g. Draft pick, In-game, Summary). Each scene has **layers** that can be bound to Detect data.
 Opened from TM: sidebar → Overlay Studio ↗ (`studio.html?tour=<id>`). Each tournament has its own overlay project.
 Full details are in section 12. Layout file format and renderer: see INTEGRATION.md.
+
+
+### 4.10 Problem states
+
+What each screen shows when something goes wrong. Rules:
+
+- The problem is shown **where it happens**, at the moment it happens, never as a page-wide banner ahead of time
+- It says **what happened, why it may have happened, and what to do**, with the fix as a button
+- **Nothing the user did is lost**: edits stay on screen, a live game keeps running, files on disk are never deleted
+
+To review them in the prototype: **Settings › Problem states (Design preview)**. Each switch turns one state on, and **Go to page ›** opens the page that shows it. The switches are remembered in the browser; turn them off to get back to normal. They are design only: the real app shows these states when the real problem happens.
+
+| Problem | Where | What the user sees | Actions |
+| --- | --- | --- | --- |
+| Tournament folder missing (moved, renamed, drive not connected) | Tournaments | Section **Can't open** with a red card: name, "Folder not found", reason, the old path | **Locate folder…** (picker; folder must have `tournament.json`) · **Remove from list** (confirm; nothing on disk changes) |
+| Imported folder isn't a tournament | Tournaments › Import folder | Dialog "This folder isn't a tournament": no `tournament.json` in `<path>`; any other reason from the server shown in a red box | Cancel · **New tournament** · **Choose another folder…** |
+| Can't save to disk (read-only folder, disk full) | Team detail › Save | Save box turns red: `Couldn't save · the folder is read-only` (full text on hover). The edits stay on screen | **Discard** · **Try again** |
+| Can't save to disk | Match Controller › End & save | Red box in the dialog: "Couldn't save game n. … The game is still running and its autosave is kept, so nothing is lost." | Close without saving · Keep playing · **Try again** |
+| Asset file moved or deleted | Overlays Asset | Picture: red dashed tile with **!** (tooltip "File not found: <path> · click to choose another"). Video chip: red with **!**. Filter **⚠ Missing files N** | Click the picture to choose another · video chip menu › Replace… / Remove video |
+| Videos folder missing | Add / Replace video | Footer `Folder: Hero videos · not found`; list "Can't open <folder>. It may have been moved or renamed."; preview "Folder not found"; Add disabled | **Change…** (another folder) · **Choose a file…** |
+| Import folder has nothing to import | Overlays Asset › Import… › step 2 | Box "No pictures or videos found": which folders, and the supported file types. Next is disabled | **‹ Back** (choose other folders) · Cancel |
+| Detection stops sending (Detection Studio closed or crashed, game not on screen) | Match Controller, live | Header: red dot "No data for 14 s". Detection box: current step "Waiting for data", red box explaining; scenes stay as they are | **Restart detection** (sends team names and players again; clock keeps running) |
+
+Already in the prototype elsewhere:
+
+| Problem | What the user sees |
+| --- | --- |
+| Detection Studio not found when starting detect | Dialog "Can't find Detection Studio" with where it usually is · Not now / **Choose file…** (remembered) |
+| Browser blocks the Clean output window | Toast "The browser blocked the clean output window – allow pop-ups for this page" |
+| Overlay Studio can't write to disk | Toast "Saved in this browser only. Run start-studio.bat to save to disk, or use Export." |
+| Team ID already used | Toast "That ID is taken"; Save / Create team does nothing |
+
+Not designed yet (the developer decides, following the rules above): a corrupt `tournament.json` or game file, the snapshot file from Detect being unreadable, Overlay Studio project file missing.
 
 ---
 
@@ -522,8 +557,9 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 
 | Issue | Status |
 | --- | --- |
-| Naming of "Templates" in Overlay Studio | Not decided |
-| Hiding `+ Video` on each row | Not decided (currently shown muted) |
+| Naming in Overlay Studio ("Templates") | **Decided**: keep the current names |
+| `+ Video` on each row of Overlays Asset | **Decided**: always shown (muted, brightens on hover) |
+| Detection Studio | **Decided**: not part of this design yet |
 | Narrow screens (< ~600 px) | Overlays table scrolls slightly sideways; "Saved ✓" overlaps the bundle type label (acceptable for desktop) |
 | `Ban.png` in the icon folder | Proposed as a new hero during import; the user must choose Skip |
 | Tablet testing and testing with real users | Not done yet (see UX-REVIEW.md) |
@@ -540,6 +576,7 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 - [ ] Games saved from Match Controller use the first 5 main players of each team
 - [ ] No mock data appears on the real Output screen
 - [ ] No review step changes data before the user confirms
+- [ ] Each problem in 4.10 shows where it happens, offers the fix, and loses none of the user's work
 - [ ] Overlay Studio: after Save and reopen, all scenes and layers are back; Preview (Tab) matches the Output window pixel for pixel
 
 ---
