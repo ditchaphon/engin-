@@ -240,6 +240,17 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .algn{display:flex;gap:2px;flex-wrap:wrap}
 .algn .ib{width:28px;height:26px;border:1px solid transparent}
 .algn .ib:hover{border-color:#4a4a4a}
+.evc{border:1px solid var(--line);border-radius:5px;padding:9px;display:grid;gap:8px;background:var(--dark)}
+.evc header{display:flex;align-items:center;gap:6px;font-weight:600}.evc header .bt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evc header .n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#f2c94c22;color:var(--kf);font-size:10px;flex:none}
+.evfx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.evfx button{height:30px;border-radius:4px;border:1px solid #4a4a4a;background:var(--p2);color:var(--ink);font-size:11px}
+.evfx button:hover{border-color:var(--acc)}.evfx button[aria-pressed=true]{border-color:var(--acc);background:#378ef033;box-shadow:inset 0 0 0 1px var(--acc)}
+.evdir{display:grid;grid-template-columns:repeat(3,26px);grid-template-rows:repeat(3,22px);gap:2px}
+.evdir button{border:1px solid #4a4a4a;border-radius:3px;background:var(--p2);color:var(--mute);font-size:12px;line-height:1;padding:0}
+.evdir button[aria-pressed=true]{border-color:var(--acc);color:#fff;background:#378ef055}.evdir button:disabled{visibility:hidden}.evdir i{display:grid;place-items:center;color:var(--mute);font-style:normal;font-size:10px}
+.evrow{display:flex;gap:10px;align-items:flex-start}.evrow>.f{flex:1}
+.evadd{width:100%}.evnone{font-size:11px;color:var(--mute);margin:0;line-height:1.5}
 .presets{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
 .presets button{height:32px;overflow:hidden;border-radius:4px;border:1px solid #4a4a4a;background:var(--p2);display:grid;place-items:center;gap:0;font-size:11px;padding:4px 2px;color:var(--ink)}
 .presets button:hover{border-color:var(--acc)}
@@ -1094,11 +1105,40 @@ function favRemove(i){const f=favs();f[i]=null;UI.fav=f;keepUI();}
 function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
-function animSec(n,more=''){const R=rootsOf(sels()).filter(e=>e.an),ks=[...new Set(R.map(e=>e.an.k))],cur=ks.length===1&&R.length===rootsOf(sels()).length?ks[0]:'';
- if(R.length){const {k,...v}=R[0].an;Object.assign(S.ap,v);}const a=S.ap,slide=R.some(e=>SLIDES.includes(e.an.k));
- return sec('an','Animation',` <div class="presets">${PRESETS.map(([k,i,l])=>`<button data-preset="${k}" title="${l}" aria-label="${l}" aria-pressed="${k===cur}">${ic(i,16)}</button>`).join('')}<button data-cmd="unanim" title="None" aria-label="None">${ic('x',16)}</button></div>
- ${R.length?`<details class="subd" open><summary>Timing</summary><div class="f${n>1?3:2}">${num('ap.start','Delay (s)',a.start,{step:.05,min:0})}${num('ap.dur','Duration (s)',a.dur,{step:.05,min:.05})}${n>1?num('ap.stag','Stagger (s)',a.stag,{step:.02,min:0}):''}</div>
- <div class="f2">${slide?num('ap.dist','Distance',a.dist,{step:10}):''}<label class="f">Easing<select class="in" data-k="ap.ease">${Object.entries(EZN).map(([k,l])=>opt(k,a.ease,l)).join('')}</select></label></div></details>`:''}${more?'<div class="loopx">'+more+'</div>':''}`);}
+// ---------- element transitions with events ----------
+const EVFX=[['fade','Fade'],['slide','Slide'],['pop','Pop'],['scale','Scale'],['wipe','Wipe'],['blur','Blur']];
+const EVDIRS=[['up-left','↖'],['up','↑'],['up-right','↗'],['left','←'],null,['right','→'],['down-left','↙'],['down','↓'],['down-right','↘']];
+const evOther=ev=>ev.on==='otherChange'||ev.on==='otherEmpty';
+function evTitle(e,ev){const o=evOther(ev)?byId(ev.other):null;const on=OR.EV_ON[ev.on]||ev.on;return (evOther(ev)?on.replace('other',o?'“'+o.name+'”':'another layer'):on);}
+function evCard(e,ev,i){const play=OR.evPlay(ev),others=page().els.filter(x=>x.id!==e.id&&x.kind!=='group');
+ const dirs=ev.fx==='slide'||ev.fx==='wipe';
+ return `<div class="evc"><header><span class="n">${i+1}</span><span class="bt" title="${esc(evTitle(e,ev))}">${esc(evTitle(e,ev))}</span>
+  <button class="ib" data-cmd="evtest" data-i="${i}" title="Play this event on the canvas" aria-label="Play this event">${ic('play',14)}</button>
+  <button class="ib" data-cmd="evdel" data-i="${i}" title="Remove event" aria-label="Remove event">${ic('trash',14)}</button></header>
+  <label class="f">Event<select class="in" data-ev="${i}" data-evk="on">${Object.entries(OR.EV_ON).map(([k,l])=>opt(k,ev.on,l)).join('')}</select></label>
+  ${evOther(ev)?`<label class="f">Watch layer<select class="in" data-ev="${i}" data-evk="other"><option value="">Choose a layer…</option>${others.map(x=>opt(x.id,ev.other,x.name)).join('')}</select></label>`:''}
+  <div class="f">Play<div class="seg">${Object.entries(OR.EV_PLAY).map(([k,l])=>`<button data-cmd="evset" data-i="${i}" data-evk="play" data-v="${k}" aria-pressed="${play===k}">${l}</button>`).join('')}</div></div>
+  <div class="f">Transition<div class="evfx">${EVFX.map(([k,l])=>`<button data-cmd="evset" data-i="${i}" data-evk="fx" data-v="${k}" aria-pressed="${(ev.fx||'fade')===k}">${l}</button>`).join('')}</div></div>
+  ${dirs?`<div class="evrow"><div class="f">Direction<div class="evdir">${EVDIRS.map(d=>d?`<button data-cmd="evset" data-i="${i}" data-evk="dir" data-v="${d[0]}" aria-pressed="${(ev.dir||'right')===d[0]}" title="${d[0]}"${ev.fx==='wipe'&&d[0].includes('-')?' disabled':''}>${d[1]}</button>`:'<i>●</i>').join('')}</div></div>
+   ${ev.fx==='slide'?`<label class="f">Distance (px)<input class="in" type="number" step="10" min="0" data-ev="${i}" data-evk="dist" value="${+ev.dist||0}"></label>`:''}</div>`:''}
+  <div class="f3"><label class="f">Duration (s)<input class="in" type="number" step=".05" min=".05" data-ev="${i}" data-evk="dur" value="${r2(+ev.dur||.5)}"></label>
+  <label class="f">Delay (s)<input class="in" type="number" step=".05" min="0" data-ev="${i}" data-evk="delay" value="${r2(+ev.delay||0)}"></label>
+  <label class="f">Easing<select class="in" data-ev="${i}" data-evk="ease">${Object.entries(EZN).map(([k,l])=>opt(k,ev.ease||'out',l)).join('')}</select></label></div></div>`;}
+function animSec(n,more=''){
+ if(n>1){const R=rootsOf(sels()).map(byId),cnt=R.reduce((a,e)=>a+(e.events||[]).length,0);
+  return sec('an','Animation',`<p class="evnone">Events belong to one layer. Select a single layer to edit its events.${cnt?` The selection has ${cnt} event${cnt>1?'s':''}.`:''}</p>
+   <button class="btn evadd" data-cmd="evaddall">+ Fade in when scene starts (all selected)</button>${cnt?'<button class="btn evadd" data-cmd="unanim">Remove all events</button>':''}`);}
+ const e=byId(S.sel),L=e.events||[];
+ return sec('an','Animation',(L.length?L.map((ev,i)=>evCard(e,ev,i)).join(''):`<p class="evnone">No events yet. Add one to play a transition when the scene starts or ends, or when this layer's data changes.</p>`)
+  +`<button class="btn evadd" data-cmd="evadd">+ Add event</button>${more?'<div class="loopx">'+more+'</div>':''}`,L.length?String(L.length):'',`<button class="sadd" data-cmd="evadd" title="Add event" aria-label="Add event">+</button>`);}
+// play events on the designer canvas
+let evT=0;
+function evRun(plan,ghosts){const st=$('#stage');clearTimeout(evT);const len=OR.runPlan(st,plan,ghosts||{});
+ if(plan.some(x=>OR.evPlay(x.ev)!=='in'))evT=setTimeout(()=>{if(!T.play)renderStage();},len*1000+120);return len;}
+function evTest(e,i){const ev=(e.events||[])[i];if(!ev)return;tlStop(true);renderStage();evRun([{id:e.id,ev}]);}
+function evScene(kind){const p=page();const plan=OR.eventPlan(p,null,null,[kind]);if(!plan.length)return 0;renderStage();
+ return evRun(kind==='end'?plan.map(x=>({id:x.id,ev:{...x.ev,play:'out'}})):plan);}
+const hasEvents=p=>!!(p&&p.els.some(e=>(e.events||[]).length));
 function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
  if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Scene</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Scene name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button></div></div>`;return;}
  if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
@@ -1167,10 +1207,10 @@ function applyPreset(kind){const roots=rootsOf(sels());if(!roots.length){toast('
 // timing edits redo the layers' own preset right away
 function retime(key,v){const roots=rootsOf(sels()),p=page();let end=0;if(!roots.some(e=>e.an))return false;
  roots.forEach((e,i)=>{if(e.an)end=Math.max(end,animEl(e,i,e.an.k,{...e.an,[key]:v}));});return true;}
-function unanim(){const ss=sels().map(byId);if(!ss.some(hasAnim)){toast('The selection has no animation.');return;}mutate(()=>ss.forEach(e=>{e.kf=null;delete e.an;}),'Animation removed');}
+function unanim(){const ss=sels().map(byId);if(!ss.some(x=>hasAnim(x)||(x.events||[]).length)){toast('The selection has no animation.');return;}mutate(()=>ss.forEach(e=>{e.kf=null;delete e.an;e.events=[];}),'Animation removed');}
 function frame(){applyAnim($('#stage'),page(),tnow());renderOverlay();}
 function setTime(t){const d=pdur(page());t=Math.max(0,Math.min(d,t));T.t=Math.abs(t-d)<1e-4?null:t;frame();}
-function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAnim(page())){toast('No animation in this scene');return;}
+function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAnim(page())){if(hasEvents(page())){const n=evScene('start');if(!n)toast('No “scene starts” events in this scene. Use ▶ on an event to test it.');return;}toast('No animation in this scene');return;}if(from==null||from===0)evScene('start');
  let t0=from??tnow();if(t0>=d-1e-3)t0=0;commitText();T.play=true;T.from=t0;T.start=performance.now();syncPlay();
  const tick=now=>{if(!T.play)return;let t=T.from+(now-T.start)/1000;if(t>=d){if(T.loop){T.from=0;T.start=now;t=0;}else{T.t=null;tlStop();return;}}T.t=t;frame();T.raf=requestAnimationFrame(tick);};T.raf=requestAnimationFrame(tick);}
 function tlStop(quiet){const was=T.play;T.play=false;cancelAnimationFrame(T.raf);syncPlay();if(was&&!quiet){frame();renderIns();}}
@@ -1213,7 +1253,12 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'tvis':{const l=sels().map(byId);const v=!l.every(x=>x.vis);mutate(()=>l.forEach(x=>x.vis=v));break;}
   case 'tlock':{const l=sels().map(byId);const v=!l.every(x=>x.lock);mutate(()=>l.forEach(x=>x.lock=v));break;}
   case 'play':tlPlay();break;
-  case 'unanim':unanim();break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;case 'dfile':stopFile();break;
+  case 'unanim':unanim();break;
+  case 'evadd':if(e)mutate(()=>{e.events=[...(e.events||[]),OR.newEvent((e.events||[]).length?'change':'start')];},'Event added');break;
+  case 'evaddall':mutate(()=>rootsOf(sels()).map(byId).forEach(x=>{x.events=[...(x.events||[]),OR.newEvent('start')];}),'Fade in added to the selection');break;
+  case 'evdel':if(e)mutate(()=>{e.events.splice(+el.dataset.i,1);},'Event removed');break;
+  case 'evtest':if(e)evTest(e,+el.dataset.i);break;
+  case 'evset':if(e){const ev=e.events[+el.dataset.i];if(ev){mutate(()=>{ev[el.dataset.evk]=el.dataset.v;if(el.dataset.evk==='fx'&&ev.fx==='wipe'&&String(ev.dir).includes('-'))ev.dir='right';});if(el.dataset.evk!=='play')evTest(byId(S.sel),+el.dataset.i);}}break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;case 'dfile':stopFile();break;
   case 'zin':zoomAt(1.25);break;case 'zout':zoomAt(1/1.25);break;case 'fit':V.fit=true;layoutStage();renderOpts();break;case 'z100':zoomTo(1);break;
   case 'shape':if(e)mutate(()=>e.shape=el.dataset.v||'');break;case 'grid':UI.grid=!UI.grid;keepUI();renderOverlay();renderOpts();renderIns();break;case 'safe':UI.safe=!UI.safe;keepUI();renderOverlay();renderOpts();renderIns();break;case 'rulers':UI.rulers=!UI.rulers;keepUI();applyPanels();layoutStage();renderIns();break;case 'guides':UI.guides=!UI.guides;keepUI();applyPanels();renderOverlay();renderIns();break;case 'clrguides':if(gds().v.length+gds().h.length)mutate(()=>{page().guides={v:[],h:[]};},'Guides cleared');break;case 'lockgd':break;case 'pgnew':$('#addPage').click();break;case 'pgdup':$('#copyPage').click();break;case 'pgdel':$('#delPage').click();break;case 'pgren':{const t=document.querySelector(`.dtabs [data-page="${S.cur}"]`);if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));break;}case 'reset':Object.assign(UI,{lw:250,rw:300,pp:56});keepUI();applyPanels();V.fit=true;layoutStage();break;case 'wlayers':setLP('layers');break;case 'sinv':{const top=page().els.filter(x=>!x.parent&&!sels().includes(x.id)).map(x=>x.id);selectSet(top);break;}case 'lpl':setLP('layers');break;
   case 'snap':UI.snap=!UI.snap;keepUI();renderOpts();renderIns();toast(UI.snap?'Smart guides on':'Smart guides off');break;
@@ -1334,6 +1379,9 @@ $('#ins').addEventListener('change',ev=>{const t=ev.target,e=S.sel&&byId(S.sel);
  S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();renderTree();renderOverlay();
  if(t.dataset.bk&&(['target','rule','field','player','team','custom'].includes(t.dataset.bk)||(t.dataset.bk==='cmp'&&t.tagName==='SELECT')))renderIns();
  if(['pulse','loop','sh','up'].includes(t.dataset.k)||(e&&t.dataset.k==='sw'&&!!$('#ins [data-hex="scol"]')!==(e.sw>0)))renderIns();});
+$('#ins').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.ev===undefined)return;const e=S.sel&&byId(S.sel);if(!e||!e.events)return;const x=e.events[+t.dataset.ev];if(!x)return;
+ const k=t.dataset.evk;let v=t.value;if(t.type==='number'){v=+v;if(!isFinite(v))return;if(k==='dur')v=Math.max(.05,v);else v=Math.max(0,v);}
+ mutate(()=>{x[k]=v;if(k==='on'){x.play=OR.EV_DEF_PLAY[v];if(!evOther(x))x.other='';}});});
 $('#ins').addEventListener('contextmenu',ev=>{const fv=ev.target.closest('[data-fav]');if(!fv)return;ev.preventDefault();favRemove(+fv.dataset.fav);renderIns();});
 $('#ins').addEventListener('click',ev=>{if(ev.target.closest('summary button')){ev.preventDefault();const d=ev.target.closest('details');if(d&&d.dataset.sec)S.secOff[d.dataset.sec]=false;}},true);
 $('#ins').addEventListener('click',ev=>{const pr=ev.target.closest('[data-preset]');if(pr){applyPreset(pr.dataset.preset);return;}
@@ -1479,7 +1527,8 @@ const numS=(k,v)=>/(seconds_remaining|respawn_timer)$/.test(k)?String(Math.max(0
 const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 function applyData(force){const src=dataSrc();if(src!==L.src){L.src=src;force=true;}const base=src==='live'?flatten(L.json):src==='file'?flatten(L.pasteJson):{...(SAMPLES[src]||SAMPLES.game)};DRAW={...base};
  for(const k in base){const m=k.match(/^player\.(\w+)\.hero$/);if(m){const A=findAsset('heroes',base[k],'Default');base[`player.${m[1]}.hero_display`]=(A&&A.label)||base[k];}}
- const sig=JSON.stringify(base);if(!force&&sig===L.dsig)return;L.dsig=sig;D=base;OR.setData(D);onData();}
+ const sig=JSON.stringify(base);if(!force&&sig===L.dsig)return;L.dsig=sig;const pg=page(),before=!force&&S.tab==='layouts'&&hasEvents(pg)?OR.eventVals(pg):null;D=base;OR.setData(D);
+ let plan=[],gh={};if(before){plan=OR.eventPlan(pg,before,OR.eventVals(pg));if(plan.length)gh=OR.makeGhosts($('#stage'),plan);}onData();if(plan.length)evRun(plan,gh);}
 function onData(){
  if(S.tab==='layouts'){renderStage();const e=S.sel&&byId(S.sel);if(e)e.binds.forEach((b,i)=>{const lv=document.querySelector(`[data-lv="${i}"]`);if(lv)lv.innerHTML=liveText(e,b);});}}
 
@@ -1501,7 +1550,8 @@ function loadProject(o){if(!o||typeof o!=='object')throw new Error('Not a projec
  const w=+o.width||1920,h=+o.height||1080;if(w<320||w>4096||h<180||h>2160)throw new Error('Canvas must be 320–4096 by 180–2160.');
  const ids=new Set();let mx=0;o.pages.forEach(p=>{if(!p||!Array.isArray(p.els)||p.els.length>400)throw new Error('Invalid scene or too many layers (maximum 400).');
   p.els.forEach(e=>{if(!e||!e.id||ids.has(p.id+e.id))throw new Error('Invalid or duplicate element ID.');ids.add(p.id+e.id);const n=+String(e.id).replace(/\D/g,'');if(n>mx)mx=n;
-   ['x','y','w','h'].forEach(k=>{if(!isFinite(e[k]))throw new Error('Element contains non-finite numbers.');});e.binds=(e.binds||[]).map(b=>NB(b.target,b.field,b));if(e.kf&&(typeof e.kf!=='object'||Array.isArray(e.kf)))e.kf=null;});
+   ['x','y','w','h'].forEach(k=>{if(!isFinite(e[k]))throw new Error('Element contains non-finite numbers.');});e.binds=(e.binds||[]).map(b=>NB(b.target,b.field,b));if(e.kf&&(typeof e.kf!=='object'||Array.isArray(e.kf)))e.kf=null;e.events=Array.isArray(e.events)?e.events.filter(x=>x&&OR.EV_ON[x.on]):[];
+   if(e.an&&!e.events.length){const a=e.an,sl={left:'right',right:'left',top:'down',bottom:'up'}[a.k];e.events=[{...OR.newEvent('start'),fx:sl?'slide':a.k==='pop'?'pop':a.k==='scale'?'scale':'fade',dir:sl||'right',dur:+a.dur||.5,delay:+a.start||0,dist:+a.dist||120,ease:a.ease||'out'}];e.kf=null;delete e.an;}});
   p.els.forEach(e=>{if(e.parent&&!p.els.some(x=>x.id===e.parent))e.parent=null;});});
  S.pages=o.pages;S.cw=w;S.ch=h;uid=Math.max(uid,mx);S.cur=o.pages.some(p=>p.id===o.cur)?o.cur:o.pages[0].id;S.program=o.pages.some(p=>p.id===o.program)?o.program:S.cur;
  if(o.cfg)S.cfg={...S.cfg,...o.cfg};if(o.roster)S.roster={...defRoster(),...o.roster,a:{...defRoster().a,...(o.roster.a||{})},b:{...defRoster().b,...(o.roster.b||{})}};
@@ -1540,7 +1590,7 @@ function stopFile(){L.pasteJson=null;L.fileName='';applyData(true);renderPill();
 async function loadSnapFile(){const [f]=await pickFiles('.json,application/json');if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('Top level must be an object.');L.pasteJson=j;L.fileName=f.name;applyData(true);renderPill();toast('Previewing '+f.name);}catch(e){toast('Cannot read the snapshot: '+e.message);}}
 $('#dataPill').addEventListener('click',ev=>{if(!L.pasteJson)return;const r=ev.currentTarget.getBoundingClientRect();popAt([['Stop using file','dfile']],r.left,r.bottom+4);});
 // ---------- preview (how the page looks on air) ----------
-function pvReplay(){if(anyAnim(page())){tlStop(true);tlPlay(0);}}
+function pvReplay(){if(anyAnim(page())){tlStop(true);tlPlay(0);}else evScene('start');}
 function renderPvBar(){$('#pvPage').innerHTML=S.pages.map(p=>opt(p.id,S.cur,p.name)).join('');}
 $('#pvPage').addEventListener('change',ev=>{openPage(ev.target.value);setTimeout(pvReplay,50);});
 $('#pvPlay').onclick=()=>{if(T.play)tlStop();else pvReplay();};

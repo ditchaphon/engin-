@@ -66,3 +66,17 @@ player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'sho
   p.show('Bottom player cards', { animate: true });
 </script>
 ```
+
+## Transition ตาม Event (`events` ในแต่ละ layer)
+
+แต่ละ layer ใน layout มี `events` ได้หลายอัน ตัว player เล่นให้เอง ระบบหลักไม่ต้องทำอะไรเพิ่ม
+
+```js
+events: [{ on: 'change', other: '', play: 'outin', fx: 'slide', dir: 'right', dur: 0.5, delay: 0, dist: 120, ease: 'out' }]
+```
+
+- `on`: `change` (ค่าตัวเองเปลี่ยน), `otherChange` (ค่าของ layer `other` เปลี่ยน), `empty` (ค่าตัวเองว่าง), `otherEmpty` (ค่าของ layer `other` ว่าง), `start` (เริ่ม scene ตอน `show`), `end` (จบ scene ตอน `hide` หรือเปลี่ยนไป scene อื่น)
+- `play`: `in`, `out`, `outin` (ค่าเก่าออกแล้วค่าใหม่เข้า)
+- `fx`: `fade`, `slide`, `pop`, `scale`, `wipe`, `blur`
+- `dir`: `right`, `left`, `up`, `down`, `up-right`, `up-left`, `down-right`, `down-left` (ทิศที่เคลื่อนที่ไป; `wipe` ใช้แค่ 4 ทิศ)
+- `hide()` จะรอให้ event `end` เล่นจบก่อนแล้วค่อยซ่อน

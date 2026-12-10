@@ -53,6 +53,48 @@ function body(req, limit = 64 * 1024 * 1024) {
 }
 function writeAtomic(file, buf) { fs.mkdirSync(path.dirname(file), { recursive: true }); const tmp = file + '.tmp'; fs.writeFileSync(tmp, buf); fs.renameSync(tmp, file); }
 function projectPath(rel, tour) { const base = tourDir(tour); const p = path.resolve(base, String(rel || '').replace(/^(project|tours[\\/][^\\/]+)[\\/]/, '')); if (!inside(base, p)) throw new Error('Path outside project'); return p; }
+// Tournament folders that Tournament Manager knows about.
+// Folders added with "Add existing" are kept for this session only: tournaments.json is not changed.
+const EXTRA_TOURS = [];
+const TOURS_HOME = path.join(os.homedir(), 'Documents', 'NREL Tournaments');
+function tmFolders() {
+  let list = [];
+  try { const j = JSON.parse(fs.readFileSync(path.join(LOCAL, 'NREL', 'tournaments.json'), 'utf8')); list = (j.tournaments || []).filter(p => typeof p === 'string' && path.isAbsolute(p)).map(p => path.resolve(p)); }
+  catch {}
+  for (const d of EXTRA_TOURS) if (!list.some(x => x.toLowerCase() === d.toLowerCase())) list.push(d);
+  return list;
+}
+// Windows folder / file chooser (pick.ps1): opened in front of the browser; resolves '' when cancelled, null on failure.
+// A new request closes a chooser that is still open, so a lost window can never block the next one.
+let pickProc = null;
+function pickPath(o) {
+  if (pickProc) { try { pickProc.kill(); } catch {} pickProc = null; }
+  return new Promise(ok => {
+    const env = { ...process.env, PK_KIND: o.kind === 'file' ? 'file' : 'folder', PK_TITLE: String(o.title || '').slice(0, 200),
+      PK_START: String(o.start || '').slice(0, 1000), PK_EXT: String(o.ext || '').replace(/[^.\w]/g, '').slice(0, 10) };
+    const ps = spawn('powershell.exe', ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'pick.ps1')], { env, windowsHide: true });
+    pickProc = ps; let out = '', err = '';
+    const limit = setTimeout(() => { try { ps.kill(); } catch {} }, 10 * 60 * 1000);
+    ps.stdout.on('data', c => out += c); ps.stderr.on('data', c => err += c);
+    ps.on('error', () => { clearTimeout(limit); if (pickProc === ps) pickProc = null; ok(null); });
+    ps.on('close', code => { clearTimeout(limit); if (pickProc === ps) pickProc = null; if (err.trim() && !out.trim()) console.error('pick.ps1:', err.trim().slice(0, 400)); ok(code === 0 || out.trim() ? out.trim() : (err.trim() ? null : '')); });
+  });
+}
+const underAny = (p, roots) => roots.some(r => { const a = path.resolve(r).toLowerCase(), b = path.resolve(p).toLowerCase(); return b === a || b.startsWith(a + path.sep); });
+// Hero and item picture folders in the program pack, and rovdetect's item pictures in the NREL Engine client folder.
+function heroFolders() {
+  const asset = path.join(PACK, 'ASSET');
+  let client = '';
+  for (const base of [path.dirname(PACK), PACK]) {
+    try { for (const d of fs.readdirSync(base).filter(n => /^NREL-Engine-Client/i.test(n)).sort().reverse()) {
+      for (const c of [path.join(base, d, d), path.join(base, d)]) if (fs.existsSync(path.join(c, 'rovdetect'))) { client = c; break; }
+      if (client) break; } } catch {}
+    if (client) break;
+  }
+  return { icon: path.join(asset, 'Overlay asset', 'ICON 300x300'), card: path.join(asset, 'Overlay asset', 'PICK 158.290'),
+    pick: path.join(asset, 'Detection asset', 'Pick 45x45'), ban: path.join(asset, 'Detection asset', 'Ban 30x30'),
+    item: client ? path.join(client, 'rovdetect', 'Item') : '' };
+}
 // Only browser pages from this machine may write.
 const localOrigin = req => { const o = req.headers.origin; return !o || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(o); };
 
@@ -61,6 +103,86 @@ async function api(req, res, url) {
   if (req.method !== 'GET' && !localOrigin(req)) return json(res, 403, { error: 'Only pages on this computer can write.' });
 
   if (route === 'health') return json(res, 200, { ok: true, app: 'rov-overlay-studio-bridge', snapshot: DEFAULT_SNAPSHOT, project: PROJECT, tours: TOURS, pack: PACK });
+
+  // Tournament Manager data, read only: the tournaments listed in %LOCALAPPDATA%\NREL\tournaments.json
+  if (route === 'tm/tours' && req.method === 'GET') {
+    const list = tmFolders().map((dir, i) => {
+      const read = f => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { return null; } };
+      let games = [];
+      try { games = fs.readdirSync(path.join(dir, 'games')).filter(f => /\.json$/i.test(f)).map(f => { const g = read(path.join('games', f)); if (g) g._file = f; return g; }).filter(Boolean); } catch {}
+      return { index: i, folder: dir, ok: fs.existsSync(path.join(dir, 'tournament.json')), tournament: read('tournament.json'), teams: read('teams.json') || [], series: read('series.json') || [], games };
+    });
+    return json(res, 200, { tours: list });
+  }
+  if (route === 'tm/file' && req.method === 'GET') {   // a logo or player picture inside a tournament folder
+    const dir = tmFolders()[+q.get('t')]; if (!dir) return json(res, 404, { error: 'No such tournament.' });
+    const file = path.resolve(dir, q.get('p') || ''); if (!inside(dir, file) || !IMG.test(file)) return json(res, 403, { error: 'Pictures inside the tournament folder only.' });
+    try { return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream'); } catch { return json(res, 404, { error: 'Picture not found.' }); }
+  }
+  if (route === 'tm/heroes' && req.method === 'GET') {  // hero and item names with their pictures
+    const H = heroFolders(), list = d => { try { return fs.readdirSync(d).filter(f => IMG.test(f)); } catch { return []; } };
+    const norm = s => s.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z]/g, '');
+    const index = d => { const m = {}; for (const f of list(d)) m[norm(f)] = f; return m; };
+    const icon = index(H.icon), pick = index(H.pick), card = index(H.card), ban = index(H.ban);
+    const heroes = list(H.pick).map(f => f.replace(/\.[^.]+$/, '')).filter(n => !/^(blue|red|hero|none|ban)$/i.test(n))
+      .map(n => { const k = norm(n); return { name: n, icon: icon[k] || '', pick: pick[k] || '', card: card[k] || '', ban: ban[k] || '' }; });
+    const items = [];
+    let cats = []; try { cats = fs.readdirSync(H.item, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name); } catch {}
+    for (const cat of cats) {
+      const files = list(path.join(H.item, cat)), seen = new Set();
+      for (const f of files.sort((a, b) => /\.png$/i.test(b) - /\.png$/i.test(a))) {
+        const name = f.replace(/\.[^.]+$/, '').replace(/_27s/g, "'s").replace(/_s_/g, "'s ").replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+        const key = norm(name); if (seen.has(key)) continue; seen.add(key);
+        items.push({ name: name.charAt(0).toUpperCase() + name.slice(1), cat, file: cat + '/' + f });
+      }
+    }
+    const exe = H.item ? path.join(path.dirname(H.item), 'target', 'release', 'rovdetect.exe') : '';
+    return json(res, 200, { heroes, items, folders: H, detect: exe && fs.existsSync(exe) ? exe : '', toursHome: TOURS_HOME });
+  }
+  if (route === 'tm/ls' && req.method === 'GET') {    // folders (and files with ext=) for the app's own chooser
+    const home = os.homedir(), want = (q.get('ext') || '').toLowerCase().split(',').filter(Boolean);
+    const places = [['Documents', path.join(home, 'Documents')], ['Desktop', path.join(home, 'Desktop')], ['Downloads', path.join(home, 'Downloads')],
+      ['NREL Tournaments', TOURS_HOME], ['Program pack', path.dirname(PACK)], ['Home', home]].filter(([, d]) => fs.existsSync(d)).map(([name, p]) => ({ name, path: p }));
+    const drives = []; for (const l of 'CDEFGHIJKLMNOPQRSTUVWXYZ') { try { if (fs.existsSync(l + ':\\')) drives.push({ name: l + ':', path: l + ':\\' }); } catch {} }
+    const dir = q.get('path') ? path.resolve(q.get('path')) : (q.get('start') && fs.existsSync(q.get('start')) ? path.resolve(q.get('start')) : path.join(home, 'Documents'));
+    let ents = []; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return json(res, 404, { error: 'Cannot open that folder.', places, drives }); }
+    const hidden = n => n.startsWith('.') || n.startsWith('$') || /^(desktop\.ini|thumbs\.db|ntuser)/i.test(n);
+    const dirs = ents.filter(d => { try { return d.isDirectory() && !hidden(d.name); } catch { return false; } }).map(d => { const fp = path.join(dir, d.name); let tour = false; try { tour = fs.existsSync(path.join(fp, 'tournament.json')); } catch {} return { name: d.name, path: fp, tour }; })
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+    const files = want.length ? ents.filter(d => d.isFile() && want.includes(path.extname(d.name).toLowerCase())).map(d => ({ name: d.name, path: path.join(dir, d.name) })).sort((a, b) => a.name.localeCompare(b.name)) : [];
+    const parent = path.dirname(dir) !== dir ? path.dirname(dir) : '';
+    return json(res, 200, { path: dir, parent, tour: fs.existsSync(path.join(dir, 'tournament.json')), dirs, files, places, drives });
+  }
+  if (route === 'tm/pick' && req.method === 'POST') {   // open a Windows folder or file chooser
+    let o = {}; try { o = JSON.parse((await body(req, 8192)).toString('utf8') || '{}'); } catch {}
+    const got = await pickPath(o);
+    if (got === null) return json(res, 500, { error: 'Could not open the Windows chooser.' });
+    return json(res, 200, { path: got });
+  }
+  if (route === 'tm/reveal' && req.method === 'POST') { // show a tournament folder in File Explorer
+    let o = {}; try { o = JSON.parse((await body(req, 8192)).toString('utf8') || '{}'); } catch {}
+    const dir = path.resolve(String(o.path || ''));
+    if (!o.path || !underAny(dir, [...tmFolders(), TOURS_HOME])) return json(res, 403, { error: 'Only tournament folders can be shown.' });
+    if (!fs.existsSync(dir)) return json(res, 404, { error: 'This folder does not exist on disk yet.' });
+    spawn('explorer.exe', [dir], { detached: true, stdio: 'ignore' }).unref();
+    return json(res, 200, { ok: true });
+  }
+  if (route === 'tm/addtour' && req.method === 'POST') { // add an existing tournament folder to the list (this session)
+    let o = {}; try { o = JSON.parse((await body(req, 8192)).toString('utf8') || '{}'); } catch {}
+    const dir = path.resolve(String(o.path || ''));
+    if (!o.path || !fs.existsSync(dir)) return json(res, 404, { error: 'That folder does not exist.' });
+    if (!fs.existsSync(path.join(dir, 'tournament.json'))) return json(res, 400, { error: 'There is no tournament.json in that folder.' });
+    if (tmFolders().some(x => x.toLowerCase() === dir.toLowerCase())) return json(res, 409, { error: 'That tournament is already in the list.' });
+    EXTRA_TOURS.push(dir); return json(res, 200, { ok: true, path: dir });
+  }
+  if (route === 'tm/pic' && req.method === 'GET') {     // one hero or item picture: kind = icon | pick | card | ban | item
+    const dir = heroFolders()[q.get('kind')]; if (!dir) return json(res, 404, { error: 'Unknown picture kind.' });
+    const file = path.resolve(dir, q.get('f') || ''); if (!inside(dir, file) || !IMG.test(file)) return json(res, 403, { error: 'Pictures only.' });
+    try { return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', { 'Cache-Control': 'max-age=3600' }); } catch { return json(res, 404, { error: 'Picture not found.' }); }
+  }
+  if (route === 'tm/detect' && req.method === 'GET') {  // Detection Studio status (scenes, profile)
+    try { return send(res, 200, fs.readFileSync(path.join(LOCAL, 'NREL', 'control', 'detect_status.json'))); } catch { return json(res, 404, { error: 'Detection Studio has not run yet.' }); }
+  }
 
   if (route === 'tours') {              // tour projects on disk
     let list = [];

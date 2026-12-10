@@ -116,7 +116,83 @@ const hasAnim = e => !!(e && e.kf && AP.some(p => kfs(e, p)));
 const anyAnim = p => !!(p && p.els.some(hasAnim));
 function aval(e, p, t) { const v = kval(kfs(e, p), t); return v == null ? APD[p] : v; }
 // scene length = where its last animation ends (2 s when nothing is animated)
-const pdur = p => { let end = 0; if (p && p.els) p.els.forEach(e => AP.forEach(k => { const ks = kfs(e, k); if (ks) end = Math.max(end, ks[ks.length - 1].t); })); return end > 0 ? Math.max(.1, end) : 2; };
+const pdur = p => { let end = 0; if (p && p.els) p.els.forEach(e => { AP.forEach(k => { const ks = kfs(e, k); if (ks) end = Math.max(end, ks[ks.length - 1].t); }); (e.events || []).forEach(ev => { if (ev.on === 'start') end = Math.max(end, evLen(ev)); }); }); return end > 0 ? Math.max(.1, end) : 2; };
+
+// ---------- element transitions played on events ----------
+// e.events = [{ on, other, play, fx, dir, dur, delay, dist, ease }]
+//   on:   change | otherChange | empty | otherEmpty | start | end     (other = id of the watched layer)
+//   play: in | out | outin        fx: fade | slide | pop | scale | wipe | blur        dir: right left up down up-right ...
+const EV_ON = { change: 'When value changes', otherChange: 'When other value changes', empty: 'When value is empty', otherEmpty: 'When other value is empty', start: 'When scene starts', end: 'When scene ends' };
+const EV_PLAY = { in: 'In', out: 'Out', outin: 'Out → In' };
+const EV_FX = { fade: 'Fade', slide: 'Slide', pop: 'Pop', scale: 'Scale', wipe: 'Wipe', blur: 'Blur' };
+const EV_DEF_PLAY = { change: 'outin', otherChange: 'outin', empty: 'out', otherEmpty: 'out', start: 'in', end: 'out' };
+const FX_DIRS = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1], 'down-right': [1, 1], 'down-left': [-1, 1], 'up-right': [1, -1], 'up-left': [-1, -1] };
+const EZCSS = { linear: 'linear', in: 'cubic-bezier(.55,0,1,.45)', out: 'cubic-bezier(0,.55,.45,1)', inout: 'cubic-bezier(.65,0,.35,1)', hold: 'steps(1,end)' };
+const evPlay = ev => ev.play || EV_DEF_PLAY[ev.on] || 'in';
+const evLen = ev => (Math.max(0, +ev.delay || 0) + Math.max(.05, +ev.dur || .5) * (evPlay(ev) === 'outin' ? 2 : 1));
+function newEvent(on = 'start') { return { on, other: '', play: EV_DEF_PLAY[on], fx: 'fade', dir: 'right', dur: .5, delay: 0, dist: 120, ease: 'out' }; }
+// the data a layer shows (raw values of its data rules); '' when it has no data or data hides it
+function evValue(e) { try { if (!e.binds || !e.binds.length) return ''; if (!resolve(e).show) return ''; return e.binds.map(b => { const r = evalB(b); return r.has && r.pass ? String(r.raw) : ''; }).join('|').replace(/^\|+$/, ''); } catch { return ''; } }
+function eventVals(p) { const m = {}; if (p && p.els) p.els.forEach(e => { m[e.id] = evValue(e); }); return m; }
+// which events fire: data changes (before/after values) or scene start/end (kinds = ['start'] / ['end'])
+function eventPlan(p, before, after, kinds) {
+  const out = []; if (!p || !p.els) return out;
+  for (const e of p.els) for (const ev of (e.events || [])) {
+    let hit = false;
+    if (ev.on === 'start' || ev.on === 'end') hit = !!kinds && kinds.includes(ev.on);
+    else if (!kinds && before && after) {
+      const id = ev.on.startsWith('other') ? ev.other : e.id; if (!id || !(id in after)) continue;
+      const b = before[id] ?? '', a = after[id] ?? '';
+      hit = (ev.on === 'change' || ev.on === 'otherChange') ? (a !== '' && a !== b) : (a === '' && b !== '');
+    }
+    if (hit) out.push({ id: e.id, ev });
+  }
+  return out;
+}
+function fxFrames(ev, out, node) {
+  const d = +ev.dist || 120, [dx, dy] = FX_DIRS[ev.dir] || FX_DIRS.right, fx = ev.fx || 'fade';
+  const op = node ? (getComputedStyle(node).opacity || '1') : '1';
+  const show = { opacity: op, translate: '0px 0px', scale: '1', clipPath: 'inset(0 0 0 0)', filter: 'blur(0px)' };
+  let hide;
+  if (fx === 'slide') { const s = out ? 1 : -1; hide = { opacity: 0, translate: `${s * dx * d}px ${s * dy * d}px` }; }
+  else if (fx === 'scale') hide = { opacity: 0, scale: '.6' };
+  else if (fx === 'blur') hide = { opacity: 0, filter: 'blur(16px)' };
+  else if (fx === 'wipe') { const h = dx || 0, v = h ? 0 : dy; const side = h > 0 ? (out ? 'l' : 'r') : h < 0 ? (out ? 'r' : 'l') : v > 0 ? (out ? 't' : 'b') : (out ? 'b' : 't');
+    hide = { clipPath: { r: 'inset(0 100% 0 0)', l: 'inset(0 0 0 100%)', b: 'inset(0 0 100% 0)', t: 'inset(100% 0 0 0)' }[side] }; }
+  else if (fx === 'pop') { const f = [{ opacity: 0, scale: '0' }, { opacity: op, scale: '1.12', offset: .7 }, { opacity: op, scale: '1' }]; return out ? f.reverse().map((k, i, a) => ({ ...k, offset: k.offset != null ? 1 - k.offset : i / (a.length - 1) })) : f; }
+  else hide = { opacity: 0 };
+  const pick = o => Object.fromEntries(Object.keys(hide).map(k => [k, o[k]]));
+  return out ? [pick(show), hide] : [hide, pick(show)];
+}
+function playFx(node, ev, mode, extraMs = 0) {
+  if (!node || !node.animate) return null;
+  const dur = Math.max(.05, +ev.dur || .5) * 1000, delay = Math.max(0, +ev.delay || 0) * 1000 + extraMs;
+  try { return node.animate(fxFrames(ev, mode === 'out', node), { duration: dur, delay, easing: EZCSS[ev.ease] || EZCSS.out, fill: mode === 'out' ? 'forwards' : 'backwards' }); } catch { return null; }
+}
+// copies of layers as they look now, so an Out can play after the page redraws
+function makeGhosts(stage, plan) {
+  const g = {}; if (!stage) return g;
+  for (const { id, ev } of plan) { if (g[id] || evPlay(ev) === 'in' || ev.on === 'start') continue;
+    const n = stage.querySelector(`[data-id="${id}"]`); if (!n) continue;
+    let x = 0, y = 0, c = n; while (c && c !== stage) { x += c.offsetLeft; y += c.offsetTop; c = c.offsetParent; }
+    const k = n.cloneNode(true); k.style.left = x + 'px'; k.style.top = y + 'px'; k.style.pointerEvents = 'none'; k.dataset.ghost = '1'; k.removeAttribute('data-id'); g[id] = k; }
+  return g;
+}
+// play a plan on the stage after it was drawn; returns how long it takes (s)
+function runPlan(stage, plan, ghosts = {}) {
+  let longest = 0; if (!stage) return 0;
+  for (const { id, ev } of plan) {
+    const mode = evPlay(ev), node = stage.querySelector(`[data-id="${id}"]`), ghost = ghosts[id];
+    if (ghost && !ghost.isConnected) stage.appendChild(ghost);
+    const outNode = ghost || node;
+    if (mode === 'in') playFx(node, ev, 'in');
+    else if (mode === 'out') { const a = playFx(outNode, ev, 'out'); if (ghost && a) a.onfinish = () => ghost.remove(); if (ghost && node) node.animate([{ opacity: 0 }, { opacity: 0 }], { duration: evLen(ev) * 1000, fill: 'none' }); }
+    else if (ghost) { const a = playFx(ghost, ev, 'out'); if (a) a.onfinish = () => ghost.remove(); if (node) playFx(node, ev, 'in', Math.max(.05, +ev.dur || .5) * 1000); }
+    else if (node) { const a = playFx(node, ev, 'out'); if (a) a.onfinish = () => { a.cancel(); playFx(node, { ...ev, delay: 0 }, 'in'); }; }
+    longest = Math.max(longest, evLen(ev));
+  }
+  return longest;
+}
 function animCSS(e, t) {
   const [dx, dy] = aval(e, 'pos', t), s = aval(e, 'sc', t), r = (+e.rot || 0) + aval(e, 'ro', t);
   return { tf: `translate(${r2(dx)}px,${r2(dy)}px) rotate(${r2(r)}deg) scale(${r2((e.sx ?? 1) * s)},${r2((e.sy ?? 1) * s)})`, op: aval(e, 'op', t) };
@@ -182,22 +258,38 @@ function createPlayer(host, opts = {}) {
   const stage = host.ownerDocument.createElement('div');
   stage.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden';
   host.appendChild(stage);
-  let layout = null, cur = null, t = 0, raf = 0, visible = true;
+  let layout = null, cur = null, t = 0, raf = 0, visible = true, hideT = 0;
+  // data updates: compare each layer's value before and after, then play the events that fire
+  const withEvents = fn => { const before = cur && visible ? eventVals(cur) : null; fn(); if (!before) { draw(); return; }
+    const plan = eventPlan(cur, before, eventVals(cur)), ghosts = plan.length ? makeGhosts(stage, plan) : {}; draw(); if (plan.length) runPlan(stage, plan, ghosts); };
   const fit = () => { if (!layout) return; const W = layout.width || 1920, H = layout.height || 1080, w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight, s = opts.scale ?? Math.min(w / W, h / H); stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = `scale(${s})`; stage.style.left = Math.max(0, (w - W * s) / 2) + 'px'; stage.style.top = Math.max(0, (h - H * s) / 2) + 'px'; };
-  const draw = () => { if (!cur) { stage.innerHTML = ''; return; } stage.innerHTML = pageHTML(cur, true); applyAnim(stage, cur, t); stage.style.visibility = visible ? 'visible' : 'hidden'; };
+  let lastH = '';
+  // same picture as last time: keep the nodes, so running transitions are not cut off
+  const draw = (force) => { if (!cur) { stage.innerHTML = ''; lastH = ''; return; } const h = pageHTML(cur, true); if (force || h !== lastH) { stage.querySelectorAll('[data-ghost]').forEach(g => { if (!force) g.dataset.keep = '1'; }); const keep = force ? [] : [...stage.querySelectorAll('[data-ghost]')]; stage.innerHTML = h; keep.forEach(g => stage.appendChild(g)); lastH = h; } applyAnim(stage, cur, t); stage.style.visibility = visible ? 'visible' : 'hidden'; };
   const findPage = ref => layout && (layout.pages.find(p => p.id === ref) || layout.pages.find(p => p.name === ref)) || null;
   const api = {
     setLayout(o) { if (!o || !Array.isArray(o.pages)) throw new Error('Layout needs pages.'); layout = o; setAssets(o.heroes, o.items); if (cur) cur = findPage(cur.id) || null; fit(); draw(); return api; },
-    setSnapshot(j) { setData(fromSnapshot(j)); draw(); return api; },
-    setData(flat) { setData(flat); draw(); return api; },
+    setSnapshot(j) { withEvents(() => setData(fromSnapshot(j))); return api; },
+    setData(flat) { withEvents(() => setData(flat)); return api; },
     pages() { return layout ? layout.pages.map(p => ({ id: p.id, name: p.name })) : []; },
-    show(ref, { animate = true } = {}) { cancelAnimationFrame(raf); cur = findPage(ref); visible = true; if (!cur) { draw(); return false; } const d = pdur(cur); t = animate && anyAnim(cur) ? 0 : d; draw(); if (t < d) { const start = performance.now(); const tick = now => { t = Math.min(d, (now - start) / 1000); applyAnim(stage, cur, t); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } return true; },
-    hide() { cancelAnimationFrame(raf); visible = false; stage.style.visibility = 'hidden'; return api; },
+    show(ref, { animate = true } = {}) { cancelAnimationFrame(raf); const prev = cur, next = findPage(ref);
+      // the scene that leaves plays its "when scene ends" events on copies of its layers
+      const endPlan = animate && prev && visible && prev !== next ? eventPlan(prev, null, null, ['end']).map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } })) : [];
+      const endGhosts = endPlan.length ? makeGhosts(stage, endPlan) : {};
+      cur = next; visible = true; if (!cur) { draw(); return false; } const d = pdur(cur); t = animate && anyAnim(cur) ? 0 : d; draw(true);
+      if (endPlan.length) endPlan.forEach(({ id, ev }) => { const gh = endGhosts[id]; if (!gh) return; stage.appendChild(gh); const a = playFx(gh, ev, 'out'); if (a) a.onfinish = () => gh.remove(); else gh.remove(); });
+      if (animate) runPlan(stage, eventPlan(cur, null, null, ['start']));
+      if (t < d) { const start = performance.now(); const tick = now => { t = Math.min(d, (now - start) / 1000); applyAnim(stage, cur, t); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } return true; },
+    hide({ animate = true } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT);
+      const plan = animate && cur && visible ? eventPlan(cur, null, null, ['end']) : [];
+      if (!plan.length) { visible = false; stage.style.visibility = 'hidden'; return api; }
+      const len = runPlan(stage, plan.map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } })));
+      hideT = setTimeout(() => { visible = false; stage.style.visibility = 'hidden'; }, len * 1000); return api; },
     fit, element: stage,
   };
   if (!opts.noResize) addEventListener('resize', fit);
   return api;
 }
 
-g.OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };
+g.OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };
 })(window);
