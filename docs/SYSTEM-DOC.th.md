@@ -459,16 +459,22 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 
 ### 6.2 Import teams / players (Teams → Import teams…, Team detail → Import players…)
 
-1. วางแถวจาก Excel / Google Sheets (แยกด้วย Tab หรือ CSV) มีหัวตารางหรือไม่มีก็ได้
+1. **เพิ่มแถว** ได้ 3 วิธี มีหัวตารางหรือไม่มีก็ได้:
+   - **Upload file…**: template ที่กรอกแล้ว หรือชีตใดก็ได้ เป็น `.xlsx` หรือ `.csv` (ไฟล์ Excel อ่านชีตแรก) ชื่อไฟล์แสดงข้างปุ่ม
+   - ลากไฟล์มาวางบนกล่องข้อความ (กล่องจะไฮไลต์ระหว่างลาก)
+   - วางแถวที่ copy จาก Excel / Google Sheets (แยกด้วย Tab หรือ CSV)
+   - แถวที่อ่านจากไฟล์จะแสดงในกล่องข้อความ จึงแก้ได้ก่อนกด Next
    - Teams page: `Team ID, Team name, In-game name, Real name, Position, Role`
    - Team detail: `In-game name, Real name, Position, Role`
-   - ปุ่ม **Paste a sample**, **Download template** (CSV)
-   - Player photos (ไม่บังคับ): โฟลเดอร์รูปชื่อตาม in-game name เช่น `Raiden.png`
+   - ปุ่ม **Download template** (`.xlsx` เพื่อให้ชื่อภาษาไทยเปิดใน Excel ได้ถูกต้อง), **Paste a sample**
+   - ไฟล์ที่ไม่ใช่ `.xlsx` / `.csv` หรือไม่มีแถว: ขึ้น toast และไม่มีอะไรเปลี่ยน
+   - Player photos (ไม่บังคับ) ตั้งชื่อรูปตาม in-game name เช่น `Raiden.png` (PNG, JPG หรือ WebP ตัวพิมพ์เล็ก/ใหญ่ไม่มีผล): **Choose photos…** (เลือกหลายไฟล์พร้อมกัน), **Choose a folder…** หรือลากรูป / โฟลเดอร์มาวางที่ส่วนรูป ไฟล์อื่นถูกข้าม ใช้ตัวเลือกไฟล์ของ browser จึงใช้ได้ทั้ง Windows, Mac และเว็บ
+   - แอปจริงต้อง copy รูปที่จับคู่ได้ไปไว้ในโฟลเดอร์ `assets\` ของทัวร์ตอนนำเข้า
 2. หน้าตรวจผล: จัดกลุ่มตามทีม แต่ละแถวมี checkbox, รูป, ชื่อ, สถานะในทีม, ตำแหน่ง, ผล
    - `New` / `Updates` (มีชื่อนี้ในทีมแล้ว → อัปเดต ไม่สร้างซ้ำ) / ป้าย `New team`
    - แถวสีส้ม = ต้องตรวจ: Role หรือ Position ไม่รู้จัก (ตำแหน่งตั้งเป็น `top (default)`), ไม่มีชื่อ หรือไม่มี Team ID (สองกรณีหลังนำเข้าไม่ได้)
    - คำบนปุ่มใช้คำเดียวกับสรุปด้านบน เช่น `Add 1 team, add 9 new members, update 1`
-   - แถบขั้นตอน `1 · Paste rows → 2 · Check` ยังแสดงในขั้นตรวจสอบ
+   - แถบขั้นตอน `1 · Add rows → 2 · Check` ยังแสดงในขั้นตรวจสอบ
 3. จาก Team detail: ผลไปอยู่ในสำเนา ต้องกด Save changes (toast บอก "press Save to keep them")
 
 ---

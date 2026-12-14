@@ -458,16 +458,22 @@ Every import has 2 steps: **1 · Choose / paste data → 2 · Review**, and the 
 
 ### 6.2 Team / player import (Teams → Import teams…, Team detail → Import players…)
 
-1. Paste rows from Excel / Google Sheets (tab-separated or CSV), with or without a header row
+1. **Add rows**, in any of three ways, with or without a header row:
+   - **Upload file…**: the filled-in template or any sheet as `.xlsx` or `.csv` (the first sheet of an Excel file is read). The file name is shown next to the button
+   - Drop the file on the text box (it highlights while dragging)
+   - Paste rows copied from Excel / Google Sheets (tab-separated or CSV)
+   - Rows read from a file appear in the text box, so they can still be fixed before Next
    - Teams page: `Team ID, Team name, In-game name, Real name, Position, Role`
    - Team detail: `In-game name, Real name, Position, Role`
-   - Buttons **Paste a sample**, **Download template** (CSV)
-   - Player photos (optional): a folder of photos named by in-game name, e.g. `Raiden.png`
+   - Buttons **Download template** (`.xlsx`, so Thai names open correctly in Excel), **Paste a sample**
+   - A file that isn't `.xlsx` / `.csv`, or has no rows: toast, nothing changes
+   - Player photos (optional), each picture named after the in-game name, e.g. `Raiden.png` (PNG, JPG or WebP; matching ignores case): **Choose photos…** (several files at once), **Choose a folder…**, or drop pictures / a folder on the photos area. Other files are ignored. Uses the browser's own file picker, so it works on Windows, Mac and the web version
+   - The real app copies the matched photos into the tournament's `assets\` folder on import
 2. Review step: grouped by team; each row has a checkbox, photo, name, team role, position and result
    - `New` / `Updates` (name already in the team → update, no duplicate) / `New team` label
    - Orange row = needs checking: unknown Role or Position (position set to `top (default)`), missing name, or missing Team ID (the last two can't be imported)
    - The button uses the same words as the summary above it, e.g. `Add 1 team, add 9 new members, update 1`
-   - The step line `1 · Paste rows → 2 · Check` stays on the review step
+   - The step line `1 · Add rows → 2 · Check` stays on the review step
 3. From Team detail: results go into the draft copy; the user must press Save changes (toast says "press Save to keep them")
 
 ---

@@ -785,6 +785,7 @@ video.pth{display:block}
 .savebar:not(.dirty){padding:8px 16px;background:#1e1e1ecc;box-shadow:none}.savebar:not(.dirty) button{display:none}
 .savebar.dirty{border-color:#5a4a1f}.savebar.dirty .sbt{color:#f3c26b;font-weight:700}.savebar .sbt i{width:8px;height:8px;border-radius:50%;background:#f3c26b}
 /* team import */
+.dropz{position:relative}.dropz .dropmsg{display:none;position:absolute;inset:0;place-items:center;border:2px dashed var(--acc);border-radius:8px;background:#141a0bdd;color:var(--acc);font-weight:800;pointer-events:none}.dropz.over .dropmsg{display:grid}
 .timp{width:100%;box-sizing:border-box;min-height:150px;font:12.5px/1.5 ui-monospace,Consolas,monospace;padding:10px;resize:vertical;white-space:pre;tab-size:14}
 .tir{display:grid;gap:4px;max-height:380px;overflow:auto;margin-top:14px;padding-right:4px;scrollbar-width:thin;scrollbar-color:#555 transparent}
 .tirt{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:13px}.tirt:first-child{margin-top:0}
@@ -1885,21 +1886,68 @@ function parseSheet(text){
   const split = l => l.includes('\t') ? l.split('\t') : (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')).slice(0, -1);
   return lines.map(l => split(l).map(c => c.trim()));
 }
-function openTeamImport(into, done, text = '', photoDir = ''){
+/* ---------- reading files chosen or dropped in the browser (rows: .xlsx / .csv / .txt, photos: images) ---------- */
+const IMG_RE = /\.(png|jpe?g|webp)$/i, SHEET_RE = /\.(xlsx|csv|tsv|txt)$/i;
+function pickFiles(o){ return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; Object.assign(i, o);
+  if (o.folder) i.webkitdirectory = true; i.onchange = () => res([...i.files]); i.click(); }); }
+async function droppedFiles(e){ const out = [], items = [...(e.dataTransfer.items || [])].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  if (!items.length) return [...e.dataTransfer.files];
+  const fileOf = en => new Promise(r => en.file(r, () => r(null)));
+  const dirOf = en => new Promise(r => { const rd = en.createReader(), all = []; const next = () => rd.readEntries(b => { if (!b.length) return r(all); all.push(...b); next(); }, () => r(all)); next(); });
+  for (const en of items) { if (en.isFile) out.push(await fileOf(en)); else if (en.isDirectory) for (const c of await dirOf(en)) if (c.isFile) out.push(await fileOf(c)); }
+  return out.filter(Boolean); }
+async function readXlsx(file){
+  const b = new Uint8Array(await file.arrayBuffer()), v = new DataView(b.buffer), dec = new TextDecoder();
+  let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not an Excel file');
+  const files = {}; let q = v.getUint32(e + 16, true);
+  for (let i = 0, n = v.getUint16(e + 10, true); i < n; i++) { const nl = v.getUint16(q + 28, true);
+    files[dec.decode(b.subarray(q + 46, q + 46 + nl))] = { method: v.getUint16(q + 10, true), size: v.getUint32(q + 20, true), off: v.getUint32(q + 42, true) };
+    q += 46 + nl + v.getUint16(q + 30, true) + v.getUint16(q + 32, true); }
+  const get = async name => { const f = files[name]; if (!f) return null; const at = f.off + 30 + v.getUint16(f.off + 26, true) + v.getUint16(f.off + 28, true), data = b.subarray(at, at + f.size);
+    return f.method === 0 ? dec.decode(data) : new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+  const X = t => new DOMParser().parseFromString(t, 'application/xml'), tags = (el, t) => [...el.getElementsByTagName(t)];
+  const ss = await get('xl/sharedStrings.xml'), strs = ss ? tags(X(ss), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [];
+  const sheet = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, c) => parseInt(a.slice(19)) - parseInt(c.slice(19)))[0];
+  if (!sheet) throw new Error('no sheet found');
+  const colN = r => [...String(r || '').replace(/\d+/g, '')].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  return tags(X(await get(sheet)), 'row').map(r => { const out = []; tags(r, 'c').forEach(c => { const t = c.getAttribute('t'), val = tags(c, 'v')[0]?.textContent ?? '';
+    const k = c.getAttribute('r') ? colN(c.getAttribute('r')) : out.length; out[k] = t === 's' ? strs[+val] ?? '' : t === 'inlineStr' ? tags(c, 't').map(x => x.textContent).join('') : val; });
+    return Array.from(out, x => String(x ?? '').replace(/[\t\n]/g, ' ')).join('\t'); }).filter(l => l.trim()).join('\n'); }
+async function rowsFromFile(f){ if (!SHEET_RE.test(f.name)) throw new Error(`${f.name} is not an Excel or CSV file`);
+  return /\.xlsx$/i.test(f.name) ? readXlsx(f) : (await f.text()).replace(/^﻿/, ''); }
+function photoSet(files, label){ const map = {}, imgs = files.filter(f => IMG_RE.test(f.name));
+  imgs.forEach(f => { const u = URL.createObjectURL(f); BLOB_NAMES[u] = f.name; map[normName(f.name.replace(/\.[^.]+$/, ''))] = u; });
+  return imgs.length ? { name: label || '', n: imgs.length, map } : null; }
+const photoLabel = d => { if (typeof d === 'string') return clipName(d); const n = `${d.n} photo${d.n === 1 ? '' : 's'}`; return d.name ? `${d.name} · ${n}` : n; };
+
+function openTeamImport(into, done, text = '', photoDir = '', srcFile = ''){
+  const cols = `${into ? '' : '<b>Team ID</b>, <b>Team name</b>, '}<b>In-game name</b>, <b>Real name</b>, <b>Position</b>, <b>Role</b> (Main player, Substitute or Coach)`;
   modal(`<h2>Import ${into ? 'players' : 'teams and players'}</h2>
-    <p class="steps"><b>1 · Paste rows</b><span>→</span>2 · Check</p>
-    <p class="sub" style="margin:0 0 10px">Copy the rows from Excel or Google Sheets and paste them here. Columns: ${into ? '' : '<b>Team ID</b>, <b>Team name</b>, '}<b>In-game name</b>, <b>Real name</b>, <b>Position</b>, <b>Role</b> (Main player, Substitute or Coach). A header row is fine.</p>
-    <textarea class="field timp" id="tiText" spellcheck="false" placeholder="${into ? 'Nova      Nattapong S.      Top      Main player' : 'DRG      Dragon Gate      Raiden      Somchai K.      Top      Main player'}">${esc(text)}</textarea>
-    <div class="row" style="gap:8px;margin-top:8px"><button class="btn txt" id="tiSample">Paste a sample</button><button class="btn txt" id="tiTpl">Download template</button></div>
-    <div class="lbl" style="margin-top:14px">Player photos <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· optional, a folder of pictures named after in-game names (Raiden.png)</span></div>
-    <div class="impdirs">${photoDir ? `<div class="impdir"><span title="${esc(photoDir)}">${esc(photoDir)}</span><button class="rmx" id="tiPhX" aria-label="Remove folder">×</button></div>` : '<button class="btn line sm" id="tiPh" type="button">Choose a folder…</button>'}</div>
+    <p class="steps"><b>1 · Add rows</b><span>→</span>2 · Check</p>
+    <p class="sub" style="margin:0 0 10px">Upload the filled-in template (Excel or CSV), drop the file on the box, or paste rows copied from Excel or Google Sheets. Columns: ${cols}. A header row is fine.</p>
+    <div class="row" style="gap:8px;margin-bottom:8px"><button class="btn line sm" id="tiFile" type="button">${ICO.imp}Upload file…</button><span class="sub">.xlsx or .csv</span>${srcFile ? `<span class="tag" title="Rows below were read from this file">${esc(srcFile)}</span>` : ''}<span style="flex:1"></span><button class="btn txt" id="tiTpl">Download template</button><button class="btn txt" id="tiSample">Paste a sample</button></div>
+    <div class="dropz" id="tiDrop"><textarea class="field timp" id="tiText" spellcheck="false" placeholder="${into ? 'Nova      Nattapong S.      Top      Main player' : 'DRG      Dragon Gate      Raiden      Somchai K.      Top      Main player'}">${esc(text)}</textarea><div class="dropmsg">Drop the file to read its rows</div></div>
+    <div class="lbl" style="margin-top:14px">Player photos <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· optional · each picture named after the in-game name, e.g. Raiden.png</span></div>
+    <div class="impdirs dropz" id="phDrop">${photoDir ? `<div class="impdir"><span title="${esc(typeof photoDir === 'string' ? photoDir : photoLabel(photoDir))}">${esc(photoLabel(photoDir))}</span><button class="rmx" id="tiPhX" aria-label="Remove photos">×</button></div>`
+      : `<div class="row" style="gap:8px"><button class="btn line sm" id="tiPhF" type="button">Choose photos…</button><button class="btn line sm" id="tiPh" type="button">Choose a folder…</button><span class="sub">or drop pictures or a folder here</span></div>`}<div class="dropmsg">Drop pictures or a folder</div></div>
     <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tiGo">Next: check →</button></div>`, () => {
     $('#modal').classList.add('wide');
     const txt = $('#tiText'), go2 = () => { $('#tiGo').disabled = !txt.value.trim(); }; txt.oninput = go2; go2();
+    const reopen = (t, ph, src) => openTeamImport(into, done, t, ph, src);
+    const loadRows = async f => { if (!f) return; try { const t = await rowsFromFile(f); if (!t.trim()) return toast(`${f.name} has no rows`); reopen(t, photoDir, f.name); } catch (e) { toast(`Could not read ${f.name}: ${e.message}`); } };
+    const loadPhotos = (files, label) => { const set = photoSet(files, label); if (!set) return toast('No pictures found (PNG, JPG or WebP)'); reopen(txt.value, set, srcFile); toast(`${set.n} photo${set.n === 1 ? '' : 's'} ready – matched by file name in the next step`); };
+    const dropOn = (el, fn) => { el.ondragover = e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); el.classList.add('over'); } };
+      el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('over'); };
+      el.ondrop = async e => { e.preventDefault(); el.classList.remove('over'); fn(await droppedFiles(e)); }; };
+    $('#tiFile').onclick = async () => loadRows((await pickFiles({ accept: '.xlsx,.csv,.tsv,.txt' }))[0]);
+    dropOn($('#tiDrop'), fs => { const f = fs.find(x => SHEET_RE.test(x.name)); if (f) loadRows(f); else if (fs.some(x => IMG_RE.test(x.name))) loadPhotos(fs); else toast('Drop an Excel (.xlsx) or CSV file'); });
+    dropOn($('#phDrop'), fs => loadPhotos(fs, fs.length && fs[0].webkitRelativePath ? fs[0].webkitRelativePath.split('/')[0] : ''));
     $('#tiSample').onclick = () => { txt.value = into ? TEAM_SAMPLE.split('\n').filter(l => /^DRG/.test(l)).map(l => l.split('\t').slice(2).join('\t')).join('\n') : TEAM_SAMPLE; go2(); };
-    $('#tiTpl').onclick = () => download(into ? 'players-template.csv' : 'teams-template.csv', csv(TEAM_SAMPLE.split('\n').map(l => l.split('\t').slice(into ? 2 : 0))));
-    const ph = $('#tiPh'); if (ph) ph.onclick = async () => { const d = await choosePath({ kind:'folder', title:'Choose the player photos folder' }); if (d) openTeamImport(into, done, txt.value, d); };
-    const px = $('#tiPhX'); if (px) px.onclick = () => openTeamImport(into, done, txt.value, '');
+    $('#tiTpl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(xlsx([[into ? 'Players' : 'Teams and players', TEAM_SAMPLE.split('\n').map(l => l.split('\t').slice(into ? 2 : 0))]])); a.download = into ? 'players-template.xlsx' : 'teams-template.xlsx'; a.click(); };
+    const phf = $('#tiPhF'); if (phf) phf.onclick = async () => loadPhotos(await pickFiles({ multiple: true, accept: 'image/png,image/jpeg,image/webp' }));
+    const ph = $('#tiPh'); if (ph) ph.onclick = async () => { const fs = await pickFiles({ folder: true }); loadPhotos(fs, fs[0]?.webkitRelativePath.split('/')[0]); };
+    const px = $('#tiPhX'); if (px) px.onclick = () => reopen(txt.value, '', srcFile);
     $('#tiGo').onclick = () => teamImportReview(into, done, txt.value, photoDir);
   });
 }
@@ -1914,7 +1962,8 @@ async function teamImportReview(into, done, text, photoDir){
     if (idx.tag < 0 && !into) idx.tag = find(/team/); }
   const cell = (r, k) => idx[k] >= 0 ? (r[idx[k]] || '').trim() : '';
   let photos = {};
-  if (photoDir) { try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(photoDir) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) (await r.json()).files.forEach(f => photos[normName(f.name.replace(/\.[^.]+$/, ''))] = f.path); } catch {} }
+  if (photoDir?.map) photos = { ...photoDir.map };
+  else if (photoDir) { try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(photoDir) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) (await r.json()).files.forEach(f => photos[normName(f.name.replace(/\.[^.]+$/, ''))] = f.path); } catch {} }
   // one row = one member; problems are shown, not guessed silently
   const items = rows.map((r, n) => {
     const ign = cell(r, 'ign'), posRaw = cell(r, 'pos'), sqRaw = cell(r, 'sq'), sq = SQ_ALIAS[sqRaw.toLowerCase()] ?? null, pos = POS_ALIAS[posRaw.toLowerCase()] ?? (posRaw ? null : '');
@@ -1931,8 +1980,8 @@ async function teamImportReview(into, done, text, photoDir){
     const use = items.filter(i => i.on), nAdd = use.filter(i => !i.exists).length, nUpd = use.filter(i => i.exists).length, nIss = items.filter(i => i.issues.length).length;
     const byTeam = {}; items.forEach(i => (byTeam[i.tag || '—'] ??= []).push(i));
     modal(`<h2>Import ${into ? 'players' : 'teams and players'}</h2>
-      <p class="steps">1 · Paste rows<span>→</span><b>2 · Check</b></p>
-      <p class="sub" style="margin:-4px 0 14px">${items.length} row${items.length === 1 ? '' : 's'}${photoDir ? ` · photos from <b>${esc(clipName(photoDir))}</b>` : ''}</p>
+      <p class="steps">1 · Add rows<span>→</span><b>2 · Check</b></p>
+      <p class="sub" style="margin:-4px 0 14px">${items.length} row${items.length === 1 ? '' : 's'}${photoDir ? (typeof photoDir === 'string' ? ` · photos from <b>${esc(photoLabel(photoDir))}</b>` : ` · <b>${esc(photoLabel(photoDir))}</b> to match`) : ''}</p>
       <div class="vsum">${teamsNew.length ? `<span class="ok">+ ${teamsNew.length} new team${teamsNew.length === 1 ? '' : 's'}</span>` : ''}<span class="ok">+ ${nAdd} new member${nAdd === 1 ? '' : 's'}</span>${nUpd ? `<span>${nUpd} already in the team, updated</span>` : ''}${nIss ? `<span class="warn">${nIss} row${nIss === 1 ? '' : 's'} to check</span>` : ''}</div>
       <div class="tir">${Object.entries(byTeam).map(([tag, list]) => `<div class="tirt"><b>${esc(tag)}</b>${list[0].tname && list[0].tname !== tag ? ` <span class="sub">${esc(list[0].tname)}</span>` : ''}${list[0].newTeam ? '<span class="tag">New team</span>' : ''}</div>
         ${list.map(i => `<label class="tirr ${i.issues.length ? 'warn' : ''} ${i.on ? '' : 'off'}"><input type="checkbox" data-ti="${items.indexOf(i)}" ${i.on ? 'checked' : ''} ${i.ign && (into || i.tag) ? '' : 'disabled'}>
