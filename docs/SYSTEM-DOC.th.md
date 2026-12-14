@@ -618,7 +618,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
   - ป้ายแหล่งข้อมูล: `Sample data` (จุดเทา, ไม่มีเกม แสดงข้อมูลตัวอย่าง), `Live data` (จุดเขียว, รับข้อมูลจาก Detect), `File · <ชื่อไฟล์>` (พรีวิวจากไฟล์ snapshot, คลิกเพื่อ "Stop using file")
   - **Preview** (Tab): ดู scene แบบขึ้นจอจริง ซ่อนเครื่องมือทั้งหมด มีแถบล่างเลือก scene, แหล่งข้อมูล และปุ่ม Play animation (Space), Esc กลับ
   - **Save** (Ctrl+S): ไม่มีอะไรเปลี่ยนแสดงเป็น `Saved` (ปิด)
-- **เปิดครั้งแรก (โปรเจกต์ว่าง)**: ขึ้นหน้าต่าง **Choose scenes** เลือก template ได้หลายอัน (ช่อง Selected ด้านขวา) ปุ่ม Skip / Create
+- **เปิดครั้งแรก (โปรเจกต์ว่าง)**: ขึ้นหน้าต่าง **Choose scenes** เลือก template ได้หลายอัน (ช่อง Selected ด้านขวา) ปุ่ม Skip / Create ก่อนเลือกอะไร ช่อง Selected ขึ้น `Nothing selected yet` (ไม่มีภาพตัวอย่าง) และมีข้อความใต้ปุ่มบอกให้เลือกอย่างน้อย 1 template หรือกด Skip ปุ่ม Create กดไม่ได้ เลือกแล้วจึงแสดงภาพตัวอย่างกับรายการที่เลือก และปุ่มเป็น `Create 2 scenes`
 
 ### 12.2 เมนู
 
@@ -687,7 +687,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | Animation | การ์ด event (ข้อ 12.8), Pulse + Cycle (s) | layer เดียว |
 
 - เลือกหลาย layer: แสดง "N layers selected" + Transform รวม (ค่าไม่เท่ากันแสดง "Mixed") + Animation
-- **ตัวเลือกสี**: Hue/Saturation, Brightness, Alpha, Hex, ดูดสีจากหน้าจอ (Pick from screen), ปุ่มคืนสีเดิม, **My colors** (บันทึกสีที่ใช้บ่อย ลบได้ด้วย × ที่แสดงตลอด)
+- **ตัวเลือกสี**: กางในส่วน Appearance เฉพาะตอนกดช่องสี กดช่องเดิมอีกครั้งหรือกด Esc เพื่อพับ (Esc ปิดตัวเลือกสีก่อนจะยกเลิกการเลือก layer) ค่าเริ่มต้นและตอนเปลี่ยน layer จะพับไว้ ส่วน Character และ Data จึงอยู่ใกล้ด้านบน Hue/Saturation, Brightness, Alpha, Hex, ดูดสีจากหน้าจอ (Pick from screen), ปุ่มคืนสีเดิม, **My colors** (บันทึกสีที่ใช้บ่อย ลบได้ด้วย × ที่แสดงตลอด)
 
 ### 12.7 การผูกข้อมูล (Data)
 
@@ -723,7 +723,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
   | Event | When scene starts · When scene ends · When value changes · When value is empty · When other value changes · When other value is empty |
   | Watch layer | เมื่อเป็น "other …": เลือก layer ที่จะดู |
   | Play | In · Out · Out → In |
-  | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe มีทิศทาง) |
+  | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe มีทิศทาง) **Slide เลื่อนอย่างเดียว ไม่มี Fade** ถ้าอยากได้ทั้งสองอย่างให้เพิ่ม event Fade แยก ส่วน Scale และ Blur ยังมี Fade |
 - ตัวอย่าง: ชื่อฮีโร่เปลี่ยน (When value changes) → Out → In แบบ Slide
 - Space = เล่น animation ของ scene, ปุ่ม Play ในแถบ Preview
 

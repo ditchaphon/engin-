@@ -77,6 +77,6 @@ events: [{ on: 'change', other: '', play: 'outin', fx: 'slide', dir: 'right', du
 
 - `on`: `change` (ค่าตัวเองเปลี่ยน), `otherChange` (ค่าของ layer `other` เปลี่ยน), `empty` (ค่าตัวเองว่าง), `otherEmpty` (ค่าของ layer `other` ว่าง), `start` (เริ่ม scene ตอน `show`), `end` (จบ scene ตอน `hide` หรือเปลี่ยนไป scene อื่น)
 - `play`: `in`, `out`, `outin` (ค่าเก่าออกแล้วค่าใหม่เข้า)
-- `fx`: `fade`, `slide`, `pop`, `scale`, `wipe`, `blur`
+- `fx`: `fade`, `slide`, `pop`, `scale`, `wipe`, `blur` (`slide` changes position only, opacity stays as it is)
 - `dir`: `right`, `left`, `up`, `down`, `up-right`, `up-left`, `down-right`, `down-left` (ทิศที่เคลื่อนที่ไป; `wipe` ใช้แค่ 4 ทิศ)
 - `hide()` จะรอให้ event `end` เล่นจบก่อนแล้วค่อยซ่อน

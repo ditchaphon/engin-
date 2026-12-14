@@ -232,7 +232,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .cp-f .in{flex:1;min-width:0;width:100%;padding-left:6px;padding-right:4px}
 .cp-hexrow{display:grid;grid-template-columns:auto minmax(0,1fr) 76px;gap:6px;align-items:center;font-size:11px;color:var(--mute)}
 .cp-hexrow>span{font-weight:600}.cp-hexrow .in{width:100%}
-.cpin{display:grid;gap:8px;padding:8px;border-radius:6px;background:#1f1f1f;border:1px solid #333}
+.cpin{display:grid;gap:8px;padding:8px;border-radius:6px;background:#1f1f1f;border:1px solid #333}.cpin[hidden]{display:none}
 .cpw{display:grid;gap:8px}
 .cpin .cp-sb{width:150px;height:150px;margin:0 auto}.cpin .cp-side{flex:none;width:46px}
 .cpin .cp-hexrow{grid-template-columns:auto minmax(0,1fr) 64px}
@@ -571,6 +571,8 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .tplv{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:repeating-conic-gradient(#3a3a3a 0 25%,#2e2e2e 0 50%) 0 0/12px 12px;pointer-events:none}
 .tplc.blank .tplv{background:#1e1e1e}
 .tplm.multi .tplv{position:relative}.tplm.multi .tplc[aria-selected=true] .tplv::before{content:"✓";position:absolute;top:6px;right:6px;z-index:3;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;box-shadow:0 1px 4px #0008}
+.tplempty{display:flex;flex-direction:column;gap:6px;justify-content:center;aspect-ratio:16/9;padding:14px;border:1px dashed #444;border-radius:4px;color:var(--mute);font-size:12px;text-align:center}.tplempty b{color:var(--ink);font-size:13px}
+.tplhint{margin:0;color:var(--mute);font-size:12px}.tplhint[hidden]{display:none}
 .tplpicked{margin:0 0 4px;padding-left:20px;display:grid;gap:4px;color:var(--ink);font-size:12px}.tplpicked:empty{display:none}
 .tplbtns .btn.pri:disabled{opacity:.45;cursor:default}
 .tplc.blank .tplv::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;font-size:34px;font-weight:200;color:#777}
@@ -1485,12 +1487,15 @@ function openColor(anchor,hex,alpha,opt){if(CP.el&&CP.opt&&CP.opt.anchor===ancho
  d.addEventListener('keydown',ev=>{if(ev.key==='Escape'||ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();const a=CP.opt&&CP.opt.anchor;closeColor();if(a)a.focus();}});
  setTimeout(()=>document.addEventListener('pointerdown',cpOutside,true));}
 // inline picker in Properties › Appearance: always open, edits the colour chosen in its tabs (Fill / Stroke / Shadow)
-let CPK='color',CPI=null,CPO=null;
+let CPK='color',CPI=null,CPO=null,CPOPEN=false,CPSEL=null;
 const cpLab=(k,e)=>k==='color'?(e.kind==='text'?'Color':'Fill'):k==='scol'?'Stroke':k==='shc'?'Shadow':k;
 function mountInlineCP(){CPI=null;const box=$('#ins .cpin');if(!box||!S.sel)return;const e=byId(S.sel);if(!e)return;
  const ks=[...$('#ins').querySelectorAll('[data-cpick]')].map(b=>b.dataset.cpick);if(!ks.length){box.remove();return;}
+ if(S.sel!==CPSEL){CPSEL=S.sel;CPOPEN=false;}
+ if(!CPOPEN||!ks.includes(CPK)){CPOPEN=false;box.hidden=true;box.innerHTML='';$('#ins').querySelectorAll('[data-cpick]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-expanded','false');});return;}
+ box.hidden=false;
  if(!ks.includes(CPK))CPK=ks[0];const k=CPK,a=ALPHA[k];
- $('#ins').querySelectorAll('[data-cpick]').forEach(b=>b.classList.toggle('on',b.dataset.cpick===k));
+ $('#ins').querySelectorAll('[data-cpick]').forEach(b=>{b.classList.toggle('on',b.dataset.cpick===k);b.setAttribute('aria-expanded',String(b.dataset.cpick===k));});
  box.innerHTML=(ks.length>1?`<div class="cpk" role="tablist">${ks.map(x=>`<button type="button" role="tab" data-cpk="${x}" aria-selected="${x===k}" class="${x===k?'on':''}">${cpLab(x,e)}</button>`).join('')}</div>`:'')+'<div class="cpw"></div>';
  const sw=$(`#ins [data-cpick="${k}"]`),oid=S.sel+'|'+k;if(!CPO||CPO.id!==oid)CPO={id:oid,hex:String(e[k]||'#FFFFFF').toUpperCase(),a:e[a]??1};
  CPI=cpWidget(box.querySelector('.cpw'),e[k]||'#FFFFFF',e[a]??1,{orig:CPO,
@@ -1502,9 +1507,11 @@ function mountInlineCP(){CPI=null;const box=$('#ins .cpin');if(!box||!S.sel)retu
   box.addEventListener('click',ev=>{const t=ev.target.closest('[data-cpk]');if(t){CPK=t.dataset.cpk;mountInlineCP();}ev.stopPropagation();});
   ['input','change','contextmenu'].forEach(n=>box.addEventListener(n,ev=>ev.stopPropagation()));}}
 {const _ri=renderIns;renderIns=function(){_ri();mountInlineCP();};}
+// Esc closes the open colour picker first (before Esc deselects the layer)
+addEventListener('keydown',ev=>{if(ev.key!=='Escape'||!CPOPEN||document.querySelector('.modal'))return;ev.preventDefault();ev.stopImmediatePropagation();CPOPEN=false;mountInlineCP();},true);
 // colour chips in Properties: pick which colour the inline picker edits (popover only if there is no inline picker)
 $('#ins').addEventListener('click',ev=>{const b=ev.target.closest('[data-cpick]');if(!b||!S.sel)return;const e=byId(S.sel);if(!e)return;const k=b.dataset.cpick,a=ALPHA[k];
- if($('#ins .cpin')){CPK=k;mountInlineCP();return;}
+ if($('#ins .cpin')){if(CPOPEN&&CPK===k)CPOPEN=false;else{CPOPEN=true;CPK=k;}mountInlineCP();return;}
  openColor(b,e[k]||'#FFFFFF',e[a]??1,{change:(hx,al)=>{begin();e[k]=hx;e[a]=al;const hi=$(`#ins [data-hex="${k}"]`);if(hi)hi.value=hx;const ai=$(`#ins [data-alpha="${a}"]`);if(ai)ai.value=Math.round(al*100);b.style.setProperty('--c',rgba(hx,al));renderStage();renderFS();},
   done:()=>{pend=false;S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();renderTree();}});});
 // typing in the hex / % boxes of a colour row keeps the inline picker in step
@@ -1772,12 +1779,13 @@ function browseTemplates(start){const cats=['All',...new Set(TEMPLATES.map(t=>t.
   '<div class="tplbody"><section class="tplmain"><div class="tpll">Templates <em></em></div><div class="tplg" role="listbox" aria-label="Templates"></div></section>'+
   '<aside class="tplside"><div class="tpll">'+(start?'Selected':'Details')+'</div><div class="tplpv"></div>'+(start?'<ol class="tplpicked"></ol>':'<label class="f">Name<input class="in" data-tn spellcheck="false"></label>')+
   (start?'':'<dl class="tplmeta"><dt>Size</dt><dd>'+S.cw+' × '+S.ch+' px</dd><dt>Layers</dt><dd data-tl></dd></dl>')+
-  '<div class="tplbtns"><button class="btn" data-x>'+(start?'Skip':'Cancel')+'</button><button class="btn pri" data-go>Create</button></div></aside></div></div>';
+  (start?'<p class="tplhint">Choose at least one template to create scenes, or Skip to start with an empty project.</p>':'')+'<div class="tplbtns"><button class="btn" data-x>'+(start?'Skip':'Cancel')+'</button><button class="btn pri" data-go>Create</button></div></aside></div></div>';
  const g=d.querySelector('.tplg'),nm=d.querySelector('[data-tn]');
  const fit=()=>d.querySelectorAll('.tplv').forEach(v=>{v.firstChild.style.transform='scale('+(v.clientWidth/S.cw)+')';});
  const on=id=>start?picks.includes(id):id===pick;
  const card=(id,cls)=>'<button class="tplc'+(cls||'')+'" role="option" data-tpl="'+esc(id)+'" aria-selected="'+on(id)+'">'+thumb(id)+'<b>'+esc(nameOf(id))+'</b><small>'+S.cw+' × '+S.ch+(id==='blank'?'':' · '+count(id)+' layers')+'</small></button>';
- const side=()=>{d.querySelector('.tplpv').innerHTML=thumb(pick);
+ const side=()=>{const pv=d.querySelector('.tplpv');if(start&&!picks.length)pv.innerHTML='<div class="tplempty"><b>Nothing selected yet</b><span>Click the templates you want. Each one becomes a scene.</span></div>';else pv.innerHTML=thumb(start&&!picks.includes(pick)?picks[picks.length-1]:pick);
+  if(start){const h=d.querySelector('.tplhint');if(h)h.hidden=!!picks.length;}
   if(start){d.querySelector('.tplpicked').innerHTML=picks.map(id=>'<li>'+esc(nameOf(id))+'</li>').join('');const b=d.querySelector('[data-go]');b.disabled=!picks.length;b.textContent=picks.length>1?'Create '+picks.length+' scenes':'Create';}
   else{nm.value=nameOf(pick);d.querySelector('[data-tl]').textContent=count(pick);}fit();};
  const draw=()=>{d.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-selected',b.dataset.cat===cat));const L=list();d.querySelector('.tpll em').textContent='('+L.length+')';

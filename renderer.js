@@ -154,7 +154,7 @@ function fxFrames(ev, out, node) {
   const op = node ? (getComputedStyle(node).opacity || '1') : '1';
   const show = { opacity: op, translate: '0px 0px', scale: '1', clipPath: 'inset(0 0 0 0)', filter: 'blur(0px)' };
   let hide;
-  if (fx === 'slide') { const s = out ? 1 : -1; hide = { opacity: 0, translate: `${s * dx * d}px ${s * dy * d}px` }; }
+  if (fx === 'slide') { const s = out ? 1 : -1; hide = { translate: `${s * dx * d}px ${s * dy * d}px` }; }   // slide moves only; no fade
   else if (fx === 'scale') hide = { opacity: 0, scale: '.6' };
   else if (fx === 'blur') hide = { opacity: 0, filter: 'blur(16px)' };
   else if (fx === 'wipe') { const h = dx || 0, v = h ? 0 : dy; const side = h > 0 ? (out ? 'l' : 'r') : h < 0 ? (out ? 'r' : 'l') : v > 0 ? (out ? 't' : 'b') : (out ? 'b' : 't');

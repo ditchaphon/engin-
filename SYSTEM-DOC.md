@@ -617,7 +617,7 @@ Dates on screen are always written `18 Dec 2026` (day, short month, year). Expor
   - Data source pill: `Sample data` (grey dot, no game, shows sample data), `Live data` (green dot, receiving from Detect), `File · <file name>` (previewing a snapshot file; click for "Stop using file")
   - **Preview** (Tab): shows the scene as it will look on air with all tools hidden; a bottom bar picks the scene, shows the data source, and has Play animation (Space); Esc returns
   - **Save** (Ctrl+S): shows `Saved` (disabled) when there is nothing to save
-- **First open (empty project)**: the **Choose scenes** window opens; several templates can be picked (Selected column on the right); buttons Skip / Create
+- **First open (empty project)**: the **Choose scenes** window opens; several templates can be picked (Selected column on the right); buttons Skip / Create. Before anything is picked, the Selected column shows `Nothing selected yet` (no preview) and a note under the buttons says to choose at least one template or Skip; Create stays disabled. After picking, it shows the preview and the numbered list, and Create reads `Create 2 scenes`
 
 ### 12.2 Menus
 
@@ -686,7 +686,7 @@ Header: type icon, layer name, eye, lock, followed by collapsible sections (coll
 | Animation | Event cards (12.8), Pulse + Cycle (s) | Single layer |
 
 - Multiple layers selected: shows "N layers selected" + combined Transform (differing values show "Mixed") + Animation
-- **Color picker**: Hue/Saturation, Brightness, Alpha, Hex, Pick from screen, reset to original, **My colors** (saved frequently used colors, removable with an always-visible ×)
+- **Color picker**: opens inside Appearance only when a colour swatch is clicked; clicking the same swatch again or pressing Esc closes it (Esc closes the picker before it deselects the layer). Closed by default and when the selection changes, so Character and Data stay near the top. Hue/Saturation, Brightness, Alpha, Hex, Pick from screen, reset to original, **My colors** (saved frequently used colors, removable with an always-visible ×)
 
 ### 12.7 Data binding (Data)
 
@@ -722,7 +722,7 @@ Each layer can have several binding cards. One card = "data → what it's used f
   | Event | When scene starts · When scene ends · When value changes · When value is empty · When other value changes · When other value is empty |
   | Watch layer | For "other …" events: the layer to watch |
   | Play | In · Out · Out → In |
-  | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe have a direction) |
+  | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe have a direction). **Slide only moves the layer, with no fade**; add a separate Fade event if both are wanted. Scale and Blur still fade |
 - Example: hero name changes (When value changes) → Out → In with Slide
 - Space plays the scene's animation; Play button in the Preview bar
 
