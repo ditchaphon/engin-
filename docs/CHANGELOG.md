@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-14
 
+### Repo
+- `AGENTS.md` (and `CLAUDE.md`) added: a guide for AI coding assistants with a code map, how to run and check, and the rules to keep.
+
 ### Player photos (SYSTEM-DOC 4.4, 6.2)
 - **Frame the photo**: adding a photo on a member card opens a crop step (drag, zoom, card preview) and saves a square 600 × 600 picture. (41)
 - **Photo size is stated** wherever a photo can be added: square, 600 × 600 px or larger, face in the middle. Pictures under 512 px get a warning. (42)

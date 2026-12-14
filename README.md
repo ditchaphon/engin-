@@ -9,6 +9,7 @@ This repo is a **clickable design prototype**, not the production app. Screens, 
 | 🖥️ **Try the prototype** | https://ditchaphon.github.io/engin-/ |
 | 📄 **System document (start here)** | [SYSTEM-DOC.md](SYSTEM-DOC.md) · AI-friendly: [raw](https://raw.githubusercontent.com/ditchaphon/engin-/main/SYSTEM-DOC.md) |
 | 🇹🇭 Thai version | [docs/SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md) |
+| 🤖 Using an AI assistant? | Point it at [AGENTS.md](AGENTS.md) first (Claude Code reads it through `CLAUDE.md`) |
 | 🆕 **What changed** | [docs/CHANGELOG.md](docs/CHANGELOG.md) (latest: 14 Dec 2026, player photo framing, file-only import, player-name matching, Overlay Studio fixes) |
 
 ## For developers
@@ -47,3 +48,4 @@ Open http://127.0.0.1:5600/ (or double-click `start-studio.bat` on Windows). Run
 | `docs/INTEGRATION.md` | How Overlay Studio connects to the main system |
 | `docs/UX-REVIEW.md` | UX review notes and design rationale |
 | `docs/CHANGELOG.md` | What changed, newest first |
+| `AGENTS.md`, `CLAUDE.md` | Guide for AI coding assistants: where code lives, how to run, rules to keep |
