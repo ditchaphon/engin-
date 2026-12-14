@@ -5,6 +5,12 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-14
 
+### Player photos (SYSTEM-DOC 4.4, 6.2)
+- **Frame the photo**: adding a photo on a member card opens a crop step (drag, zoom, card preview) and saves a square 600 × 600 picture. (41)
+- **Photo size is stated** wherever a photo can be added: square, 600 × 600 px or larger, face in the middle. Pictures under 512 px get a warning. (42)
+- **Photos that match no player** are listed in the import review; pick who each belongs to, or leave it out. (43)
+- Non-square photos are shown from their upper part instead of the centre. (44)
+
 ### Import teams / players (SYSTEM-DOC 6.2, 7.1)
 - **Rows come from a file only.** Upload or drop an `.xlsx` or `.csv` file. The paste box, "Paste a sample" and the sample rows are gone. The template download is now `.xlsx`. (34, 36)
 - **Step 1 is "Add file".** The drop area shows the file name and how many rows were read, with Change… and ×. Next stays disabled until rows are read. Back from the review keeps the file. (36)

@@ -9,7 +9,7 @@ This repo is a **clickable design prototype**, not the production app. Screens, 
 | 🖥️ **Try the prototype** | https://ditchaphon.github.io/engin-/ |
 | 📄 **System document (start here)** | [SYSTEM-DOC.md](SYSTEM-DOC.md) · AI-friendly: [raw](https://raw.githubusercontent.com/ditchaphon/engin-/main/SYSTEM-DOC.md) |
 | 🇹🇭 Thai version | [docs/SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md) |
-| 🆕 **What changed** | [docs/CHANGELOG.md](docs/CHANGELOG.md) (latest: 14 Dec 2026, file-only import, player-name matching, Overlay Studio fixes) |
+| 🆕 **What changed** | [docs/CHANGELOG.md](docs/CHANGELOG.md) (latest: 14 Dec 2026, player photo framing, file-only import, player-name matching, Overlay Studio fixes) |
 
 ## For developers
 

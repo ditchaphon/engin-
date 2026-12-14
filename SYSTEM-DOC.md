@@ -202,6 +202,8 @@ One form for both: entering a game by hand, and correcting a saved game.
   | Main players | Add player | The 5 starters, used in games and stats |
   | Substitutes | Add substitute | Can have an in-game position |
   | Coach | Add coach | No in-game position; the name field is "Nickname"; photo has a gold ring |
+- **Player photo spec**: square, **600 × 600 px or larger**, PNG / JPG / WebP, face in the middle (head and shoulders). Shown wherever a photo can be added. Pictures that are not square are shown from their upper part (`background-position: 50% 20%`), where faces usually are
+- **Adding a photo on a member card** opens **Frame the photo**: a 280 px square with a round guide (as on the card); drag to move, slider or mouse wheel to zoom (1–4×); a small preview of the card circle; the file name and size; a warning when the picture is under 512 px. **Use photo** saves a 600 × 600 picture (PNG stays PNG for transparency, others JPEG 90 %). **Choose another…** picks a different file. A tall picture starts framed near the top
 - Member card: photo (click to change), In-game name, Real name, **team role** dropdown (Main player / Substitute / Coach, grey) and **in-game position** dropdown (Top / Jungle / Mid / Bot / Support, green; not shown for Coach), ✕ remove button (asks to confirm)
 - Changing the role moves the card to the new group immediately + toast "Kite moved to Substitutes"
 - Data order: Main players always first (`sortSquad`), because other parts read the first 5 as the starters
@@ -468,10 +470,11 @@ Every import has 2 steps: **1 · Choose the data (folders, or a file) → 2 · R
    - Team detail: `In-game name, Real name, Position, Role`
    - **Download template** gives `.xlsx`, so Thai names open correctly in Excel
    - A file that isn't `.xlsx` / `.csv`, or has no rows: toast, nothing changes
-   - Player photos (optional), each picture named after the in-game name, e.g. `Raiden.png` (PNG, JPG or WebP): **Choose a folder…**, or drop pictures / a folder on the photos area. Other files are ignored. Uses the browser's own file picker, so it works on Windows, Mac and the web version
+   - Player photos (optional), each picture named after the in-game name, e.g. `Raiden.png` (PNG, JPG or WebP; square, 600 × 600 px or larger): **Choose a folder…**, or drop pictures / a folder on the photos area. Other files are ignored. Uses the browser's own file picker, so it works on Windows, Mac and the web version
    - The real app copies the matched photos into the tournament's `assets\` folder on import
    - **Matching player names** (photo ↔ player, and "already in the team" ↔ update): compare in-game names after Unicode NFKC, lower case, and removing spaces and symbols. Letters of every script (Thai with its vowel and tone marks) and digits are kept, so `Kid1` ≠ `Kid2` and `ไรเดน` ≠ `ไรเด้น`, while `Master Ton` = `master_ton.png`. Hero, item and clip names keep their own matching (Latin letters only)
 2. Review step: shows the file name and row count; grouped by team; each row has a checkbox, photo, name, team role, position and result
+   - **Photos that matched no player** are listed under the rows (orange box) with their file name and a menu: **Leave out** or a player from the file. Choosing a player gives them that photo (replacing a name-matched one); the photo stays in the list so the choice can be changed. Imported photos are not cropped; the real app should offer the same framing step later from the member card
    - `New` / `Updates` (name already in the team → update, no duplicate) / `New team` label
    - Teams page, rows without a Team ID (e.g. the players template uploaded here): an orange bar `9 rows have no Team ID. This looks like the players template. Put them in [Choose a team… ▾]`. The list has every team plus **New team…** (Team ID + Team name fields; an ID already in use shows `That ID is taken – choose it from the list instead` and the rows stay off). After a choice the rows join that team and become importable; rows that have their own Team ID keep it
    - Orange row = needs checking: unknown Role or Position (position set to `top (default)`), missing name, or missing Team ID (the last two can't be imported)

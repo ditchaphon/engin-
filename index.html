@@ -378,7 +378,7 @@ td.cb{background:#9cc3ff0d}td.cr{background:#ffa3ae0d}th.cb{color:var(--blue);bo
 .rc-role select option{background:#1f1f1f;color:#fff;text-transform:none}
 .rc-x{width:24px;height:24px;border-radius:6px;border:0;background:none;color:#777;font-size:12px;opacity:0;transition:opacity .15s}
 .rc:hover .rc-x,.rc-x:focus{opacity:1}.rc-x:hover{background:#3a2020;color:var(--red)}
-.rc-face{position:relative;width:76px;height:76px;border-radius:50%;border:0;background-size:cover;background-position:center;color:#fff;font-size:24px;font-weight:900;overflow:hidden;cursor:pointer;margin-bottom:8px;box-shadow:0 0 0 3px #1c1c1c,0 0 0 4px #3a3a3a}
+.rc-face{position:relative;width:76px;height:76px;border-radius:50%;border:0;background-size:cover;background-position:50% 20%;color:#fff;font-size:24px;font-weight:900;overflow:hidden;cursor:pointer;margin-bottom:8px;box-shadow:0 0 0 3px #1c1c1c,0 0 0 4px #3a3a3a}
 .rc-face span{position:absolute;left:0;right:0;bottom:0;top:auto;height:22px;display:grid;place-items:center;padding-bottom:2px;background:#000b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;transition:height .15s}.rc-face:hover span,.rc-face:focus-visible span{height:100%;padding:0;font-size:11px}
 .rc-ign,.rc-name{width:100%;box-sizing:border-box;text-align:center;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--ink);font:inherit;padding:3px 6px}
 .rc-ign{font-size:16px;font-weight:800}.rc-name{font-size:12.5px;color:var(--mute)}
@@ -663,6 +663,15 @@ kbd{font-family:inherit}
 .mlist label{display:flex;align-items:center;gap:10px;background:#1c1c1c;border-radius:6px;padding:8px 12px;cursor:pointer}
 .mlist input{accent-color:var(--acc)}
 .mfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+/* photo crop: square output, round guide like the member card */
+.modal.cropw{width:600px}.crop{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.cropv{position:relative;width:280px;height:280px;overflow:hidden;border-radius:8px;background:#111;cursor:grab;touch-action:none;user-select:none}
+.cropv.drag{cursor:grabbing}.cropv img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
+.cropv::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #000a;outline:2px solid #fff8;outline-offset:-2px;pointer-events:none}
+.crops{display:grid;gap:12px;font-size:13px}.crops input[type=range]{width:100%}.crops .warn{color:var(--warn,#e8a23a)}
+.cropm{display:flex;gap:12px;align-items:center}.cropm #cpP{width:48px;height:48px;border-radius:50%;background:#333 center/cover;flex:none}
+.tium{margin-top:12px;padding:10px 12px;border:1px solid #5a4a2a;border-radius:8px;background:#2a241a}
+.tium .row{display:flex;gap:10px;align-items:center;margin-top:8px}.tium .tirf{flex:none}.tium .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* every button is always shown (none appear only on hover) */
 @media all{
  .rc-x,.folder .fa,.aopt-m,.ovt tr .rm,.ob-clr{opacity:1!important}
@@ -795,7 +804,7 @@ video.pth{display:block}
 .tirt{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:13px}.tirt:first-child{margin-top:0}
 .tirr{display:grid;grid-template-columns:18px 34px minmax(0,1fr) 110px 80px minmax(0,180px);gap:10px;align-items:center;padding:6px 10px;border-radius:8px;background:#232323;cursor:pointer}
 .tirr input{width:16px;height:16px;accent-color:var(--acc)}.tirr.off{opacity:.45}.tirr.warn{background:#2a2213}
-.tirf{width:34px;height:34px;border-radius:50%;background:#3a4a5a center/cover;display:grid;place-items:center;font-size:11px;font-weight:800}
+.tirf{width:34px;height:34px;border-radius:50%;background:#3a4a5a 50% 20%/cover;display:grid;place-items:center;font-size:11px;font-weight:800}
 .tirp{font-size:11.5px;font-weight:700;color:#ccc}.tirp.pos{text-transform:uppercase;color:var(--acc);letter-spacing:.05em}
 .tirs small{font-size:12px;color:var(--mute)}.tirs .ok{color:var(--acc)}.tirs .iss{color:#f3c26b}
 
@@ -923,7 +932,7 @@ function download(name, text){ const a = document.createElement('a'); a.href = U
 const csv = rows => rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g,'""')}"` : c).join(',')).join('\n');
 
 /* modal, confirm, popover */
-function modal(html, wire){ $('#modal').classList.remove('wide'); $('#modal').innerHTML = html; $('#scrim').classList.add('show'); wire && wire(); }
+function modal(html, wire){ $('#modal').classList.remove('wide', 'cropw'); $('#modal').innerHTML = html; $('#scrim').classList.add('show'); wire && wire(); }
 function closeModal(){ $('#scrim').classList.remove('show'); }
 $('#scrim').onclick = e => { if (e.target.id === 'scrim') closeModal(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closePop(); } });
@@ -958,6 +967,36 @@ function pop(anchor, items, o = {}){
   if (o.focus) btns[0]?.focus();
 }
 addEventListener('click', e => { if (popEl && !popEl.contains(e.target) && !e.target.closest('.more')) closePop(); });
+// member photo: pick a file, then frame the face; saved as a square 600 × 600 picture
+const PHOTO_PX = 600, PHOTO_HINT = 'Square picture, 600 × 600 px or larger, face in the middle';
+function cropPhoto(src, name, cb){
+  const img = new Image(); img.onload = () => {
+    const W = img.naturalWidth, H = img.naturalHeight, V = 280, base = V / Math.min(W, H); let z = 1, x = 0, y = 0;
+    // start on the top part of a tall picture (faces are usually there), centred across
+    const clamp = () => { const s = base * z; x = Math.min(0, Math.max(V - W * s, x)); y = Math.min(0, Math.max(V - H * s, y)); };
+    x = (V - W * base) / 2; y = H > W ? -(H * base - V) * .15 : (V - H * base) / 2; clamp();
+    const small = Math.min(W, H) < 512;
+    modal(`<h2>Frame the photo</h2><div class="crop"><div class="cropv" id="cpV"><img id="cpI" src="${src}" alt=""></div>
+      <div class="crops"><span class="sub">Drag the picture so the face sits in the circle. Use the slider or the mouse wheel to zoom.</span>
+        <label>Zoom<input type="range" id="cpZ" min="1" max="4" step="0.01" value="1"></label>
+        <div class="cropm"><span id="cpP"></span><span class="sub">How it looks on the team card</span></div>
+        <span class="sub">${esc(name || '')} · ${W} × ${H} px</span>${small ? `<span class="warn">This picture is small (under 512 px), so it may look blurry. ${PHOTO_HINT}.</span>` : `<span class="sub">Saved as ${PHOTO_PX} × ${PHOTO_PX} px.</span>`}</div></div>
+      <div class="mfoot"><button class="btn ghost" id="cpAgain">Choose another…</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="cpOk">Use photo</button></div>`, () => {
+      $('#modal').classList.add('cropw'); const v = $('#cpV'), im = $('#cpI'), zr = $('#cpZ'), pv = $('#cpP');
+      const out = () => { const c = document.createElement('canvas'), k = PHOTO_PX / V, s = base * z; c.width = c.height = PHOTO_PX; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+        g.drawImage(img, -x / s, -y / s, V / s, V / s, 0, 0, PHOTO_PX, PHOTO_PX); return c.toDataURL(/png|webp/i.test(name || '') ? 'image/png' : 'image/jpeg', .9); };
+      const show = () => { clamp(); const s = base * z; im.style.width = W * s + 'px'; im.style.height = H * s + 'px'; im.style.transform = `translate(${x}px,${y}px)`;
+        const sz = 48 * W * s / V; pv.style.backgroundSize = `${sz}px ${48 * H * s / V}px`; pv.style.backgroundPosition = `${48 * x / V}px ${48 * y / V}px`; pv.style.backgroundImage = `url(${src})`; };
+      const zoomAt = (nz, cx = V / 2, cy = V / 2) => { nz = Math.min(4, Math.max(1, nz)); const r = nz / z; x = cx - (cx - x) * r; y = cy - (cy - y) * r; z = nz; zr.value = z; show(); };
+      zr.oninput = () => zoomAt(+zr.value);
+      v.onwheel = e => { e.preventDefault(); const b = v.getBoundingClientRect(); zoomAt(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - b.left, e.clientY - b.top); };
+      v.onpointerdown = e => { v.setPointerCapture(e.pointerId); v.classList.add('drag'); const sx = e.clientX - x, sy = e.clientY - y;
+        v.onpointermove = m => { x = m.clientX - sx; y = m.clientY - sy; show(); };
+        v.onpointerup = v.onpointercancel = () => { v.onpointermove = null; v.classList.remove('drag'); }; };
+      $('#cpAgain').onclick = () => pickImage((u, n) => cropPhoto(u, n, cb));
+      $('#cpOk').onclick = () => { const u = out(); closeModal(); cb(u); };
+      show(); $('#cpOk').focus(); });
+  }; img.onerror = () => toast(`Could not open ${name || 'that picture'}`); img.src = src; }
 function pickImage(cb){ const f = $('#filePick'); f.value = ''; f.onchange = () => { const file = f.files[0]; if (!file) return; const r = new FileReader(); r.onload = () => cb(r.result, file.name); r.readAsDataURL(file); }; f.click(); }
 
 /* =================================================================== navigation */
@@ -1923,7 +1962,7 @@ async function readXlsx(file){
 async function rowsFromFile(f){ if (!SHEET_RE.test(f.name)) throw new Error(`${f.name} is not an Excel or CSV file`);
   return /\.xlsx$/i.test(f.name) ? readXlsx(f) : (await f.text()).replace(/^﻿/, ''); }
 function photoSet(files, label){ const map = {}, imgs = files.filter(f => IMG_RE.test(f.name));
-  imgs.forEach(f => { const u = URL.createObjectURL(f); BLOB_NAMES[u] = f.name; const k = ignKey(f.name.replace(/\.[^.]+$/, '')); if (k) map[k] = u; });
+  imgs.forEach(f => { const u = URL.createObjectURL(f); BLOB_NAMES[u] = f.name; const k = ignKey(f.name.replace(/\.[^.]+$/, '')) || f.name; map[k] = u; });
   return imgs.length ? { name: label || '', n: imgs.length, map } : null; }
 const photoLabel = d => { if (typeof d === 'string') return clipName(d); const n = `${d.n} photo${d.n === 1 ? '' : 's'}`; return d.name ? `${d.name} · ${n}` : n; };
 
@@ -1936,7 +1975,7 @@ function openTeamImport(into, done, text = '', photoDir = '', srcFile = ''){
     <div class="dropz fz ${text ? 'has' : ''}" id="tiDrop">${text
       ? `<div class="fz-file"><span class="fz-ic">${ICO.imp}</span><span class="fz-t"><b>${esc(srcFile || 'Rows')}</b><span class="sub">${nRows} row${nRows === 1 ? '' : 's'} read</span></span><button class="btn ghost sm" id="tiFile" type="button">Change…</button><button class="rmx" id="tiFX" aria-label="Remove file">×</button></div>`
       : `<div class="fz-empty"><b>Drop the .xlsx or .csv file here</b><span class="sub">or</span><button class="btn line sm" id="tiFile" type="button">${ICO.imp}Upload file…</button><button class="btn txt" id="tiTpl" type="button">Download template</button></div>`}<div class="dropmsg">Drop the file to read its rows</div></div>
-    <div class="lbl" style="margin-top:14px">Player photos <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· optional · each picture named after the in-game name, e.g. Raiden.png</span></div>
+    <div class="lbl" style="margin-top:14px">Player photos <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· optional · each picture named after the in-game name, e.g. Raiden.png · square, 600 × 600 px or larger, face in the middle</span></div>
     <div class="impdirs dropz" id="phDrop">${photoDir ? `<div class="impdir"><span title="${esc(typeof photoDir === 'string' ? photoDir : photoLabel(photoDir))}">${esc(photoLabel(photoDir))}</span><button class="rmx" id="tiPhX" aria-label="Remove photos">×</button></div>`
       : `<div class="row" style="gap:8px"><button class="btn line sm" id="tiPh" type="button">Choose a folder…</button><span class="sub">or drop pictures or a folder here</span></div>`}<div class="dropmsg">Drop pictures or a folder</div></div>
     <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tiGo" ${nRows > 0 ? '' : 'disabled'}>Next: check →</button></div>`, () => {
@@ -1969,9 +2008,11 @@ async function teamImportReview(into, done, text, photoDir, srcFile = ''){
   const cell = (r, k) => idx[k] >= 0 ? (r[idx[k]] || '').trim() : '';
   let photos = {};
   if (photoDir?.map) photos = { ...photoDir.map };
-  else if (photoDir) { try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(photoDir) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) (await r.json()).files.forEach(f => { const k = ignKey(f.name.replace(/\.[^.]+$/, '')); if (k) photos[k] = f.path; }); } catch {} }
+  else if (photoDir) { try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(photoDir) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) (await r.json()).files.forEach(f => { const k = ignKey(f.name.replace(/\.[^.]+$/, '')) || f.name; photos[k] = f.path; }); } catch {} }
   // one row = one member; problems are shown, not guessed silently
   // rows without a Team ID (e.g. the players template used on the Teams page) can all be put in one team
+  const give = {};   // ignKey(player) → photo key, for pictures whose file name matches no one
+  const photoFile = k => { const u = photos[k]; return BLOB_NAMES[u] || String(u).split(/[\\/]/).pop(); };
   const fill = { tag: '', name: '', isNew: false }, nNoTag = into ? 0 : rows.filter(r => !cell(r, 'tag')).length;
   const build = () => rows.map((r, n) => {
     const ign = cell(r, 'ign'), posRaw = cell(r, 'pos'), sqRaw = cell(r, 'sq'), sq = SQ_ALIAS[sqRaw.toLowerCase()] ?? null, pos = POS_ALIAS[posRaw.toLowerCase()] ?? (posRaw ? null : '');
@@ -1982,7 +2023,7 @@ async function teamImportReview(into, done, text, photoDir, srcFile = ''){
     if (sq === null) issues.push(`Role “${sqRaw}” is not Main player, Substitute or Coach`);
     if (pos === null) issues.push(`Position “${posRaw}” is unknown`);
     const ex = ign && t?.members.find(m => ignKey(m.ign) === ignKey(ign));
-    return { n: n + 1 + (head ? 1 : 0), tag, tname: into ? into.name : own ? cell(r, 'tname') : fill.name || (t?.name ?? ''), ign, name: cell(r, 'name'), sq: sq ?? 'main', pos: sq === 'coach' ? '' : pos || '', issues, exists: !!ex, newTeam: !into && !!tag && !t, photo: (ign && photos[ignKey(ign)]) || '', on: !issues.some(i => /No /.test(i)) };
+    return { n: n + 1 + (head ? 1 : 0), tag, tname: into ? into.name : own ? cell(r, 'tname') : fill.name || (t?.name ?? ''), ign, name: cell(r, 'name'), sq: sq ?? 'main', pos: sq === 'coach' ? '' : pos || '', issues, exists: !!ex, newTeam: !into && !!tag && !t, photo: (ign && (photos[give[ignKey(ign)]] || photos[ignKey(ign)])) || '', on: !issues.some(i => /No /.test(i)) };
   });
   let items = build();
   const draw = () => {
@@ -1993,6 +2034,11 @@ async function teamImportReview(into, done, text, photoDir, srcFile = ''){
       ${fill.isNew ? `<input class="field sm" id="tiNT" placeholder="Team ID" value="${esc(fill.tag)}" style="width:90px"><input class="field sm" id="tiNN" placeholder="Team name" value="${esc(fill.name)}" style="width:160px">${fill.tag && team(fill.tag) ? '<span class="iss">That ID is taken – choose it from the list instead</span>' : ''}` : ''}</div>` : '';
     const use = items.filter(i => i.on), nAdd = use.filter(i => !i.exists).length, nUpd = use.filter(i => i.exists).length, nIss = items.filter(i => i.issues.length).length;
     const byTeam = {}; items.forEach(i => (byTeam[i.tag || '—'] ??= []).push(i));
+    const named = new Set(items.filter(i => i.ign).map(i => ignKey(i.ign))), loose = Object.keys(photos).filter(k => !named.has(k));   // stays listed after it is given, so it can be changed
+    const who = items.filter(i => i.ign).map(i => [ignKey(i.ign), i]).filter((x, n, a) => a.findIndex(y => y[0] === x[0]) === n);
+    const looseBox = loose.length ? `<div class="tium"><b>${loose.length} photo${loose.length === 1 ? '' : 's'} matched no player.</b> <span class="sub">The file name must be the in-game name. Pick who each one belongs to, or leave it out.</span>
+      ${loose.map(k => `<div class="row"><span class="tirf" style="background-image:url('${clipUrl(photos[k])}')"></span><span class="fn" title="${esc(photoFile(k))}">${esc(photoFile(k))}</span>
+        <select class="field sm" data-give="${esc(k)}"><option value="">Leave out</option>${who.map(([g, i]) => `<option value="${esc(g)}" ${give[g] === k ? 'selected' : ''}>${esc(i.ign)}${i.photo && give[g] !== k ? ' (replace photo)' : ''}</option>`).join('')}</select></div>`).join('')}</div>` : '';
     modal(`<h2>Import ${into ? 'players' : 'teams and players'}</h2>
       <p class="steps">1 · Add file<span>→</span><b>2 · Check</b></p>
       <p class="sub" style="margin:-4px 0 14px">${srcFile ? `<b>${esc(srcFile)}</b> · ` : ''}${items.length} row${items.length === 1 ? '' : 's'}${photoDir ? (typeof photoDir === 'string' ? ` · photos from <b>${esc(photoLabel(photoDir))}</b>` : ` · <b>${esc(photoLabel(photoDir))}</b> to match`) : ''}</p>
@@ -2002,10 +2048,11 @@ async function teamImportReview(into, done, text, photoDir, srcFile = ''){
           <span class="tirf" style="${i.photo ? `background-image:url('${clipUrl(i.photo)}')` : ''}">${i.photo ? '' : esc(initials(i.ign || '?'))}</span>
           <span class="vtx"><b>${esc(i.ign || '(no name)')}</b><small>${esc(i.name || '')}</small></span>
           <span class="tirp">${SQUADS.find(x => x[0] === i.sq)[3]}</span><span class="tirp pos">${i.sq === 'coach' ? '—' : esc(i.pos || 'top (default)')}</span>
-          <span class="tirs">${i.issues.length ? `<small class="iss">${i.issues.map(esc).join('<br>')}</small>` : i.exists ? '<small>Updates</small>' : '<small class="ok">New</small>'}</span></label>`).join('')}`).join('')}</div>
+          <span class="tirs">${i.issues.length ? `<small class="iss">${i.issues.map(esc).join('<br>')}</small>` : i.exists ? '<small>Updates</small>' : '<small class="ok">New</small>'}</span></label>`).join('')}`).join('')}</div>${looseBox}
       <div class="mfoot"><button class="btn ghost" id="tiBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tiOk" ${use.length ? '' : 'disabled'}>${[teamsNew.length && `Add ${teamsNew.length} team${teamsNew.length === 1 ? '' : 's'}`, nAdd && `${teamsNew.length ? 'add' : 'Add'} ${nAdd} new member${nAdd === 1 ? '' : 's'}`, nUpd && `${teamsNew.length || nAdd ? 'update' : 'Update'} ${nUpd}`].filter(Boolean).join(', ') || 'Import'}</button></div>`, () => {
       $('#modal').classList.add('wide');
       $$('[data-ti]').forEach(x => x.onchange = () => { items[+x.dataset.ti].on = x.checked; draw(); });
+      $$('[data-give]').forEach(x => x.onchange = () => { const k = x.dataset.give; Object.keys(give).forEach(g => { if (give[g] === k) delete give[g]; }); if (x.value) give[x.value] = k; items = build(); draw(); });
       const tf = $('#tiFill'); if (tf) tf.onchange = () => { fill.isNew = tf.value === '+new'; fill.tag = fill.isNew ? '' : tf.value; fill.name = ''; items = build(); draw(); $(fill.isNew ? '#tiNT' : '#tiFill')?.focus(); };
       const nt = $('#tiNT'), nn = $('#tiNN'); if (nt) { const upd = () => { fill.tag = nt.value.trim().toUpperCase().replace(/[^A-Z0-9_.-]/g, ''); fill.name = nn.value.trim(); items = build(); draw(); };
         nt.onchange = upd; nn.onchange = upd; }
@@ -2050,7 +2097,7 @@ PAGES.teamdetail = () => {
   <div class="roster">
     ${list.map(([p, i]) => `<div class="rc ${k}">
       <div class="rc-top"><button class="rc-x" data-mdel="${i}" aria-label="Remove ${esc(p.ign || 'player')}" title="Remove">✕</button></div>
-      <button class="rc-face" data-mph="${i}" style="${p.photo ? `background-image:url(${p.photo})` : `background-color:${t.color}`}" title="Change photo">${p.photo ? '' : esc(initials(p.ign || '?'))}<span>Photo</span></button>
+      <button class="rc-face" data-mph="${i}" style="${p.photo ? `background-image:url(${p.photo})` : `background-color:${t.color}`}" title="${p.photo ? 'Change photo' : 'Add photo'} – ${PHOTO_HINT}">${p.photo ? '' : esc(initials(p.ign || '?'))}<span>Photo</span></button>
       <input class="rc-ign" data-m="${i}.ign" value="${esc(p.ign)}" placeholder="${k === 'coach' ? 'Nickname' : 'In-game name'}" aria-label="${k === 'coach' ? 'Nickname' : 'In-game name'}">
       <input class="rc-name" data-m="${i}.name" value="${esc(p.name)}" placeholder="Add real name" aria-label="Real name">
       <span class="rc-sels">
@@ -2100,7 +2147,7 @@ PAGES.teamdetail = () => {
   $$('[data-m]').forEach(el => el.onchange = () => { const [i, k] = el.dataset.m.split('.'); const m = t.members[+i]; m[k] = el.value; save();
     if (k === 'squad') { if (m.squad !== 'coach' && !m.role) m.role = 'top'; sortSquad(t); render(); toast(`${m.ign || 'Player'} moved to ${SQUADS.find(x => x[0] === m.squad)[1]}`); return; }
     if (k === 'ign' && !m.photo) render(); });
-  $$('[data-mph]').forEach(b => b.onclick = () => { const m = t.members[+b.dataset.mph]; pickImage(url => { m.photo = url; render(); flashSaved(); }); });
+  $$('[data-mph]').forEach(b => b.onclick = () => { const m = t.members[+b.dataset.mph]; pickImage((u, n) => cropPhoto(u, n, url => { m.photo = url; render(); flashSaved(); })); });
 };
 
 /* =================================================================== assets */
