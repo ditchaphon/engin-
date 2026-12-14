@@ -124,19 +124,19 @@ Buttons: Cancel / **Create** (opens the new tournament, toast "Tournament create
   | Team ranking | #, Team, Games, W, L, WR, Kills/g, Deaths/g, Gold/g | Win rate, then wins |
   | Player ranking | #, Player, Team, Role, Games, WR, K/D/A, KDA, Score, Most played | Average score |
   | Hero ranking | #, Hero, Picks, Win rate, Bans (top 15) | Picks, then bans |
-- Hero ranking has a **Full table** switch: all heroes with Σ, W, L, WR, %T (picked in % of games), Blue picks, Blue WR, Red picks, Red WR, Bans, Blue bans, Red bans; click a header to sort
+- Hero ranking has a **Full table** switch: all heroes with Σ, W, L, WR, %T (picked in % of games), Blue picks, Blue WR, Red picks, Red WR, Bans, Blue bans, Red bans; click a header to sort. The header row stays visible while the table scrolls. Blue and red columns get a light side tint and a coloured header; the numbers stay in the normal text colour (red numbers read as "bad")
 - No games yet: "No saved games yet. Rankings fill in after the first game is saved." + **Create a game**
 
 ### 4.3 Match
 
 - Filters: All teams, Any picked hero, Any banned hero, Any date (or Custom range…), **Clear all**, and an Export button (Excel/CSV of the games in the list)
 - Buttons: **Add result manually**, **+ New match**
-- Table: Team A, score, Team B, Format (BO3/BO5), Date (click the header to change the order), Status (Not started / In progress in blue / Finished), Open button and `···` (Remove match / Restore match; a removed match is hidden but its games stay in the rankings)
+- Table: Team A, score, Team B, Format (BO3/BO5), Date (`18 Dec 2026`, click the header to change the order), Status (Not started / In progress in blue / Finished), Open button and `···` (Remove match / Restore match; a removed match is hidden but its games stay in the rankings)
 - Pagination (Previous / 1 / 2 / Next)
 
 #### 4.3.1 Create match (`newmatch`)
 
-- Fields: **Team A** VS **Team B** (team IDs), **Best of** 1 / 3 / 5 / 7 (default 3), **Start date**
+- Fields: **Team A** VS **Team B** (logo next to each; options read `FS · FullSense`, ID then full name), **Best of** 1 / 3 / 5 / 7 (default 3), **Start date** (date picker, with the date written out next to it, e.g. `9 Dec 2026`)
 - Red notes under the form: "Choose two different teams." (buttons disabled) · "This match already exists. Create opens it instead of making a second one." (same teams, date and format)
 - Buttons: **Create & set up game 1** (→ Create game in Match Controller) / **Create only** (→ Match detail, toast "Match created")
 - Fewer than 2 teams: "Add at least two teams first." + **Go to Teams**
@@ -147,7 +147,7 @@ Buttons: Cancel / **Create** (opens the new tournament, toast "Tournament create
 - Actions: live → **● Open controller**; not finished → **Add game by hand** + **Set up game n ›** (disabled with the tooltip "Another game is live" while another game runs); finished → none
 - `···`: Edit match · Remove match / Restore match
 - Scoreboard: both logos, score `2 – 0`, the losing side dimmed once finished; under it `BO3 · First to 2 wins · 2 Dec 2026`
-- **Games** table: Game, Blue, Red, Draft (hero icons of all 10 picks), Winner (+ "edited" tag), Time. A game without a winner shows "Unfinished" / "Not counted". Click a row → Game detail
+- **Games** table: Game, Blue, Red, Draft (hero icons of all 10 picks; each side in its own tinted box with a blue / red left edge, `vs` between them), Winner (+ "edited" tag), Time. A game without a winner shows "Unfinished" / "Not counted". Click a row → Game detail
 - No games: "No games played yet."
 - **Edit match** dialog: Best of (`BO3 · first to 2`; locked once a game is played, with the note "The format is locked because N games have been played."), Date; Cancel / Save
 
@@ -156,13 +156,13 @@ Buttons: Cancel / **Create** (opens the new tournament, toast "Tournament create
 - Title: `BAC vs HN · Game 1` + "edited by hand" tag when edited; **Edit all fields** (→ 4.3.4); `···` → Delete game (confirm "… is deleted for good. Rankings change.")
 - Summary line: winner · duration · date · BO
 - Two boxes (Blue, Red), the winner marked **Won**, ban icons in the box header
-- Table: role (TOP/JUN/MID/BOT/SUP), Player, Hero (icon + name), K/D/A, Gold (`7.1k`), Score, Spell and Ench. (only when any player has them), Items (icons)
+- Table: role (Top / Jungle / Mid / Bot / Support), Player, Hero (icon + name), K/D/A, Gold (`7.1k`), Score, Spell and Ench. (only when any player has them), Items (icons)
 
 #### 4.3.4 Add result manually / Edit all fields (`manual`)
 
 One form for both: entering a game by hand, and correcting a saved game.
 
-- Title row: **Cancel**, **Save game**
+- **Cancel** and **Save game** sit in a save bar fixed to the bottom-right, the same place as Save changes on Team detail. The bar's text says what saving does (`Not saved yet` / `Changes mark this game "edited by hand"`)
 - Top box
   | Field | Add manually | Edit all fields |
   | --- | --- | --- |
@@ -172,7 +172,8 @@ One form for both: entering a game by hand, and correcting a saved game.
   | Winner | Dropdown (Choose…) | Locked 🔒 (read from the game) |
   | Duration | `mm:ss` | Locked 🔒 |
   | Date | Date picker | Date picker |
-- One box per side: **Bans** (4 hero dropdowns), then 5 rows with Role, Name (pre-filled from the team's main players), Hero, K, D, A, Gold, Score, Spell, Ench., Items (6 dropdowns)
+- One box per side: **Bans** (4 hero search fields), then 5 rows with Role, Name (pre-filled from the team's main players), Hero, K, D, A, Gold, Score, Spell, Ench., Items (6 item search fields in 2 rows of 3, so the table fits a 1440 px screen without scrolling sideways)
+- Hero, ban and item fields are **search fields**: type to filter the list. Hero and ban fields show the hero icon. A name that isn't in the list is refused (toast `"Xyz" is not in the hero list`) and the field goes back to its old value. A saved value is always shown as it is, even if it isn't in the list (it must never show as "—" and get lost on save)
 - Save without a winner: toast "Choose the winner"
 - Saved games are marked `edited` ("edited by hand"). Toasts: "Game 3 saved" / 'Game updated – marked "edited by hand"'
 - No match exists: "Create a match first." + **+ New match**
@@ -200,7 +201,7 @@ One form for both: entering a game by hand, and correcting a saved game.
   | Main players | Add player | The 5 starters, used in games and stats |
   | Substitutes | Add substitute | Can have an in-game position |
   | Coach | Add coach | No in-game position; the name field is "Nickname"; photo has a gold ring |
-- Member card: photo (click to change), In-game name, Real name, **team role** dropdown (Main player / Substitute / Coach, grey) and **in-game position** dropdown (top / jungle / mid / bot / support, green; not shown for Coach), ✕ remove button (asks to confirm)
+- Member card: photo (click to change), In-game name, Real name, **team role** dropdown (Main player / Substitute / Coach, grey) and **in-game position** dropdown (Top / Jungle / Mid / Bot / Support, green; not shown for Coach), ✕ remove button (asks to confirm)
 - Changing the role moves the card to the new group immediately + toast "Kite moved to Substitutes"
 - Data order: Main players always first (`sortSquad`), because other parts read the first 5 as the starters
 
@@ -220,7 +221,8 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 
 **Create game**
 
-- Left column **Matches to play** (unfinished only): both teams, current score, `Game n · BO3`; **+ New match** below
+- The three parts are numbered: **1 Choose the match**, **2 Check the sides**, **3 Scenes**
+- Left column **1 Choose the match** (unfinished only): both teams, current score, `Game n · BO3`; **+ New match** below
 - Right box for the chosen match
   - Autosave found: banner "This game has an autosave at mm:ss." **Restore** / **Start fresh**
   - `Game 3 · BO3 · first to 2 wins · 18 Dec 2026`
@@ -233,7 +235,9 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 
 **Live: header**
 
-- `BAC vs HN`, `Game 3 · BO3 · date · 12:48 (clock) · ● Detecting / Detect off · Autosaved 4s ago` (a copy is saved every 10 s)
+- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (clock) · ● Detecting / Detect off · Autosaved 4s ago` (a copy is saved every 10 s)
+- The header (with On air status and **End & save**) stays at the top while the page scrolls
+- The whole Controller tab fits a 1440 × 900 screen without scrolling: the monitors shrink with the window height
 - On-air status: `On air · <scene>` or `Nothing on air`; **End & save** button
 - If the open Detection / Overlay Studio profile differs from the tournament's: banner "Detection has X open, this tournament uses Y." **Switch**
 - Tabs **Controller** / **Live data**
@@ -243,10 +247,10 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 | Area | Content |
 | --- | --- |
 | Detection | Steps from Detection Studio (default: Ban / Pick → Gameplay (Battle Stats) → Summary), current step "Detecting now", done steps ✓. **AUTO** switch = follow the game screen; clicking a step holds it there ("Held here") and turns AUTO off. **Start detect / Stop detect**, **↻** Refresh detection (confirm: names and players are sent again; the clock keeps running) |
-| Monitors | **PREVIEW** → **OUTPUT** (shows "OUTPUT · ON AIR" in red when live), both render the real scene |
+| Monitors | **PREVIEW** → **OUTPUT** (shows "OUTPUT · ON AIR" in red when live), both render the real scene. The labels and scene name are always drawn above the scene |
 | Scene buttons | Thumbnail per selected scene, keys **1–9**; click = load into Preview (with the chosen transition) |
-| Output button | `Output ▶ <scene>` **Space** puts Preview on air. On air: `● On air <scene> · Clear Esc` takes it off. If Clean output isn't running, it opens full screen first |
-| Transition ▾ | Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (Video file, Cut at ms). Length in ms for Fade / Fade to black / Slide |
+| Output button | Ready: accent green (`--acc`, dark text) `Output ▶ <scene>` **Space** puts Preview on air. On air: solid red (`--live`, white text, pulsing white dot) `● On air <scene> · Clear Esc` takes it off. Red is used only while on air. If Clean output isn't running, it opens full screen first |
+| Transition ▾ | Under the Output button. Opens downward so it never covers the scene buttons. Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (Video file, Cut at ms). Length in ms for Fade / Fade to black / Slide |
 | Clean output ▾ | Chip `Clean output · Window / Display 2` or `Clean output off`. Popover: Running / Not running, **Show as** In a window / Full screen, **Monitor** (full screen), size · background · **Change** (→ Settings), **Start clean output / Stop** |
 
 **Clean output** = `output.html`, a separate window ("NREL Engine – Clean output") that shows only the on-air scene for OBS Window Capture. Background and size come from Settings. If the browser blocks the window: toast "allow pop-ups for this page".
@@ -261,7 +265,7 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 **End & save game n** (dialog)
 
 - **Detected matches** (only when several match ids were seen): radio list with "seen at mm:ss", the last marked "latest"
-- **Winner**: two big buttons BLUE / RED. Filled from the MVP badge when Detect saw the Summary screen ("Filled in from the MVP badge. Check it before saving."), otherwise "Detection didn't see the Summary screen. Choose the winner."
+- **Winner**: two big buttons, Blue side (blue border) and Red side (red border), each with the team logo, `BLUE SIDE` / `RED SIDE` and the ID. The chosen one fills with its side colour and shows a **Winner** label. Filled from the MVP badge when Detect saw the Summary screen ("Filled in from the MVP badge. Check it before saving."), otherwise "Detection didn't see the Summary screen. Choose the winner."
 - **Duration** (mm:ss, editable)
 - Buttons: **Close without saving** (red text, confirm; kept as an autosave that Create game offers to restore) · **Keep playing** · **Save game** (disabled until a winner is chosen)
 - Save: the game is written with the first 5 main players of each team, detection stops, → Match detail, toast "Game 3 saved – BAC wins"
@@ -462,7 +466,8 @@ Every import has 2 steps: **1 · Choose / paste data → 2 · Review**, and the 
 2. Review step: grouped by team; each row has a checkbox, photo, name, team role, position and result
    - `New` / `Updates` (name already in the team → update, no duplicate) / `New team` label
    - Orange row = needs checking: unknown Role or Position (position set to `top (default)`), missing name, or missing Team ID (the last two can't be imported)
-   - Button `Import 10 members and 1 team`
+   - The button uses the same words as the summary above it, e.g. `Add 1 team, add 9 new members, update 1`
+   - The step line `1 · Paste rows → 2 · Check` stays on the review step
 3. From Team detail: results go into the draft copy; the user must press Save changes (toast says "press Save to keep them")
 
 ---
@@ -523,13 +528,15 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | `--card` | `#2a2a2a` | Cards |
 | `--field` / `--line` | `#3a3a3a` | Inputs, lines |
 | `--ink` | `#f2f2f2` | Primary text |
-| `--mute` | `#a8a8a8` | Secondary text |
-| `--acc` | `#d2ff6a` | Accent (primary buttons, in-game position, tournament name) |
+| `--mute` | `#a8a8a8` | Secondary text. Any grey that carries information must reach 4.5:1 on its background (at least `#8f8f8f` on `#1b1b1b`); darker greys only for lines and dividers |
+| `--acc` | `#d2ff6a` | Accent (primary buttons, in-game position, tournament name, Output button when ready) |
 | `--accInk` | `#141414` | Text on the accent color |
 | `--red` | `#ff5a5a` | Delete, danger |
-| `--live` | `#e5383f` | Live status |
+| `--live` | `#e5383f` | Live status, Output button while on air |
 | `--blue` / `--redt` | `#9cc3ff` / `#ffa3ae` | Blue / Red side |
 | Warning orange | `#f3c26b` on `#2a2213` | Unsaved changes, rows needing review, Looks like … |
+
+Dates on screen are always written `18 Dec 2026` (day, short month, year). Exports may use `dd/mm/yyyy`.
 
 ### 9.2 Typography
 
@@ -546,10 +553,13 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | Modal (`wide` for review steps) | Title, `1 · … → 2 · …` for multi-step flows; footer: Back on the left, Cancel + primary on the right |
 | Confirm | Question as title, consequence as text, confirm button names the action (red if dangerous) |
 | Pop menu (`···`, chip ▾) | Command list; dangerous commands last, after a divider |
-| Toast | Short result after an action, e.g. "120 videos imported" |
+| Toast | Short result after an action, e.g. "120 videos imported". Bottom-left corner, 2 s, never covers the page's controls |
 | Seg (button group) | Choose 1 of several, e.g. List/Grid, Replace/Keep |
 | Summary chip (`vsum`) | Counts on review steps: green = fine, orange = needs review |
 | Pill select | Dropdowns on player cards (role grey, position green) |
+| Save bar | Save / Cancel for a page form, fixed to the bottom-right (Team detail, Add result manually) |
+| Search field | Picks from a long list (heroes, items): type to filter, icon beside it, refuses names not in the list |
+| Popovers | Esc closes any open popover (Transition, Clean output) without other effects |
 
 ---
 

@@ -87,14 +87,16 @@ th.sort{cursor:pointer;user-select:none}th.sort:hover{color:#fff}
 th.sorted{color:var(--acc)}
 tr.tot td{font-weight:800;border-top:2px solid var(--line);background:#202020}
 tr.click{cursor:pointer}tr.click:hover td{background:#262626}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#fff;color:#111;font-weight:700;padding:10px 18px;border-radius:6px;opacity:0;transition:.2s;pointer-events:none;z-index:60;max-width:80vw}
-.toast.show{opacity:1;transform:translateX(-50%)}
+.toast{position:fixed;left:20px;bottom:20px;transform:translateY(12px);background:#fff;color:#111;font-weight:700;padding:10px 18px;border-radius:6px;opacity:0;transition:.2s;pointer-events:none;z-index:60;max-width:min(480px,80vw);box-shadow:0 8px 24px #0008}
+.toast.show{opacity:1;transform:none}
 .tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:3px;background:#3a3a3a;text-transform:uppercase;white-space:nowrap}
 .tag.live{background:var(--live)}
 .tag.win{background:var(--acc);color:#111}
 .tag.hand{background:#5a4a1a;color:#ffd77a}
 .tag.off{background:#4a2222;color:#ff9a9a}
 .tblue{color:var(--blue)}.tred{color:var(--redt)}
+td.cb{background:#9cc3ff0d}td.cr{background:#ffa3ae0d}th.cb{color:var(--blue);box-shadow:inset 0 -2px 0 #9cc3ff66}th.cr{color:var(--redt);box-shadow:inset 0 -2px 0 #ffa3ae66}
+.hfull{overflow:auto;max-height:calc(100vh - 250px);padding:0 8px 8px}.hfull th{position:sticky;top:0;z-index:1;background:var(--panel);padding-top:12px}
 .tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .tab{border:0;background:none;height:38px;padding:0 16px;font-weight:700;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
 .tab.on{color:#fff;border-color:var(--acc)}
@@ -173,11 +175,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .nx-t{display:flex;align-items:center;gap:9px;min-width:0;font-weight:700;font-size:14px}.nx-t:last-child{flex-direction:row-reverse;text-align:right}
 .nx-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tlg{width:30px;height:30px;border-radius:7px;flex:none;background:#333 center/cover;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff}
-.nx-vs{font-size:11px;font-weight:800;color:#777}
+.nx-vs{font-size:11px;font-weight:800;color:#9a9a9a}
 .nx.quiet{color:var(--mute);font-size:13px;text-align:center;padding:16px}
 .tc-stats{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid #353535;padding-top:10px;margin-top:auto}
 .tc-stats div{display:grid;gap:0}.tc-stats b{font-size:15px;font-weight:800}.tc-stats span{font-size:11px;color:var(--mute)}
-.tc-stats .z b{color:#666}
+.tc-stats .z b{color:#8f8f8f}
 .tnew{border:1.5px dashed #444;border-radius:14px;display:grid;place-content:center;justify-items:center;gap:6px;min-height:200px;background:none;color:var(--mute);cursor:pointer;transition:border-color .15s,color .15s,background .15s}
 .tnew:hover{border-color:var(--acc);color:var(--ink);background:#d2ff6a08}
 .tnew .pl{width:44px;height:44px;border-radius:50%;background:#2d2d2d;display:grid;place-items:center;font-size:24px;color:var(--acc);margin-bottom:4px}
@@ -209,7 +211,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .pk-crumbs button:last-child{color:#fff;font-weight:600}.pk-crumbs i{color:#555;font-style:normal;font-size:12px}
 .pk-main{display:grid;grid-template-columns:190px 1fr;min-height:0;border-top:1px solid #333;border-bottom:1px solid #333}
 .pk-side{background:#1d1d1d;padding:10px 8px;overflow:auto;border-right:1px solid #333}
-.pk-side h4{margin:10px 8px 6px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#777}.pk-side h4:first-child{margin-top:2px}
+.pk-side h4{margin:10px 8px 6px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}.pk-side h4:first-child{margin-top:2px}
 .pk-side button{display:flex;align-items:center;gap:9px;width:100%;height:32px;border:0;background:none;color:#d6d6d6;border-radius:6px;padding:0 9px;font-size:13px;text-align:left}
 .pk-side button svg{width:15px;height:15px;color:#8a8a8a;flex:none}
 .pk-side button:hover{background:#2a2a2a}.pk-side button.on{background:#d2ff6a1a;color:var(--acc)}.pk-side button.on svg{color:var(--acc)}
@@ -219,7 +221,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .pk-row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-row em{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--acc);background:#d2ff6a18;padding:2px 7px;border-radius:999px}
 .pk-row:hover{background:#2c2c2c}.pk-row.sel{background:#d2ff6a22;box-shadow:inset 0 0 0 1px #d2ff6a66}
-.pk-empty{padding:40px 10px;text-align:center;color:#777;font-size:13px}
+.pk-empty{padding:40px 10px;text-align:center;color:#9a9a9a;font-size:13px}
 .pk-ft{display:flex;align-items:center;gap:12px;padding:14px 20px}
 .pk-pick{flex:1;min-width:0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk-pick b{color:#eee;font-weight:600}
 .pk-pick.warn b{color:#ffcf6b}
@@ -235,7 +237,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .hbar .srch:focus{outline:none;border-color:var(--acc)}
 .split{display:inline-flex}.split .btn:first-child{border-radius:5px 0 0 5px}.split .btn+.btn{border-radius:0 5px 5px 0;padding:0 10px;border-left:1px solid #00000033}
 .tsec{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;margin:6px 0 12px;display:flex;gap:8px;align-items:center}
-.tsec b{font-weight:600;color:#666}
+.tsec b{font-weight:600;color:#9a9a9a}
 .tsec+.tgrid,.tgrid+.tsec{margin-top:0}.tgrid+.tsec{margin-top:30px}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .tc{position:relative;background:var(--card);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;border:2px solid transparent;cursor:pointer;text-align:left;transition:border-color .12s,transform .12s}
@@ -253,7 +255,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .next small{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
 .next b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.next b i{font-style:normal;color:var(--mute);font-weight:600;margin:0 6px}
 .next span{font-size:12px;color:var(--mute)}.next.quiet b{font-size:13px;font-weight:600;color:var(--mute)}
-.cnt{font-size:12px;color:#bbb;display:flex;gap:6px;flex-wrap:wrap}.cnt .z{color:#666}.cnt .d{color:#555}
+.cnt{font-size:12px;color:#bbb;display:flex;gap:6px;flex-wrap:wrap}.cnt .z{color:#8f8f8f}.cnt .d{color:#555}
 .tempty{max-width:440px;margin:12vh auto 0;text-align:center;display:grid;gap:12px;justify-items:center}
 .tempty .ic{width:64px;height:64px;border-radius:16px;background:var(--card);display:grid;place-items:center;font-size:30px;color:var(--acc)}
 .tempty h2{justify-content:center;margin:6px 0 0}.tempty p{margin:0}
@@ -294,17 +296,18 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .ptable tr.mr.open td{background:#262626}
 .ptable tr.gr td{background:#1b1b1b;font-size:13px;padding-top:8px;padding-bottom:8px}.ptable tr.gr td:first-child{padding-left:42px;color:var(--mute)}
 .ptable tr.gr:hover td{background:#212121}.ptable tr.gr{cursor:pointer}
-.ptable tr.gx td{background:#1b1b1b;color:#777;font-size:12.5px;padding-left:42px}
+.ptable tr.gx td{background:#1b1b1b;color:#a0a0a0;font-size:12.5px;padding-left:42px}
 .mx{display:inline-grid;place-items:center;width:20px;color:#888;font-size:11px;transition:transform .15s}.open .mx{transform:rotate(90deg)}
 .mteams{display:flex;align-items:center;gap:10px;font-weight:800;white-space:nowrap}.mteams>span:not(.sc){display:inline-flex;align-items:center;gap:8px}.mteams>span>*{flex:none}.mteams .sc{font-size:15px;font-weight:900;min-width:42px;text-align:center}
 .mteams .lose{color:#888}
-.mst{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}.mst.live{color:var(--red)}.mst.done{color:#c8c8c8}.mst.wait{color:#888}.mst.prog{color:var(--blue)}
+.mst{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}.mst.live{color:var(--red)}.mst.done{color:#c8c8c8}.mst.wait{color:#9a9a9a}.mst.prog{color:var(--blue)}
 .mact{display:flex;gap:6px;justify-content:flex-end}
 .ptable tr.mr.removed td{opacity:.5}
 .pfoot{display:flex;align-items:center;gap:12px;margin-top:12px}
 .scsum{margin:12px 0 0;font-size:14px;line-height:1.5}
 .cg-wrap{display:grid;grid-template-columns:300px minmax(0,860px);gap:20px;align-items:start}
 .cg-list{display:flex;flex-direction:column;gap:6px}
+.stn{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:7px;border-radius:50%;background:var(--acc);color:var(--accInk);font-size:11px;font-weight:900;letter-spacing:0;vertical-align:-1px}
 .cg-lh{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 4px 2px}
 .cg-m{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border-radius:10px;border:1px solid transparent;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .cg-m:hover{border-color:#444}.cg-m.on{border-color:var(--acc);background:#262b1c}.cg-m .sub{font-size:12px}
@@ -380,7 +383,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#262626}
 .rc-ign,.rc-name{width:100%;box-sizing:border-box;text-align:center;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--ink);font:inherit;padding:3px 6px}
 .rc-ign{font-size:16px;font-weight:800}.rc-name{font-size:12.5px;color:var(--mute)}
 .rc-ign:hover,.rc-name:hover{border-color:#3d3d3d}.rc-ign:focus,.rc-name:focus{outline:0;border-color:var(--acc);background:#1c1c1c}
-.rc-ign::placeholder{color:#666}.rc-name::placeholder{color:#5c5c5c}
+.rc-ign::placeholder{color:#8a8a8a}.rc-name::placeholder{color:#7f7f7f}
 .rc.add{justify-content:center;gap:10px;background:transparent;border:1.5px dashed #444;color:#aaa;font-weight:700;font-size:13px;cursor:pointer}
 .rc.add .pl{width:48px;height:48px;border-radius:50%;background:#2a2a2a;display:grid;place-items:center;font-size:26px;font-weight:300;color:var(--acc)}
 .rc.add:hover{border-color:var(--acc);color:#fff}
@@ -394,8 +397,8 @@ h2 .mst{font-size:12px;margin-left:4px}
 .sb-meta{color:var(--mute);font-size:13px;margin-top:10px}
 .ptable tr.pr{cursor:pointer}.ptable tr.pr:hover td{background:#262626}
 .ptable .tm{display:flex;align-items:center;gap:8px;font-weight:800}
-.draft{display:inline-flex;gap:3px;padding-left:8px;border-left:3px solid}.draft.b{border-color:#6fa8ff}.draft.r{border-color:#ff7b7b}.draft .no{color:#666}
-.draft i{width:6px}.draft .hc.sm{width:24px;height:24px}.draft .ban{filter:grayscale(1);opacity:.55}
+.draft{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-left:3px solid;border-radius:3px}.draft.b{border-color:#6fa8ff;background:#6fa8ff14}.draft.r{border-color:#ff7b7b;background:#ff7b7b14}.draft .no{color:#8f8f8f}
+.draft i{width:6px}.dvs{font-size:11px;font-weight:800;color:#9a9a9a}.draft .hc.sm{width:24px;height:24px}.draft .ban{filter:grayscale(1);opacity:.55}
 
 .filters .lbl{min-width:120px}
 .gres{display:flex;flex-direction:column;gap:8px}
@@ -442,7 +445,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .folder{display:flex;align-items:center;gap:8px;background:#232323;border-radius:5px;padding:6px 10px;font-size:12px}
 .folder span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ccc}
 .folder{padding:9px 12px;font-size:13px}.folder .fic{width:15px;height:15px;color:#777;flex:none}
-.folder span b{color:#eee;font-weight:700}.folder span em{font-style:normal;color:#777;font-size:12px;margin-left:6px}
+.folder span b{color:#eee;font-weight:700}.folder span em{font-style:normal;color:#9a9a9a;font-size:12px;margin-left:6px}
 .folder small{color:var(--mute);font-size:12px;white-space:nowrap}
 .folder .fa{opacity:0;padding:0 6px;height:auto}.folder:hover .fa,.folder:focus-within .fa{opacity:1}.folder .dngt{color:var(--red)}
 .aopt-w{display:flex;align-items:center;border-radius:6px}.aopt-w:hover{background:#262626}.aopt-w.on{background:#3b3b3b}
@@ -454,7 +457,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .adv summary{cursor:pointer;padding:10px 0;font-weight:700;font-size:13px;list-style:none;display:flex;gap:10px;align-items:center}
 .adv summary::-webkit-details-marker{display:none}.adv summary::before{content:'▸';color:var(--mute)}.adv[open] summary::before{content:'▾'}
 .adv summary .sub{font-weight:500;font-size:12px}.adv[open]{padding-bottom:12px}
-.adv .hint{display:block;font-size:11px;color:#777;font-weight:500;text-transform:none;letter-spacing:0;margin:2px 0 4px}
+.adv .hint{display:block;font-size:11px;color:#9a9a9a;font-weight:500;text-transform:none;letter-spacing:0;margin:2px 0 4px}
 .ftabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .ftabs button{height:28px;padding:0 10px;border-radius:14px;border:1px solid #3d3d3d;background:#2a2a2a;color:#ccc;font-weight:600;font-size:12.5px}
 .ftabs button small{color:var(--mute);margin-left:3px}.ftabs button.on{background:#e8e8e8;color:#111;border-color:#e8e8e8}.ftabs button.on small{color:#555}
@@ -464,7 +467,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .ovth{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:6px;background:#111;cursor:pointer;overflow:hidden}
 .ovth.card{width:34px;height:60px}.ovth .hc,.ovth .item{width:100%;height:100%;border-radius:0}
 .ovth:hover{box-shadow:0 0 0 2px var(--acc)}.ovth.empty{background:#2a2a2a;border:1px dashed #555;color:#888;font-size:18px}
-.okey{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;color:#8a8a8a;text-transform:none;letter-spacing:0;font-weight:500}
+.okey{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;color:#9a9a9a;text-transform:none;letter-spacing:0;font-weight:500}
 .okey input{border:0;background:none;color:#a8a8a8;font:inherit;padding:1px 3px;border-radius:3px;width:150px;max-width:100%;min-width:0}.okey input:hover,.okey input:focus{background:#2a2a2a;color:#ddd;outline:none}
 .okey.diff,.okey.diff input{color:#f3c26b}
 
@@ -484,7 +487,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 
 /* controller */
 .ctl{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
-.ctl-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.ctl-top{display:flex;align-items:center;gap:12px;margin:-22px -28px 14px;padding:14px 28px 12px;flex-wrap:wrap;position:sticky;top:-22px;z-index:15;background:var(--bg);border-bottom:1px solid var(--line)}
 .ctl-top .ttl{font-size:22px;font-weight:800}
 .ctl-top .sp{flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;background:#333;font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}
@@ -500,7 +503,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .sides{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
 .side-b,.side-r{border-radius:6px;padding:8px;text-align:center;font-weight:800}
 .side-b{background:#16294a;color:var(--blue)}.side-r{background:#4a1620;color:var(--redt)}
-.mon{display:grid;grid-template-columns:1fr 32px 1fr;gap:10px;align-items:center;max-width:980px}
+.mon{display:grid;grid-template-columns:1fr 32px 1fr;gap:10px;align-items:center;max-width:min(980px,calc((100vh - 400px) * 3.56 + 42px))}
 .monarrow{display:grid;place-items:center;color:#555;font-size:22px}
 .oflow{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.oflow b{width:18px;height:18px;border-radius:50%;background:#333;color:#ddd;display:grid;place-items:center;font-size:10px}.oflow i{font-style:normal;margin:0 4px;color:#555}
 .airst{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-weight:700;font-size:13px;margin-right:6px}.airst i{width:9px;height:9px;border-radius:50%;background:#555}
@@ -527,21 +530,21 @@ h2 .mst{font-size:12px;margin-left:4px}
 .setrow{display:grid;grid-template-columns:220px 1fr;gap:20px;padding:18px 0;border-top:1px solid #333}
 .setl{display:flex;flex-direction:column;gap:3px}.setl .sub{font-size:12px}
 .sethint{margin:8px 0 0;font-size:12px}
-.txpop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:20;display:flex;flex-direction:column;gap:10px;min-width:460px;padding:14px;border-radius:10px;background:#1f1f1f;border:1px solid #444;box-shadow:0 12px 32px #0009}
+.txpop{position:absolute;right:0;top:calc(100% + 8px);z-index:20;display:flex;flex-direction:column;gap:10px;min-width:460px;padding:14px;border-radius:10px;background:#1f1f1f;border:1px solid #444;box-shadow:0 12px 32px #0009}
 .txr{display:flex;align-items:center;gap:10px}.txpop .seg button{white-space:nowrap}.txl{width:52px;flex:none;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .dir4{display:inline-flex;gap:4px}.dir4 button{width:32px;height:28px;border-radius:5px;border:1px solid #444;background:#2a2a2a;color:#ddd;font-size:14px;cursor:pointer}.dir4 button.on{background:var(--acc);border-color:var(--acc);color:#111}
-.outcol{display:flex;flex-direction:column;gap:8px}
+.outcol{display:flex;flex-direction:column;gap:10px}.outcol .outbtn{flex:1 1 auto;height:auto;min-height:110px;max-height:200px}
 .clearb{width:100%;justify-content:center;gap:6px}.clearb kbd{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid #555;font-size:10px;line-height:15px}
 .outrow{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-top:12px;max-width:980px}.outrow>:first-child{flex:999 1 280px;min-width:0}.outrow>.outcol{flex:1 0 200px}
 .outrow .pages{margin-top:0}
-.outbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;height:100%;border-radius:10px;border:0;background:var(--live);color:#fff;font:inherit;cursor:pointer;box-shadow:0 4px 0 #8c1c22;transition:transform .05s,box-shadow .05s}
-.outbtn:hover:not(:disabled){filter:brightness(1.1)}.outbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #8c1c22}
+.outbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;height:100%;border-radius:10px;border:0;background:var(--acc);color:var(--accInk);font:inherit;cursor:pointer;box-shadow:0 4px 0 #7f9a3a;transition:transform .05s,box-shadow .05s}
+.outbtn:hover:not(:disabled){filter:brightness(1.1)}.outbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #7f9a3a}
 .outbtn .ob-k{font-size:17px;font-weight:900;text-transform:uppercase;letter-spacing:.05em}.outbtn .ob-n{font-size:12px;font-weight:600;opacity:.85}
-.outbtn:disabled{background:#2a2a2a;color:#777;box-shadow:none;cursor:default}
-.outbtn.live{background:#3a1416;color:#ff8a8f;box-shadow:0 0 0 1px #e5484d55 inset}
-.outbtn.live .ob-k{display:inline-flex;align-items:center;gap:8px}.outbtn.live .ob-k i{width:9px;height:9px;border-radius:50%;background:var(--live);box-shadow:0 0 0 4px #e5484d33;animation:pulse 1.2s infinite}
-.outbtn.live .ob-clr{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#ffb3b6;opacity:.75}
-.outbtn.live:hover{background:#4a191c}.outbtn.live:hover .ob-clr{opacity:1;color:#fff}
+.outbtn:disabled{background:#2a2a2a;color:#8f8f8f;box-shadow:none;cursor:default}
+.outbtn.live{background:var(--live);color:#fff;box-shadow:0 0 0 3px #e5484d40}
+.outbtn.live .ob-k{display:inline-flex;align-items:center;gap:8px}.outbtn.live .ob-k i{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff40;animation:pulse 1.2s infinite}
+.outbtn.live .ob-clr{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#fff;opacity:.85}
+.outbtn.live:hover{background:#f04a51}.outbtn.live:hover .ob-clr{opacity:1;color:#fff}
 .outbtn.live:active{transform:none}
 .takeb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;height:64px;border-radius:12px;border:1px solid #555;background:#2d2d2d;color:#fff;font:inherit;font-size:12px;font-weight:800;text-transform:uppercase;cursor:pointer}
 .takeb span{font-size:20px;line-height:1}.takeb:hover:not(:disabled){border-color:var(--live);background:#4a1518}.takeb:disabled{opacity:.35;cursor:not-allowed}
@@ -558,15 +561,15 @@ h2 .mst{font-size:12px;margin-left:4px}
 .dstep .dl{display:flex;flex-direction:column}.dstep small{font-size:11px;font-weight:600;color:var(--acc)}
 .dstep.cur{background:#262b1c}.dstep.cur .dn{background:var(--acc);border-color:var(--acc);color:#111}
 .dstep.done .dn{background:#3a4a1c;border-color:#5a7a26;color:var(--acc)}.dstep.done{color:var(--mute)}
-.txbar{display:flex;align-items:center;gap:12px;margin-top:14px}
+.txbar{display:flex;align-items:center;gap:12px;margin-top:14px}.outcol .txbar{margin-top:0;flex-direction:column;align-items:stretch;gap:4px}.outcol .txbar .tlab{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--mute)}.outcol .txwrap,.outcol .txwrap>.btn{width:100%}.outcol .txwrap>.btn{justify-content:space-between}
 .txpanel{background:#1c1c1c;border:1px solid #333;border-radius:8px;padding:10px 12px}
 .mon .scr{position:relative;aspect-ratio:16/9;background:#0b0b0b;border-radius:6px;overflow:hidden;border:2px solid #333}
 .mon .scr.pgm.air{border-color:var(--live)}
 .mon .scr iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;background:transparent}
-.mon .ml{position:absolute;left:8px;top:8px;z-index:2;font-size:11px;font-weight:800;padding:3px 8px;border-radius:3px;background:rgba(0,0,0,.7)}
+.mon .ml{position:absolute;left:8px;top:8px;z-index:5;font-size:11px;font-weight:800;padding:3px 8px;border-radius:3px;background:rgba(0,0,0,.7)}
 .mon .pgm.air .ml{background:var(--live)}
-.mon .name{position:absolute;left:8px;bottom:8px;z-index:2;font-size:12px;font-weight:700;background:rgba(0,0,0,.7);padding:2px 8px;border-radius:3px}
-.mon .none{position:absolute;inset:0;display:grid;place-items:center;color:#555;font-weight:700;font-size:13px}
+.mon .name{position:absolute;left:8px;bottom:8px;z-index:5;font-size:12px;font-weight:700;background:rgba(0,0,0,.7);padding:2px 8px;border-radius:3px}
+.mon .none{position:absolute;inset:0;display:grid;place-items:center;color:#8a8a8a;font-weight:700;font-size:13px}
 .stinger{position:absolute;inset:0;z-index:3;background:linear-gradient(110deg,transparent 30%,var(--acc) 30% 45%,#111 45% 70%,transparent 70%);background-size:300% 100%;animation:sting .8s linear forwards}
 @keyframes sting{from{background-position:100% 0}to{background-position:0 0}}
 .mon .lay{position:absolute;inset:0;overflow:hidden;background:#0b0b0b}
@@ -589,7 +592,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .pg-n{font-size:13px;font-weight:700;padding:0 3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 kbd{font-family:inherit}
 .oflow kbd,.outbtn kbd{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid #555;background:#1c1c1c;color:#ccc;font-size:10.5px;font-weight:700;line-height:16px}
-.outbtn kbd{margin-top:4px;background:#0003;border-color:#fff6;color:#fff}
+.outbtn kbd{margin-top:4px;background:#0000001a;border-color:#0006;color:var(--accInk)}.outbtn.live kbd{background:#0003;border-color:#fff8;color:#fff}
 .pg:hover{background:#2f2f2f}
 .pg.pv{border-color:#2fbf71}
 .pg.pg-air{border-color:var(--live);background:#3a1416}
@@ -630,8 +633,11 @@ kbd{font-family:inherit}
 .mform .ptable .field{width:100%}
 .mform .ptable td.k .field{width:46px}
 .mform .ptable td.g .field{width:72px}
-.mform .items{display:flex;gap:3px}
-.mform .items .field{width:92px}
+.mform .items{display:grid;grid-template-columns:repeat(3,96px);gap:3px}
+.mform .items .field{width:96px}
+.mform .ptable td.role .field{width:92px}
+.pickf{display:inline-flex;align-items:center;gap:5px}.pickf .field{width:110px}.bans .pickf .field{width:96px}
+.mform .savebar{margin-top:16px}
 .bans{display:flex;gap:6px;flex-wrap:wrap}
 .bans .field{width:120px}
 
@@ -640,10 +646,18 @@ kbd{font-family:inherit}
 .scrim.show{display:flex}
 .modal{background:#262626;border-radius:10px;padding:24px;width:540px;max-width:92vw;max-height:90vh;overflow:auto;border:1px solid #444}
 .modal h2{margin-bottom:14px}
+.tpick{display:inline-flex;align-items:center;gap:8px}.tpick .ini{border-radius:5px}
 .win{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 14px}
-.win button{height:86px;border-radius:8px;border:2px solid #444;background:#1c1c1c;font-weight:800;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.win button small{font-size:11px;color:var(--mute);font-weight:700}
-.win button.on{border-color:var(--acc);background:#2c3517}
+.win button{position:relative;height:86px;border-radius:8px;border:2px solid #444;background:#1c1c1c;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0 16px;text-align:left}
+.win button>span{display:flex;flex-direction:column;gap:2px}
+.win button small{font-size:11px;font-weight:800;letter-spacing:.04em}
+.win button .ini{border-radius:6px}
+.win button em{position:absolute;right:10px;top:10px;font-style:normal;font-size:10.5px;font-weight:800;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:#fff;color:#111}
+.win button.b{border-color:#3b5579;background:#18202c}.win button.b small{color:var(--blue)}
+.win button.r{border-color:#7a3d47;background:#2a1a1d}.win button.r small{color:var(--redt)}
+.win button.b:hover{border-color:var(--blue)}.win button.r:hover{border-color:var(--redt)}
+.win button.b.on{border-color:var(--blue);background:#24406a;box-shadow:0 0 0 3px #9cc3ff33}
+.win button.r.on{border-color:var(--redt);background:#6a2430;box-shadow:0 0 0 3px #ffa3ae33}
 .hint{font-size:12px;color:var(--acc);margin:-4px 0 14px}
 .mlist{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .mlist label{display:flex;align-items:center;gap:10px;background:#1c1c1c;border-radius:6px;padding:8px 12px;cursor:pointer}
@@ -841,6 +855,8 @@ video.pth{display:block}
 <script>
 /* =================================================================== data */
 const ROLES = ['top','jungle','mid','bot','support'];
+const roleL = r => ({ top:'Top', jungle:'Jungle', mid:'Mid', bot:'Bot', support:'Support' })[r] || r || '–';
+const roleOpts = sel => ROLES.map(r => `<option value="${r}" ${r === sel ? 'selected' : ''}>${roleL(r)}</option>`).join('');
 let HEROES = [], ITEMS = [];            // filled from the hero and item picture folders
 const HERO_PIC = {}, ITEM_PIC = {};       // normalised name -> picture files
 const normName = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -891,6 +907,7 @@ const hc = (name, cls = '', kind = 'icon') => { if (!name) return `<span class="
   return f ? `<span class="hc pic ${cls}" style="background-image:url('${picUrl(f === h[kind] ? kind : h.icon ? 'icon' : 'pick', f)}')" title="${esc(name)}"></span>`
            : `<span class="hc ${cls}" style="background:hsl(${hue(name)} 45% 38%)" title="${esc(name)}">${esc(name.replace(/[^A-Za-z]/g,'').slice(0,3))}</span>`; };
 const itm = n => { if (!n) return ''; const it = ITEM_PIC[normName(n)]; return it ? `<span class="item pic" style="background-image:url('${picUrl('item', it.file)}')" title="${esc(n)}"></span>` : `<span class="item" title="${esc(n)}">${esc(n.split(' ').map(w => w[0]).join('').slice(0,3))}</span>`; };
+const tOpts = (tags, sel) => tags.map(t => { const n = team(t)?.name; return `<option value="${esc(t)}" ${t === sel ? 'selected' : ''}>${esc(t)}${n && n !== t ? ' · ' + esc(n) : ''}</option>`; }).join('');
 const opts = (list, sel, blank) => (blank !== undefined ? `<option value="">${esc(blank)}</option>` : '') + list.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
 function ini(tag, size = 64){ const t = S.tour && team(tag); const st = `width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px;background-color:${t?.color || '#444'};${t?.logo ? `background-image:url(${t.logo})` : ''}`; return `<div class="ini" style="${st}">${t?.logo ? '' : esc(tag.slice(0,2))}</div>`; }
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2000); }
@@ -1420,7 +1437,7 @@ PAGES.tours = () => {
       <p class="sub">A tournament keeps your teams, players, match schedule and results in one place.</p><div class="row">${acts}</div></div></div>`;
   } else {
     const up = S.tours.filter(t => tourStatus(t).rank < 4).length;
-    $('#page').innerHTML = `<div class="tm"><div class="tm-head"><div><h2>Your tournaments</h2><div class="sub">${plural(S.tours.length, 'tournament')}</div></div>
+    $('#page').innerHTML = `<div class="tm"><div class="tm-head"><div><h2>Your tournaments</h2><div class="sub">${plural(S.tours.length + (S.sim.tourMissing ? 1 : 0), 'tournament')}</div></div>
       ${S.tours.length >= 6 ? `<div class="tm-act"><input class="srch" id="tq" type="search" placeholder="Search" value="${esc(S.ui.tq || '')}" aria-label="Search tournaments"></div>` : ''}</div>
       ${banners}<div id="tgrid">${tourGrid()}</div></div>`;
     const tq = $('#tq'); if (tq) tq.oninput = () => { S.ui.tq = tq.value; $('#tgrid').innerHTML = tourGrid(); wireTourGrid(); };
@@ -1574,9 +1591,9 @@ function heroFullTable(q){
   const rows = heroStats().filter(r => r.hero.toLowerCase().includes(q)).sort((a,b) => (typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : a[key] - b[key]) * dir);
   const fmt = (k, v) => ['wr','pt','bwr','rwr'].includes(k) ? pct(v) : v;
   const sum = k => rows.reduce((s, r) => s + r[k], 0);
-  return `<div class="box" style="overflow:auto"><table><tr><th>#</th>${HERO_COLS.map(([k,l]) => `<th class="sort ${k==='hero'?'':'n'} ${k===key?'sorted':''}" data-sk="${k}">${l}${k===key ? (dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr>
-    ${rows.map((r,i) => `<tr><td>${i+1}</td><td><span class="row" style="gap:8px;flex-wrap:nowrap">${hc(r.hero,'sm')}<b>${esc(r.hero)}</b></span></td>${HERO_COLS.slice(1).map(([k]) => `<td class="n ${k.startsWith('b')&&k!=='bans'?'tblue':k.startsWith('r')?'tred':''}">${fmt(k, r[k])}</td>`).join('')}</tr>`).join('')}
-    <tr class="tot"><td></td><td>Side totals</td><td class="n">${sum('p')}</td><td></td><td></td><td></td><td></td><td class="n tblue">${sum('bp')}</td><td class="n tblue">${pct(sum('bw')/Math.max(1,sum('bp')))}</td><td class="n tred">${sum('rp')}</td><td class="n tred">${pct(sum('rw')/Math.max(1,sum('rp')))}</td><td class="n">${sum('bans')}</td><td class="n tblue">${sum('bb')}</td><td class="n tred">${sum('rb')}</td></tr>
+  return `<div class="box hfull"><table><tr><th>#</th>${HERO_COLS.map(([k,l]) => `<th class="sort ${k==='hero'?'':'n'} ${k.startsWith('b')&&k!=='bans'?'cb':k.startsWith('r')?'cr':''} ${k===key?'sorted':''}" data-sk="${k}">${l}${k===key ? (dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr>
+    ${rows.map((r,i) => `<tr><td>${i+1}</td><td><span class="row" style="gap:8px;flex-wrap:nowrap">${hc(r.hero,'sm')}<b>${esc(r.hero)}</b></span></td>${HERO_COLS.slice(1).map(([k]) => `<td class="n ${k.startsWith('b')&&k!=='bans'?'cb':k.startsWith('r')?'cr':''}">${fmt(k, r[k])}</td>`).join('')}</tr>`).join('')}
+    <tr class="tot"><td></td><td>Side totals</td><td class="n">${sum('p')}</td><td></td><td></td><td></td><td></td><td class="n cb">${sum('bp')}</td><td class="n cb">${pct(sum('bw')/Math.max(1,sum('bp')))}</td><td class="n cr">${sum('rp')}</td><td class="n cr">${pct(sum('rw')/Math.max(1,sum('rp')))}</td><td class="n">${sum('bans')}</td><td class="n cb">${sum('bb')}</td><td class="n cr">${sum('rb')}</td></tr>
   </table>
   </div>`;
 }
@@ -1635,9 +1652,9 @@ function matchPool(){
     return `<tr class="mr ${open ? 'open' : ''} ${x.removed ? 'removed' : ''}" data-mx="${x.id}">
       <td><span class="mx">▶</span></td>
       <td><span class="mteams"><span class="${sa < sb ? 'lose' : ''}">${ini(x.a, 24)} ${esc(x.a)}</span><span class="sc">${sa} – ${sb}</span><span class="${sb < sa ? 'lose' : ''}">${esc(x.b)} ${ini(x.b, 24)}</span></span></td>
-      <td>BO${x.bo}</td><td>${dmy(x.date)}</td><td>${status(x)}</td>
+      <td>BO${x.bo}</td><td>${niceDate(x.date)}</td><td>${status(x)}</td>
       <td><span class="mact"><button class="btn ${live ? 'live' : 'ghost'} sm" data-enter="${x.id}">${live ? 'Open controller' : 'Open'}</button><button class="btn ghost sm" data-sm="${x.id}" aria-label="More for this match">···</button></span></td></tr>`
-      + (open ? (gl.length ? gl.map(g => `<tr class="gr" data-game="${g.id}"><td>${gameLabel(g)}</td><td colspan="2"><span class="row" style="gap:14px;flex-wrap:nowrap">${draft(g, 'blue')}${draft(g, 'red')}</span></td>
+      + (open ? (gl.length ? gl.map(g => `<tr class="gr" data-game="${g.id}"><td>${gameLabel(g)}</td><td colspan="2"><span class="row" style="gap:10px;flex-wrap:nowrap">${draft(g, 'blue')}<span class="dvs">vs</span>${draft(g, 'red')}</span></td>
           <td>${g.win ? `<b>${esc(g.win)}</b> won` : '<span class="sub">Not counted</span>'}</td><td>${g.dur && g.dur !== '00:00' ? esc(g.dur) : '<span class="sub">—</span>'}</td><td></td></tr>`).join('')
         : `<tr class="gx"><td colspan="6">No games played yet</td></tr>`) : '');
   };
@@ -1694,12 +1711,12 @@ PAGES.newmatch = () => {
   ${tags.length < 2 ? `<div class="box empty">Add at least two teams first.<br><br><button class="btn pri" onclick="go('teams')">Go to Teams</button></div>` : `
   <div class="box" style="max-width:640px">
     <div class="row" style="gap:20px;align-items:flex-end">
-      <label class="lbl">Team A<select class="field" id="cA" style="width:160px">${opts(tags, tags[0])}</select></label><b style="padding-bottom:8px">VS</b>
-      <label class="lbl">Team B<select class="field" id="cB" style="width:160px">${opts(tags, tags[1])}</select></label>
+      <label class="lbl">Team A<span class="tpick"><span id="cAi">${ini(tags[0], 34)}</span><select class="field" id="cA" style="width:200px">${tOpts(tags, tags[0])}</select></span></label><b style="padding-bottom:8px">VS</b>
+      <label class="lbl">Team B<span class="tpick"><span id="cBi">${ini(tags[1], 34)}</span><select class="field" id="cB" style="width:200px">${tOpts(tags, tags[1])}</select></span></label>
     </div>
     <div class="row" style="margin-top:18px;gap:20px">
       <label class="lbl">Best of<select class="field" id="cBo"><option>1</option><option selected>3</option><option>5</option><option>7</option></select></label>
-      <label class="lbl">Start date<input type="date" class="field" id="cD" value="2026-12-09"></label>
+      <label class="lbl">Start date<span class="row" style="gap:10px;flex-wrap:nowrap"><input type="date" class="field" id="cD" value="2026-12-09"><span class="sub" id="cDn">${niceDate('2026-12-09')}</span></span></label>
     </div>
     <p class="sub" id="cWarn" style="color:var(--red);min-height:18px;margin:12px 0 0"></p>
     <div class="row" style="margin-top:8px"><button class="btn pri lg" id="cGo">Create &amp; set up game 1</button><button class="btn ghost" id="cOnly">Create only</button></div>
@@ -1709,8 +1726,9 @@ PAGES.newmatch = () => {
   const chk = () => { const same = $('#cA').value === $('#cB').value, d = !same && dupe();
     $('#cWarn').textContent = same ? 'Choose two different teams.' : d ? 'This match already exists. Create opens it instead of making a second one.' : '';
     $('#cGo').disabled = $('#cOnly').disabled = same; };
-  $('#cBo').onchange = $('#cD').onchange = chk;
-  $('#cA').onchange = $('#cB').onchange = chk;
+  $('#cBo').onchange = $('#cD').onchange = () => { $('#cDn').textContent = niceDate($('#cD').value); chk(); };
+  $('#cA').onchange = $('#cB').onchange = () => { $('#cAi').innerHTML = ini($('#cA').value, 34); $('#cBi').innerHTML = ini($('#cB').value, 34); chk(); };
+  $('#cD').oninput = () => { $('#cDn').textContent = niceDate($('#cD').value); };
   const make = () => { const d = dupe(); if (d) return d; const s = { id:'m' + Date.now().toString(36), a:$('#cA').value, b:$('#cB').value, bo:+$('#cBo').value, date:$('#cD').value, removed:false }; D().series.unshift(s); return s; };
   $('#cOnly').onclick = () => { const s = make(); toast('Match created'); go('matchdetail', s.id); };
   $('#cGo').onclick = () => { const s = make(); setupGame(s.id); };
@@ -1763,9 +1781,9 @@ PAGES.game = () => {
   const side = sd => `<div class="box gside ${g.win === g[sd] ? 'won' : ''}"><div class="gside-h"><h3 class="${sd==='blue'?'tblue':'tred'}">${sd} · ${esc(g[sd])}</h3>${g.win === g[sd] ? '<span class="tag win">Won</span>' : ''}
       <span class="sp"></span><span class="sub">Bans</span><span class="row" style="gap:4px;flex-wrap:nowrap">${g.bans[sd].map(b => hc(b,'sm ban')).join('')}</span></div>
     <table class="ptable"><tr><th></th><th>Player</th><th>Hero</th><th class="n">K/D/A</th><th class="n">Gold</th><th class="n">Score</th>${hasSpell ? '<th>Spell</th>' : ''}${hasEnch ? '<th>Ench.</th>' : ''}<th>Items</th></tr>
-    ${g.players[sd].map(p => `<tr><td class="sub">${p.role.slice(0,3).toUpperCase()}</td><td><b>${esc(p.name)}</b></td><td><span class="row" style="gap:6px;flex-wrap:nowrap">${hc(p.hero,'sm')}${esc(p.hero)}</span></td><td class="n">${p.k}/${p.d}/${p.a}</td><td class="n">${(p.gold/1000).toFixed(1)}k</td><td class="n">${p.score}</td>${hasSpell ? `<td>${esc(p.spell)}</td>` : ''}${hasEnch ? `<td>${esc(p.ench)}</td>` : ''}<td><span class="chips">${p.items.map(itm).join('')}</span></td></tr>`).join('')}</table></div>`;
+    ${g.players[sd].map(p => `<tr><td class="sub">${roleL(p.role)}</td><td><b>${esc(p.name)}</b></td><td><span class="row" style="gap:6px;flex-wrap:nowrap">${hc(p.hero,'sm')}${esc(p.hero)}</span></td><td class="n">${p.k}/${p.d}/${p.a}</td><td class="n">${(p.gold/1000).toFixed(1)}k</td><td class="n">${p.score}</td>${hasSpell ? `<td>${esc(p.spell)}</td>` : ''}${hasEnch ? `<td>${esc(p.ench)}</td>` : ''}<td><span class="chips">${p.items.map(itm).join('')}</span></td></tr>`).join('')}</table></div>`;
   $('#page').innerHTML = `<h2>${esc(s.a)} vs ${esc(s.b)} · ${gameLabel(g)} ${g.edited ? '<span class="tag hand">edited by hand</span>' : ''}<span class="sp"></span><button class="btn ghost sm" id="editAll">Edit all fields</button><button class="btn ghost sm" id="gMore" aria-label="More for this game" aria-haspopup="menu">···</button></h2>
-  <p class="gsum">${g.win ? `<b>${esc(g.win)}</b> won` : '<span class="sub">No result</span>'}<i>·</i>${g.dur && g.dur !== '00:00' ? esc(g.dur) : '—'}<i>·</i>${niceDate(g.date) || dmy(g.date)}<i>·</i>BO${s.bo}</p>
+  <p class="gsum">${g.win ? `<b>${esc(g.win)}</b> won` : '<span class="sub">No result</span>'}<i>·</i>${g.dur && g.dur !== '00:00' ? esc(g.dur) : '—'}<i>·</i>${niceDate(g.date) || niceDate(g.date)}<i>·</i>BO${s.bo}</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(560px,1fr))">${side('blue')}${side('red')}</div>`;
   $('#editAll').onclick = () => openManual(g);
   $('#gMore').onclick = e => { e.stopPropagation(); pop($('#gMore'), [{ label:'Delete game', danger:true, run: () => confirmBox('Delete this game?', `${gameLabel(g)} of ${esc(s.a)} vs ${esc(s.b)} is deleted for good. Rankings change.`, 'Delete', () => { D().games.splice(D().games.indexOf(g), 1); toast('Game deleted'); go('matchdetail', s.id); }) }], { right:true }); };
@@ -1784,19 +1802,19 @@ PAGES.manual = () => {
   if (!F) { $('#page').innerHTML = `<h2>Add result manually</h2><div class="box empty">Create a match first.<br><br><button class="btn pri" onclick="go('newmatch')">+ New match</button></div>`; return; }
   const s = ser(F.sid);
   const prow = (sd, p, i) => `<tr>
-    <td><select class="field sm" data-f="${sd}.${i}.role">${opts(ROLES, p.role)}</select></td>
+    <td class="role"><select class="field sm" data-f="${sd}.${i}.role">${roleOpts(p.role)}</select></td>
     <td><input class="field sm" data-f="${sd}.${i}.name" value="${esc(p.name)}" style="width:110px"></td>
-    <td><select class="field sm" data-f="${sd}.${i}.hero" style="width:120px">${opts(HEROES, p.hero, '—')}</select></td>
+    <td><span class="pickf"><span data-ic>${hc(p.hero, 'sm')}</span><input class="field sm" data-f="${sd}.${i}.hero" list="dlHero" value="${esc(p.hero)}" placeholder="Search hero" autocomplete="off"></span></td>
     <td class="k"><input class="field sm" data-f="${sd}.${i}.k" value="${p.k}"></td><td class="k"><input class="field sm" data-f="${sd}.${i}.d" value="${p.d}"></td><td class="k"><input class="field sm" data-f="${sd}.${i}.a" value="${p.a}"></td>
     <td class="g"><input class="field sm" data-f="${sd}.${i}.gold" value="${p.gold}"></td><td class="k"><input class="field sm" data-f="${sd}.${i}.score" value="${p.score}"></td>
     <td><select class="field sm" data-f="${sd}.${i}.spell">${opts(SPELLS, p.spell, '—')}</select></td>
     <td><select class="field sm" data-f="${sd}.${i}.ench">${opts(ENCH, p.ench, '—')}</select></td>
-    <td><div class="items">${p.items.map((it, j) => `<select class="field sm" data-f="${sd}.${i}.items.${j}">${opts(ITEMS, it, '—')}</select>`).join('')}</div></td></tr>`;
+    <td><div class="items">${p.items.map((it, j) => `<input class="field sm" data-f="${sd}.${i}.items.${j}" list="dlItem" value="${esc(it)}" placeholder="Item ${j + 1}" autocomplete="off" title="${esc(it)}">`).join('')}</div></td></tr>`;
   const sideBox = sd => `<div class="box" style="overflow:auto"><div class="row" style="justify-content:space-between"><h3 class="${sd==='blue'?'tblue':'tred'}" style="margin:0">${sd} · ${esc(F[sd])}</h3>
-      <div class="bans"><span class="sub">Bans</span>${F.bans[sd].map((b, j) => `<select class="field sm" data-f="bans.${sd}.${j}">${opts(HEROES, b, '—')}</select>`).join('')}</div></div>
+      <div class="bans"><span class="sub">Bans</span>${F.bans[sd].map((b, j) => `<span class="pickf"><span data-ic>${hc(b, 'sm ban')}</span><input class="field sm" data-f="bans.${sd}.${j}" list="dlHero" value="${esc(b)}" placeholder="Ban ${j + 1}" autocomplete="off"></span>`).join('')}</div></div>
     <table class="ptable" style="margin-top:10px"><tr><th>Role</th><th>Name</th><th>Hero</th><th>K</th><th>D</th><th>A</th><th>Gold</th><th>Score</th><th>Spell</th><th>Ench.</th><th>Items</th></tr>${F.players[sd].map((p, i) => prow(sd, p, i)).join('')}</table></div>`;
   const openS = D().series;
-  $('#page').innerHTML = `<div class="mform"><h2>${F.from === 'game' ? 'Edit all fields' : 'Add result manually'}<span class="sp"></span><button class="btn ghost" id="mfCancel">Cancel</button><button class="btn pri" id="mfSave">Save game</button></h2>
+  $('#page').innerHTML = `<div class="mform"><h2>${F.from === 'game' ? 'Edit all fields' : 'Add result manually'}</h2>
   <div class="box" style="margin-bottom:16px"><div class="row" style="gap:20px;align-items:flex-end">
     ${F.from === 'game' ? (() => { const m = ser(F.sid); return `<div class="lbl" title="This game belongs to this match. It cannot be moved.">Match<span class="locked"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" style="opacity:.6"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v8H3V7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z"/></svg>${m ? `${esc(m.a)} vs ${esc(m.b)} · BO${m.bo}` : '—'}</span></div>`; })()
       : `<label class="lbl">Match<select class="field sm" id="mfS">${openS.map(x => `<option value="${x.id}" ${x.id===F.sid?'selected':''}>${esc(x.a)} vs ${esc(x.b)} · BO${x.bo}</option>`).join('')}</select></label>`}
@@ -1809,8 +1827,14 @@ PAGES.manual = () => {
     <label class="lbl">Duration<input class="field sm" id="mfD" value="${esc(F.dur)}" style="width:70px"></label>`}
     <label class="lbl">Date<input type="date" class="field sm" id="mfDate" value="${F.date}"></label>
   </div></div>
-  <div class="grid">${sideBox('blue')}${sideBox('red')}</div></div>`;
-  $$('[data-f]').forEach(el => el.onchange = () => { const path = el.dataset.f.split('.'); let o = path[0] === 'bans' ? F.bans : F.players; const keys = path[0] === 'bans' ? path.slice(1) : path; for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]]; const last = keys[keys.length - 1]; o[last] = ['k','d','a','gold'].includes(last) ? (parseInt(el.value) || 0) : last === 'score' ? (parseFloat(el.value) || 0) : el.value; });
+  <div class="grid">${sideBox('blue')}${sideBox('red')}</div>
+  <div class="savebar dirty"><span class="sbt">${F.from === 'game' ? 'Changes mark this game "edited by hand"' : 'Not saved yet'}</span><button class="btn ghost sm" id="mfCancel">Cancel</button><button class="btn pri sm" id="mfSave">Save game</button></div>
+  <datalist id="dlHero">${HEROES.map(h => `<option value="${esc(h)}">`).join('')}</datalist><datalist id="dlItem">${ITEMS.map(h => `<option value="${esc(h)}">`).join('')}</datalist></div>`;
+  $$('[data-f]').forEach(el => el.onchange = () => { const path = el.dataset.f.split('.'); let o = path[0] === 'bans' ? F.bans : F.players; const keys = path[0] === 'bans' ? path.slice(1) : path; for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]]; const last = keys[keys.length - 1];
+    if (el.list) { const v = el.value.trim(), hit = [...el.list.options].map(x => x.value).find(x => x.toLowerCase() === v.toLowerCase());
+      if (v && !hit && el.list.options.length) { toast(`"${v}" is not in the ${el.list.id === 'dlItem' ? 'item' : 'hero'} list`); el.value = o[last] || ''; return; }
+      el.value = o[last] = hit || v; el.title = el.value; const ic = el.parentNode.querySelector('[data-ic]'); if (ic) ic.innerHTML = hc(el.value, path[0] === 'bans' ? 'sm ban' : 'sm'); return; }
+    o[last] = ['k','d','a','gold'].includes(last) ? (parseInt(el.value) || 0) : last === 'score' ? (parseFloat(el.value) || 0) : el.value; });
   if ($('#mfS')) $('#mfS').onchange = e => { openManual(null, e.target.value); };
   $('#mfSwap').onclick = () => { [F.blue, F.red] = [F.red, F.blue]; [F.players.blue, F.players.red] = [F.players.red, F.players.blue]; [F.bans.blue, F.bans.red] = [F.bans.red, F.bans.blue]; render(); };
   if ($('#mfW')) { $('#mfW').onchange = e => F.win = e.target.value; $('#mfD').onchange = e => F.dur = e.target.value; } $('#mfDate').onchange = e => F.date = e.target.value;
@@ -1907,7 +1931,8 @@ async function teamImportReview(into, done, text, photoDir){
     const use = items.filter(i => i.on), nAdd = use.filter(i => !i.exists).length, nUpd = use.filter(i => i.exists).length, nIss = items.filter(i => i.issues.length).length;
     const byTeam = {}; items.forEach(i => (byTeam[i.tag || '—'] ??= []).push(i));
     modal(`<h2>Import ${into ? 'players' : 'teams and players'}</h2>
-      <p class="sub" style="margin:-8px 0 14px">${items.length} row${items.length === 1 ? '' : 's'}${photoDir ? ` · photos from <b>${esc(clipName(photoDir))}</b>` : ''}</p>
+      <p class="steps">1 · Paste rows<span>→</span><b>2 · Check</b></p>
+      <p class="sub" style="margin:-4px 0 14px">${items.length} row${items.length === 1 ? '' : 's'}${photoDir ? ` · photos from <b>${esc(clipName(photoDir))}</b>` : ''}</p>
       <div class="vsum">${teamsNew.length ? `<span class="ok">+ ${teamsNew.length} new team${teamsNew.length === 1 ? '' : 's'}</span>` : ''}<span class="ok">+ ${nAdd} new member${nAdd === 1 ? '' : 's'}</span>${nUpd ? `<span>${nUpd} already in the team, updated</span>` : ''}${nIss ? `<span class="warn">${nIss} row${nIss === 1 ? '' : 's'} to check</span>` : ''}</div>
       <div class="tir">${Object.entries(byTeam).map(([tag, list]) => `<div class="tirt"><b>${esc(tag)}</b>${list[0].tname && list[0].tname !== tag ? ` <span class="sub">${esc(list[0].tname)}</span>` : ''}${list[0].newTeam ? '<span class="tag">New team</span>' : ''}</div>
         ${list.map(i => `<label class="tirr ${i.issues.length ? 'warn' : ''} ${i.on ? '' : 'off'}"><input type="checkbox" data-ti="${items.indexOf(i)}" ${i.on ? 'checked' : ''} ${i.ign && (into || i.tag) ? '' : 'disabled'}>
@@ -1915,7 +1940,7 @@ async function teamImportReview(into, done, text, photoDir){
           <span class="vtx"><b>${esc(i.ign || '(no name)')}</b><small>${esc(i.name || '')}</small></span>
           <span class="tirp">${SQUADS.find(x => x[0] === i.sq)[3]}</span><span class="tirp pos">${i.sq === 'coach' ? '—' : esc(i.pos || 'top (default)')}</span>
           <span class="tirs">${i.issues.length ? `<small class="iss">${i.issues.map(esc).join('<br>')}</small>` : i.exists ? '<small>Updates</small>' : '<small class="ok">New</small>'}</span></label>`).join('')}`).join('')}</div>
-      <div class="mfoot"><button class="btn ghost" id="tiBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tiOk" ${use.length ? '' : 'disabled'}>Import ${use.length} member${use.length === 1 ? '' : 's'}${teamsNew.length ? ` and ${teamsNew.length} team${teamsNew.length === 1 ? '' : 's'}` : ''}</button></div>`, () => {
+      <div class="mfoot"><button class="btn ghost" id="tiBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tiOk" ${use.length ? '' : 'disabled'}>${[teamsNew.length && `Add ${teamsNew.length} team${teamsNew.length === 1 ? '' : 's'}`, nAdd && `${teamsNew.length ? 'add' : 'Add'} ${nAdd} new member${nAdd === 1 ? '' : 's'}`, nUpd && `${teamsNew.length || nAdd ? 'update' : 'Update'} ${nUpd}`].filter(Boolean).join(', ') || 'Import'}</button></div>`, () => {
       $('#modal').classList.add('wide');
       $$('[data-ti]').forEach(x => x.onchange = () => { items[+x.dataset.ti].on = x.checked; draw(); });
       $('#tiBack').onclick = () => openTeamImport(into, done, text, photoDir);
@@ -1964,7 +1989,7 @@ PAGES.teamdetail = () => {
       <input class="rc-name" data-m="${i}.name" value="${esc(p.name)}" placeholder="Add real name" aria-label="Real name">
       <span class="rc-sels">
         <span class="rc-role sq" title="Squad role"><select data-m="${i}.squad" aria-label="Squad role">${SQUADS.map(([v, , , l]) => `<option value="${v}" ${v === p.squad ? 'selected' : ''}>${l}</option>`).join('')}</select></span>
-        ${k === 'coach' ? '' : `<span class="rc-role" title="Position in game"><select data-m="${i}.role" aria-label="Position in game">${ROLES.map(r => `<option value="${r}" ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select></span>`}
+        ${k === 'coach' ? '' : `<span class="rc-role" title="Position in game"><select data-m="${i}.role" aria-label="Position in game">${roleOpts(p.role)}</select></span>`}
       </span>
     </div>`).join('')}
     <button class="rc add" data-madd="${k}"><span class="pl">+</span>${addLabel}</button>
@@ -2223,15 +2248,15 @@ function setupView(){
   const sideCard = (tag, sd) => { const w = tag === s.a ? sa : sb; return `<div class="cg-side ${sd}">${ini(tag, 52)}<span class="cg-sn"><span class="cg-lab">${sd === 'blue' ? 'Blue side' : 'Red side'}</span><b>${esc(tag)}</b><span class="sub">${tn(tag)}</span></span><span class="cg-w" title="Wins in this match">${w}<small>${w === 1 ? 'win' : 'wins'}</small></span></div>`; };
   $('#page').innerHTML = `<h2>Create game</h2>
   ${list.length ? `<div class="cg-wrap">
-    <div class="cg-list"><div class="cg-lh">Matches to play</div>
+    <div class="cg-list"><div class="cg-lh"><span class="stn">1</span>Choose the match</div>
       ${list.map(x => { const [a, b] = score(x); return `<button class="cg-m ${x.id === st.sid ? 'on' : ''}" data-sid="${x.id}"><span class="row" style="gap:6px;flex-wrap:nowrap">${ini(x.a, 26)}<b>${esc(x.a)}</b><span class="sub">vs</span><b>${esc(x.b)}</b>${ini(x.b, 26)}</span><span class="sub">${a || b ? `${a}–${b} · ` : ''}Game ${nextN(x.id)} · BO${x.bo}</span></button>`; }).join('')}
       <button class="btn txt" style="margin-top:6px" onclick="go('newmatch')">+ New match</button></div>
     ${s ? `<div class="box cg">
       ${auto ? `<div class="banner" style="margin:0 0 18px">This game has an autosave at ${mmss(auto.sec)}.<span class="sp"></span><button class="btn pri sm" id="sRestore">Restore</button><button class="btn ghost sm" id="sFresh">Start fresh</button></div>` : ''}
-      <div class="cg-k">Game ${n} <span class="sub">· BO${s.bo} · first to ${wins} wins${s.date ? ' · ' + (niceDate(s.date) || dmy(s.date)) : ''}</span></div>
-      <div class="cg-vs">${sideCard(blue, 'blue')}<button class="cg-swap" id="sSwap" title="Swap sides" aria-label="Swap sides">⇄<small>Swap</small></button>${sideCard(red, 'red')}</div>
+      <div class="cg-k">Game ${n} <span class="sub">· BO${s.bo} · first to ${wins} wins${s.date ? ' · ' + niceDate(s.date) : ''}</span></div>
+      <div class="cg-lh" style="margin-bottom:8px"><span class="stn">2</span>Check the sides</div><div class="cg-vs">${sideCard(blue, 'blue')}<button class="cg-swap" id="sSwap" title="Swap sides" aria-label="Swap sides">⇄<small>Swap</small></button>${sideCard(red, 'red')}</div>
       <div class="cg-row" style="flex-direction:column;gap:10px">
-        <div class="row" style="justify-content:space-between;width:100%;flex-wrap:wrap;gap:6px 12px"><span class="cg-rl" style="width:auto">Scenes${st.all.length ? ` <span style="font-weight:600;text-transform:none;letter-spacing:0">· ${st.scenes.length} of ${st.all.length} selected</span>` : ''}</span>
+        <div class="row" style="justify-content:space-between;width:100%;flex-wrap:wrap;gap:6px 12px"><span class="cg-rl" style="width:auto"><span class="stn">3</span>Scenes${st.all.length ? ` <span style="font-weight:600;text-transform:none;letter-spacing:0">· ${st.scenes.length} of ${st.all.length} selected</span>` : ''}</span>
           ${st.all.length ? `<span class="ovlink" title="Scenes come from this Overlay Studio project and update when you open this page">Overlay project <b>${esc(S.tour.ovFrom)}</b><button class="btn txt" id="sImport">Change</button><button class="xbtn" id="sRefresh" title="Get the latest scenes" aria-label="Get the latest scenes">↻</button></span>` : '<button class="btn pri sm" id="sImport">Import from Overlay Studio</button>'}</div>
         ${st.all.length ? `<div class="scards">${st.all.map(nm => { const on = st.scenes.includes(nm); return `<button class="scard ${on ? 'on' : ''}" data-sc="${esc(nm)}" aria-pressed="${on}"><span class="scard-t"><iframe src="${frameSrc(nm)}" title="${esc(nm)}" tabindex="-1" loading="lazy"></iframe><i>${on ? '✓' : ''}</i></span><b>${esc(nm)}</b></button>`; }).join('')}</div>
           <p class="sub" style="margin:0;font-size:12px">Click a scene to turn it on or off for this game.</p>`
@@ -2257,7 +2282,7 @@ PAGES.live = () => {
   $('#page').innerHTML = `
   <div class="ctl-top">
     <div><div class="ttl"><span class="tblue">${esc(L.blue)}</span> <span class="sub">vs</span> <span class="tred">${esc(L.red)}</span></div>
-      <div class="ctl-st">Game ${L.n} · BO${s.bo} · ${dmy(s.date)}<i>·</i><b id="gClock" style="font-variant-numeric:tabular-nums">${mmss(L.sec)}</b><i>·</i>${L.detect && S.sim.detectLost ? '<span class="dot lost"></span><b style="color:#ff8f8f">No data for 14 s</b>' : `<span class="dot ${L.detect ? 'on' : ''}"></span>${L.detect ? 'Detecting' : 'Detect off'}`}<i>·</i><span id="asChip" title="A copy is saved every 10 s">Autosaved ${L.sec ? ago + 's ago' : '–'}</span></div></div>
+      <div class="ctl-st">Game ${L.n} · BO${s.bo} · ${niceDate(s.date)}<i>·</i><b id="gClock" style="font-variant-numeric:tabular-nums">${mmss(L.sec)}</b><i>·</i>${L.detect && S.sim.detectLost ? '<span class="dot lost"></span><b style="color:#ff8f8f">No data for 14 s</b>' : `<span class="dot ${L.detect ? 'on' : ''}"></span>${L.detect ? 'Detecting' : 'Detect off'}`}<i>·</i><span id="asChip" title="A copy is saved every 10 s">Autosaved ${L.sec ? ago + 's ago' : '–'}</span></div></div>
     <div class="sp"></div>
     <span class="airst ${L.stream && L.program ? 'on' : ''}" role="status"><i></i>${L.stream && L.program ? `On air · <b>${esc(L.program)}</b>` : 'Nothing on air'}</span>
     <button class="btn ghost" id="endSave">End &amp; save</button>
@@ -2295,8 +2320,7 @@ function ctlView(L){
         <div class="pages">${L.scenes.map((p, i) => `<button class="pg ${p===pg&&L.stream?'pg-air':p===pv?'pv':''}" data-pg="${esc(p)}" title="${esc(p)}${i < 9 ? ' · key ' + (i + 1) : ''}"><span class="pg-t"><iframe src="${frameSrc(p)}" title="${esc(p)}" tabindex="-1" loading="lazy"></iframe>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${p===pg&&L.stream ? '<em class="air">On air</em>' : p===pv ? '<em>Preview</em>' : ''}</span><span class="pg-n">${esc(p)}</span></button>`).join('')}</div>
         ${(() => { const live = L.stream && pv === pg; return `<div class="outcol"><button class="outbtn ${live ? 'live' : ''}" id="outBtn" data-act="${live ? 'clear' : 'out'}" ${!pv ? 'disabled' : ''} title="${live ? 'Take the scene off air' : 'Put the preview on air'}">${live
       ? `<span class="ob-k"><i></i>On air</span><span class="ob-n">${esc(pg)}</span><span class="ob-clr">Clear <kbd>Esc</kbd></span>`
-      : `<span class="ob-k">Output ▶</span><span class="ob-n">${esc(pv || 'Pick a scene')}</span><kbd>Space</kbd>`}</button></div>`; })()}
-      </div>
+      : `<span class="ob-k">Output ▶</span><span class="ob-n">${esc(pv || 'Pick a scene')}</span><kbd>Space</kbd>`}</button>
       <div class="txbar"><span class="tlab">Transition</span>
         <span class="txwrap"><button class="btn ghost sm" id="txOpen" aria-expanded="${!!L.txOpen}" aria-haspopup="dialog">${esc(txText)} ▾</button>
         ${L.txOpen ? `<div class="txpop" role="dialog" aria-label="Transition">
@@ -2305,6 +2329,7 @@ function ctlView(L){
           ${['fade','fadeblack','slide'].includes(L.trans) ? `<div class="txr"><span class="txl">Length</span><input class="field ms" id="ms" value="${L.ms}" aria-label="Transition length in ms"> <span class="sub">ms</span></div>` : ''}
           ${L.trans==='stinger' ? `<div class="txr"><span class="txl">Video</span><button class="btn txt" id="stFile" title="Choose the stinger video">📁 ${esc(S.stingerFile)}</button></div><div class="txr"><span class="txl">Cut at</span><input class="field ms" id="stCut" value="${L.stingCut}"> <span class="sub">ms</span></div>` : ''}
         </div>` : ''}</span>
+      </div></div>`; })()}
       </div>
     </div>
   </div>`;
@@ -2349,7 +2374,8 @@ addEventListener('keydown', e => { const L = S.live; if (S.page !== 'live' || !L
   const o = $('#outBtn');
   if (/^[1-9]$/.test(e.key)) { const b = $$('[data-pg]')[+e.key - 1]; if (b) { e.preventDefault(); b.click(); } }
   else if (e.key === ' ' || (e.key === 'Enter' && !e.target.closest('button'))) { e.preventDefault(); if (o && !o.disabled && o.dataset.act === 'out') o.click(); }
-  else if (e.key === 'Escape' && !document.querySelector('.pop') && !L.txOpen && !L.coOpen) { if (L.program) clearAir(L); } });
+  else if (e.key === 'Escape' && (L.txOpen || L.coOpen)) { L.txOpen = L.coOpen = false; render(); $('#txOpen, #coOpen')?.focus(); }
+  else if (e.key === 'Escape' && !document.querySelector('.pop')) { if (L.program) clearAir(L); } });
 addEventListener('mousedown', e => { const L = S.live; if (L?.txOpen && !e.target.closest('.txwrap')) { L.txOpen = false; render(); } if (L?.coOpen && !e.target.closest('.cowrap')) { L.coOpen = false; render(); } });
 function refreshDetection(){ const L = S.live; if (!L) return;
   if (!L.detect) return toast('Detection is off');
@@ -2453,7 +2479,7 @@ function dataView(L){
   const acting = (s.draft?.active_players || []).map(x => slotName(x, L)).join(', ') || '–';
   const dur = s.duration_seconds != null ? mmss(Math.round(s.duration_seconds)) : '–';
   const pl = sd => { const t = team(L[sd]), arr = sideOf(sd); return ROLES.map((r, i) => { const p = arr[i] || {}, k = p.kda || {}, its = (p.items || []).filter(Boolean).map(x => x.name || x);
-    return `<tr><td class="sub">${r.slice(0,3).toUpperCase()}</td><td><b>${esc(t?.members[i]?.ign || p.name || '–')}</b></td>
+    return `<tr><td class="sub">${roleL(r)}</td><td><b>${esc(t?.members[i]?.ign || p.name || '–')}</b></td>
       <td>${p.hero ? `<span class="row" style="gap:6px;flex-wrap:nowrap">${hc(p.hero,'sm')}${esc(p.hero)}</span>` : p.is_active ? '<span class="tag live">picking</span>' : `<span class="sub">${esc(p.pick_state && p.pick_state !== 'empty' ? p.pick_state : '—')}</span>`}</td>
       <td class="n">${k.kills ?? 0}/${k.deaths ?? 0}/${k.assists ?? 0}</td><td class="n">${((p.gold || 0)/1000).toFixed(1)}k</td>
       <td>${p.alive === false ? `<span class="dead">${p.respawn_timer ? p.respawn_timer + 's' : 'dead'}</span>` : p.hero ? 'alive' : '<span class="sub">—</span>'}</td><td><span class="chips">${its.map(itm).join('')}</span></td></tr>`; }).join(''); };
@@ -2506,7 +2532,7 @@ function openEnd(){
   modal(`<h2>End &amp; save game ${L.n}</h2>
     ${found.length > 1 ? `<h3>Detected matches</h3><div class="mlist">${found.map((m, i) => `<label><input type="radio" name="dm" value="${i}" ${i===L.chosenMatch?'checked':''}> ${esc(m.id)} · seen at ${mmss(m.at)} ${i === found.length - 1 ? '<span class="tag">latest</span>' : ''}</label>`).join('')}</div>` : ''}
     <h3>Winner</h3>
-    <div class="win"><button data-w="${esc(L.blue)}" class="${L.winner===L.blue?'on':''}"><small class="tblue">BLUE</small>${esc(L.blue)}</button><button data-w="${esc(L.red)}" class="${L.winner===L.red?'on':''}"><small class="tred">RED</small>${esc(L.red)}</button></div>
+    <div class="win"><button data-w="${esc(L.blue)}" class="b ${L.winner===L.blue?'on':''}" aria-pressed="${L.winner===L.blue}">${ini(L.blue, 40)}<span><small>BLUE SIDE</small>${esc(L.blue)}</span>${L.winner===L.blue ? '<em>Winner</em>' : ''}</button><button data-w="${esc(L.red)}" class="r ${L.winner===L.red?'on':''}" aria-pressed="${L.winner===L.red}">${ini(L.red, 40)}<span><small>RED SIDE</small>${esc(L.red)}</span>${L.winner===L.red ? '<em>Winner</em>' : ''}</button></div>
     ${detWin ? `<div class="hint">Filled in from the MVP badge. Check it before saving.</div>` : `<div class="hint" style="color:var(--mute)">Detection didn't see the Summary screen. Choose the winner.</div>`}
     <div class="row"><h3 style="margin:0">Duration</h3><input class="field" id="dur" value="${dur}" style="width:90px"></div>
     ${L.saveErr ? `<div class="errbox"><span class="eic">!</span><span><b>Couldn't save game ${L.n}.</b> The tournament folder is read-only. The game is still running and its autosave is kept, so nothing is lost.</span></div>` : ''}
