@@ -786,6 +786,7 @@ video.pth{display:block}
 .savebar.dirty{border-color:#5a4a1f}.savebar.dirty .sbt{color:#f3c26b;font-weight:700}.savebar .sbt i{width:8px;height:8px;border-radius:50%;background:#f3c26b}
 /* team import */
 .dropz{position:relative}.dropz .dropmsg{display:none;position:absolute;inset:0;place-items:center;border:2px dashed var(--acc);border-radius:8px;background:#141a0bdd;color:var(--acc);font-weight:800;pointer-events:none}.dropz.over .dropmsg{display:grid}
+.tifill{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#2a2213;border:1px solid #7a5a1e;color:#f3c26b;font-size:13px}.tifill b{color:#ffd77a}.tifill .field{color:var(--ink)}.tifill .iss{color:var(--red);font-weight:700}
 .timp{width:100%;box-sizing:border-box;min-height:150px;font:12.5px/1.5 ui-monospace,Consolas,monospace;padding:10px;resize:vertical;white-space:pre;tab-size:14}
 .tir{display:grid;gap:4px;max-height:380px;overflow:auto;margin-top:14px;padding-right:4px;scrollbar-width:thin;scrollbar-color:#555 transparent}
 .tirt{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:13px}.tirt:first-child{margin-top:0}
@@ -1965,25 +1966,33 @@ async function teamImportReview(into, done, text, photoDir){
   if (photoDir?.map) photos = { ...photoDir.map };
   else if (photoDir) { try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(photoDir) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) (await r.json()).files.forEach(f => photos[normName(f.name.replace(/\.[^.]+$/, ''))] = f.path); } catch {} }
   // one row = one member; problems are shown, not guessed silently
-  const items = rows.map((r, n) => {
+  // rows without a Team ID (e.g. the players template used on the Teams page) can all be put in one team
+  const fill = { tag: '', name: '', isNew: false }, nNoTag = into ? 0 : rows.filter(r => !cell(r, 'tag')).length;
+  const build = () => rows.map((r, n) => {
     const ign = cell(r, 'ign'), posRaw = cell(r, 'pos'), sqRaw = cell(r, 'sq'), sq = SQ_ALIAS[sqRaw.toLowerCase()] ?? null, pos = POS_ALIAS[posRaw.toLowerCase()] ?? (posRaw ? null : '');
-    const tag = into ? into.tag : cell(r, 'tag'), t = into || team(tag), issues = [];
+    const own = cell(r, 'tag'), taken = !own && fill.isNew && fill.tag && team(fill.tag);
+    const tag = into ? into.tag : own || (taken ? '' : fill.tag), t = into || team(tag), issues = [];
     if (!ign) issues.push('No in-game name');
     if (!into && !tag) issues.push('No team ID');
     if (sq === null) issues.push(`Role “${sqRaw}” is not Main player, Substitute or Coach`);
     if (pos === null) issues.push(`Position “${posRaw}” is unknown`);
     const ex = t?.members.find(m => normName(m.ign) === normName(ign));
-    return { n: n + 1 + (head ? 1 : 0), tag, tname: into ? into.name : cell(r, 'tname'), ign, name: cell(r, 'name'), sq: sq ?? 'main', pos: sq === 'coach' ? '' : pos || '', issues, exists: !!ex, newTeam: !into && !!tag && !t, photo: photos[normName(ign)] || '', on: !issues.some(i => /No /.test(i)) };
+    return { n: n + 1 + (head ? 1 : 0), tag, tname: into ? into.name : own ? cell(r, 'tname') : fill.name || (t?.name ?? ''), ign, name: cell(r, 'name'), sq: sq ?? 'main', pos: sq === 'coach' ? '' : pos || '', issues, exists: !!ex, newTeam: !into && !!tag && !t, photo: photos[normName(ign)] || '', on: !issues.some(i => /No /.test(i)) };
   });
-  const teamsNew = [...new Set(items.filter(i => i.newTeam && i.on).map(i => i.tag))];
+  let items = build();
   const draw = () => {
+    const teamsNew = [...new Set(items.filter(i => i.newTeam && i.on).map(i => i.tag))];
+    const live = D().teams.filter(t => !t.removed);
+    const fillBar = nNoTag ? `<div class="tifill"><span><b>${nNoTag} row${nNoTag === 1 ? ' has' : 's have'} no Team ID.</b> ${nNoTag === rows.length ? 'This looks like the players template. ' : ''}Put ${nNoTag === 1 ? 'it' : 'them'} in</span>
+      <select class="field sm" id="tiFill"><option value="">Choose a team…</option>${live.map(t => `<option value="${esc(t.tag)}" ${!fill.isNew && fill.tag === t.tag ? 'selected' : ''}>${esc(t.tag)} · ${esc(t.name || t.tag)}</option>`).join('')}<option value="+new" ${fill.isNew ? 'selected' : ''}>New team…</option></select>
+      ${fill.isNew ? `<input class="field sm" id="tiNT" placeholder="Team ID" value="${esc(fill.tag)}" style="width:90px"><input class="field sm" id="tiNN" placeholder="Team name" value="${esc(fill.name)}" style="width:160px">${fill.tag && team(fill.tag) ? '<span class="iss">That ID is taken – choose it from the list instead</span>' : ''}` : ''}</div>` : '';
     const use = items.filter(i => i.on), nAdd = use.filter(i => !i.exists).length, nUpd = use.filter(i => i.exists).length, nIss = items.filter(i => i.issues.length).length;
     const byTeam = {}; items.forEach(i => (byTeam[i.tag || '—'] ??= []).push(i));
     modal(`<h2>Import ${into ? 'players' : 'teams and players'}</h2>
       <p class="steps">1 · Add rows<span>→</span><b>2 · Check</b></p>
       <p class="sub" style="margin:-4px 0 14px">${items.length} row${items.length === 1 ? '' : 's'}${photoDir ? (typeof photoDir === 'string' ? ` · photos from <b>${esc(photoLabel(photoDir))}</b>` : ` · <b>${esc(photoLabel(photoDir))}</b> to match`) : ''}</p>
       <div class="vsum">${teamsNew.length ? `<span class="ok">+ ${teamsNew.length} new team${teamsNew.length === 1 ? '' : 's'}</span>` : ''}<span class="ok">+ ${nAdd} new member${nAdd === 1 ? '' : 's'}</span>${nUpd ? `<span>${nUpd} already in the team, updated</span>` : ''}${nIss ? `<span class="warn">${nIss} row${nIss === 1 ? '' : 's'} to check</span>` : ''}</div>
-      <div class="tir">${Object.entries(byTeam).map(([tag, list]) => `<div class="tirt"><b>${esc(tag)}</b>${list[0].tname && list[0].tname !== tag ? ` <span class="sub">${esc(list[0].tname)}</span>` : ''}${list[0].newTeam ? '<span class="tag">New team</span>' : ''}</div>
+      ${fillBar}<div class="tir">${Object.entries(byTeam).map(([tag, list]) => `<div class="tirt"><b>${tag === '—' ? 'No team ID' : esc(tag)}</b>${list[0].tname && list[0].tname !== tag ? ` <span class="sub">${esc(list[0].tname)}</span>` : ''}${list[0].newTeam ? '<span class="tag">New team</span>' : ''}</div>
         ${list.map(i => `<label class="tirr ${i.issues.length ? 'warn' : ''} ${i.on ? '' : 'off'}"><input type="checkbox" data-ti="${items.indexOf(i)}" ${i.on ? 'checked' : ''} ${i.ign && (into || i.tag) ? '' : 'disabled'}>
           <span class="tirf" style="${i.photo ? `background-image:url('${clipUrl(i.photo)}')` : ''}">${i.photo ? '' : esc(initials(i.ign || '?'))}</span>
           <span class="vtx"><b>${esc(i.ign || '(no name)')}</b><small>${esc(i.name || '')}</small></span>
@@ -1992,6 +2001,9 @@ async function teamImportReview(into, done, text, photoDir){
       <div class="mfoot"><button class="btn ghost" id="tiBack">Back</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tiOk" ${use.length ? '' : 'disabled'}>${[teamsNew.length && `Add ${teamsNew.length} team${teamsNew.length === 1 ? '' : 's'}`, nAdd && `${teamsNew.length ? 'add' : 'Add'} ${nAdd} new member${nAdd === 1 ? '' : 's'}`, nUpd && `${teamsNew.length || nAdd ? 'update' : 'Update'} ${nUpd}`].filter(Boolean).join(', ') || 'Import'}</button></div>`, () => {
       $('#modal').classList.add('wide');
       $$('[data-ti]').forEach(x => x.onchange = () => { items[+x.dataset.ti].on = x.checked; draw(); });
+      const tf = $('#tiFill'); if (tf) tf.onchange = () => { fill.isNew = tf.value === '+new'; fill.tag = fill.isNew ? '' : tf.value; fill.name = ''; items = build(); draw(); $(fill.isNew ? '#tiNT' : '#tiFill')?.focus(); };
+      const nt = $('#tiNT'), nn = $('#tiNN'); if (nt) { const upd = () => { fill.tag = nt.value.trim().toUpperCase().replace(/[^A-Z0-9_.-]/g, ''); fill.name = nn.value.trim(); items = build(); draw(); };
+        nt.onchange = upd; nn.onchange = upd; }
       $('#tiBack').onclick = () => openTeamImport(into, done, text, photoDir);
       $('#tiOk').onclick = () => {
         items.filter(i => i.on).forEach(i => {

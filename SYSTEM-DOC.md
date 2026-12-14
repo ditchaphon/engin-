@@ -471,6 +471,7 @@ Every import has 2 steps: **1 · Choose / paste data → 2 · Review**, and the 
    - The real app copies the matched photos into the tournament's `assets\` folder on import
 2. Review step: grouped by team; each row has a checkbox, photo, name, team role, position and result
    - `New` / `Updates` (name already in the team → update, no duplicate) / `New team` label
+   - Teams page, rows without a Team ID (e.g. the players template uploaded here): an orange bar `9 rows have no Team ID. This looks like the players template. Put them in [Choose a team… ▾]`. The list has every team plus **New team…** (Team ID + Team name fields; an ID already in use shows `That ID is taken – choose it from the list instead` and the rows stay off). After a choice the rows join that team and become importable; rows that have their own Team ID keep it
    - Orange row = needs checking: unknown Role or Position (position set to `top (default)`), missing name, or missing Team ID (the last two can't be imported)
    - The button uses the same words as the summary above it, e.g. `Add 1 team, add 9 new members, update 1`
    - The step line `1 · Add rows → 2 · Check` stays on the review step

@@ -471,6 +471,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
    - Player photos (ไม่บังคับ) ตั้งชื่อรูปตาม in-game name เช่น `Raiden.png` (PNG, JPG หรือ WebP ตัวพิมพ์เล็ก/ใหญ่ไม่มีผล): **Choose photos…** (เลือกหลายไฟล์พร้อมกัน), **Choose a folder…** หรือลากรูป / โฟลเดอร์มาวางที่ส่วนรูป ไฟล์อื่นถูกข้าม ใช้ตัวเลือกไฟล์ของ browser จึงใช้ได้ทั้ง Windows, Mac และเว็บ
    - แอปจริงต้อง copy รูปที่จับคู่ได้ไปไว้ในโฟลเดอร์ `assets\` ของทัวร์ตอนนำเข้า
 2. หน้าตรวจผล: จัดกลุ่มตามทีม แต่ละแถวมี checkbox, รูป, ชื่อ, สถานะในทีม, ตำแหน่ง, ผล
+   - หน้า Teams ถ้ามีแถวที่ไม่มี Team ID (เช่น อัปโหลด template ของผู้เล่นมาที่หน้านี้): แสดงแถบสีส้ม `9 rows have no Team ID. This looks like the players template. Put them in [Choose a team… ▾]` รายการมีทุกทีม และ **New team…** (ช่อง Team ID + Team name ถ้า ID ซ้ำกับทีมที่มีอยู่ ขึ้น `That ID is taken – choose it from the list instead` และแถวยังไม่ถูกเลือก) เลือกแล้วแถวเหล่านั้นเข้าทีมนั้นและนำเข้าได้ แถวที่มี Team ID ของตัวเองยังใช้ ID เดิม
    - `New` / `Updates` (มีชื่อนี้ในทีมแล้ว → อัปเดต ไม่สร้างซ้ำ) / ป้าย `New team`
    - แถวสีส้ม = ต้องตรวจ: Role หรือ Position ไม่รู้จัก (ตำแหน่งตั้งเป็น `top (default)`), ไม่มีชื่อ หรือไม่มี Team ID (สองกรณีหลังนำเข้าไม่ได้)
    - คำบนปุ่มใช้คำเดียวกับสรุปด้านบน เช่น `Add 1 team, add 9 new members, update 1`
