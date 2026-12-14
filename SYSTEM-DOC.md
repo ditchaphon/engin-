@@ -458,18 +458,18 @@ Every import has 2 steps: **1 · Choose / paste data → 2 · Review**, and the 
 
 ### 6.2 Team / player import (Teams → Import teams…, Team detail → Import players…)
 
-1. **Add rows**, in any of three ways, with or without a header row:
-   - **Upload file…**: the filled-in template or any sheet as `.xlsx` or `.csv` (the first sheet of an Excel file is read). The file name is shown next to the button
-   - Drop the file on the text box (it highlights while dragging)
-   - Paste rows copied from Excel / Google Sheets (tab-separated or CSV)
-   - Rows read from a file appear in the text box, so they can still be fixed before Next
+1. **Add file** (step `1 · Add file → 2 · Check`), with or without a header row. Rows come only from a file; there is no paste box and no sample:
+   - A large drop area: `Drop the .xlsx or .csv file here` · **Upload file…** · **Download template**. It highlights while a file is dragged over it
+   - Accepts the filled-in template or any sheet as `.xlsx` (the first sheet is read) or `.csv`
+   - After reading: the area shows the file name and `9 rows read`, with **Change…** and × (remove). **Next: check** is disabled until a file with rows is loaded
+   - To fix a row, fix it in the spreadsheet and upload again
    - Teams page: `Team ID, Team name, In-game name, Real name, Position, Role`
    - Team detail: `In-game name, Real name, Position, Role`
-   - Buttons **Download template** (`.xlsx`, so Thai names open correctly in Excel), **Paste a sample**
+   - **Download template** gives `.xlsx`, so Thai names open correctly in Excel
    - A file that isn't `.xlsx` / `.csv`, or has no rows: toast, nothing changes
-   - Player photos (optional), each picture named after the in-game name, e.g. `Raiden.png` (PNG, JPG or WebP; matching ignores case): **Choose photos…** (several files at once), **Choose a folder…**, or drop pictures / a folder on the photos area. Other files are ignored. Uses the browser's own file picker, so it works on Windows, Mac and the web version
+   - Player photos (optional), each picture named after the in-game name, e.g. `Raiden.png` (PNG, JPG or WebP; matching ignores case): **Choose a folder…**, or drop pictures / a folder on the photos area. Other files are ignored. Uses the browser's own file picker, so it works on Windows, Mac and the web version
    - The real app copies the matched photos into the tournament's `assets\` folder on import
-2. Review step: grouped by team; each row has a checkbox, photo, name, team role, position and result
+2. Review step: shows the file name and row count; grouped by team; each row has a checkbox, photo, name, team role, position and result
    - `New` / `Updates` (name already in the team → update, no duplicate) / `New team` label
    - Teams page, rows without a Team ID (e.g. the players template uploaded here): an orange bar `9 rows have no Team ID. This looks like the players template. Put them in [Choose a team… ▾]`. The list has every team plus **New team…** (Team ID + Team name fields; an ID already in use shows `That ID is taken – choose it from the list instead` and the rows stay off). After a choice the rows join that team and become importable; rows that have their own Team ID keep it
    - Orange row = needs checking: unknown Role or Position (position set to `top (default)`), missing name, or missing Team ID (the last two can't be imported)

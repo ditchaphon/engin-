@@ -459,18 +459,18 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 
 ### 6.2 Import teams / players (Teams → Import teams…, Team detail → Import players…)
 
-1. **เพิ่มแถว** ได้ 3 วิธี มีหัวตารางหรือไม่มีก็ได้:
-   - **Upload file…**: template ที่กรอกแล้ว หรือชีตใดก็ได้ เป็น `.xlsx` หรือ `.csv` (ไฟล์ Excel อ่านชีตแรก) ชื่อไฟล์แสดงข้างปุ่ม
-   - ลากไฟล์มาวางบนกล่องข้อความ (กล่องจะไฮไลต์ระหว่างลาก)
-   - วางแถวที่ copy จาก Excel / Google Sheets (แยกด้วย Tab หรือ CSV)
-   - แถวที่อ่านจากไฟล์จะแสดงในกล่องข้อความ จึงแก้ได้ก่อนกด Next
+1. **Add file** (ขั้นตอน `1 · Add file → 2 · Check`) มีหัวตารางหรือไม่มีก็ได้ รับแถวจากไฟล์เท่านั้น ไม่มีช่องวางข้อความและไม่มีข้อมูลตัวอย่าง:
+   - พื้นที่วางไฟล์ขนาดใหญ่: `Drop the .xlsx or .csv file here` · **Upload file…** · **Download template** ไฮไลต์ระหว่างลากไฟล์มาวาง
+   - รับ template ที่กรอกแล้ว หรือชีตใดก็ได้ เป็น `.xlsx` (อ่านชีตแรก) หรือ `.csv`
+   - อ่านแล้ว: พื้นที่นี้แสดงชื่อไฟล์และ `9 rows read` พร้อมปุ่ม **Change…** และ × (เอาออก) ปุ่ม **Next: check** กดไม่ได้จนกว่าจะมีไฟล์ที่มีแถว
+   - ถ้าต้องแก้แถว ให้แก้ในไฟล์แล้วอัปโหลดใหม่
    - Teams page: `Team ID, Team name, In-game name, Real name, Position, Role`
    - Team detail: `In-game name, Real name, Position, Role`
-   - ปุ่ม **Download template** (`.xlsx` เพื่อให้ชื่อภาษาไทยเปิดใน Excel ได้ถูกต้อง), **Paste a sample**
+   - **Download template** ได้ไฟล์ `.xlsx` เพื่อให้ชื่อภาษาไทยเปิดใน Excel ได้ถูกต้อง
    - ไฟล์ที่ไม่ใช่ `.xlsx` / `.csv` หรือไม่มีแถว: ขึ้น toast และไม่มีอะไรเปลี่ยน
-   - Player photos (ไม่บังคับ) ตั้งชื่อรูปตาม in-game name เช่น `Raiden.png` (PNG, JPG หรือ WebP ตัวพิมพ์เล็ก/ใหญ่ไม่มีผล): **Choose photos…** (เลือกหลายไฟล์พร้อมกัน), **Choose a folder…** หรือลากรูป / โฟลเดอร์มาวางที่ส่วนรูป ไฟล์อื่นถูกข้าม ใช้ตัวเลือกไฟล์ของ browser จึงใช้ได้ทั้ง Windows, Mac และเว็บ
+   - Player photos (ไม่บังคับ) ตั้งชื่อรูปตาม in-game name เช่น `Raiden.png` (PNG, JPG หรือ WebP ตัวพิมพ์เล็ก/ใหญ่ไม่มีผล): **Choose a folder…** หรือลากรูป / โฟลเดอร์มาวางที่ส่วนรูป ไฟล์อื่นถูกข้าม ใช้ตัวเลือกไฟล์ของ browser จึงใช้ได้ทั้ง Windows, Mac และเว็บ
    - แอปจริงต้อง copy รูปที่จับคู่ได้ไปไว้ในโฟลเดอร์ `assets\` ของทัวร์ตอนนำเข้า
-2. หน้าตรวจผล: จัดกลุ่มตามทีม แต่ละแถวมี checkbox, รูป, ชื่อ, สถานะในทีม, ตำแหน่ง, ผล
+2. หน้าตรวจผล: แสดงชื่อไฟล์และจำนวนแถว จัดกลุ่มตามทีม แต่ละแถวมี checkbox, รูป, ชื่อ, สถานะในทีม, ตำแหน่ง, ผล
    - หน้า Teams ถ้ามีแถวที่ไม่มี Team ID (เช่น อัปโหลด template ของผู้เล่นมาที่หน้านี้): แสดงแถบสีส้ม `9 rows have no Team ID. This looks like the players template. Put them in [Choose a team… ▾]` รายการมีทุกทีม และ **New team…** (ช่อง Team ID + Team name ถ้า ID ซ้ำกับทีมที่มีอยู่ ขึ้น `That ID is taken – choose it from the list instead` และแถวยังไม่ถูกเลือก) เลือกแล้วแถวเหล่านั้นเข้าทีมนั้นและนำเข้าได้ แถวที่มี Team ID ของตัวเองยังใช้ ID เดิม
    - `New` / `Updates` (มีชื่อนี้ในทีมแล้ว → อัปเดต ไม่สร้างซ้ำ) / ป้าย `New team`
    - แถวสีส้ม = ต้องตรวจ: Role หรือ Position ไม่รู้จัก (ตำแหน่งตั้งเป็น `top (default)`), ไม่มีชื่อ หรือไม่มี Team ID (สองกรณีหลังนำเข้าไม่ได้)

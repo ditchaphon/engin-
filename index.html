@@ -787,6 +787,9 @@ video.pth{display:block}
 /* team import */
 .dropz{position:relative}.dropz .dropmsg{display:none;position:absolute;inset:0;place-items:center;border:2px dashed var(--acc);border-radius:8px;background:#141a0bdd;color:var(--acc);font-weight:800;pointer-events:none}.dropz.over .dropmsg{display:grid}
 .tifill{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#2a2213;border:1px solid #7a5a1e;color:#f3c26b;font-size:13px}.tifill b{color:#ffd77a}.tifill .field{color:var(--ink)}.tifill .iss{color:var(--red);font-weight:700}
+.fz{border:2px dashed #4a4a4a;border-radius:10px;background:#202020}.fz.has{border-style:solid;border-color:#3a3a3a}
+.fz-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;padding:20px;text-align:center}.fz-empty b{font-size:15px}
+.fz-file{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px}.fz-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#2c3517;color:var(--acc)}.fz-t{flex:1;display:flex;flex-direction:column;min-width:0}.fz-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .timp{width:100%;box-sizing:border-box;min-height:150px;font:12.5px/1.5 ui-monospace,Consolas,monospace;padding:10px;resize:vertical;white-space:pre;tab-size:14}
 .tir{display:grid;gap:4px;max-height:380px;overflow:auto;margin-top:14px;padding-right:4px;scrollbar-width:thin;scrollbar-color:#555 transparent}
 .tirt{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:13px}.tirt:first-child{margin-top:0}
@@ -1924,35 +1927,35 @@ const photoLabel = d => { if (typeof d === 'string') return clipName(d); const n
 
 function openTeamImport(into, done, text = '', photoDir = '', srcFile = ''){
   const cols = `${into ? '' : '<b>Team ID</b>, <b>Team name</b>, '}<b>In-game name</b>, <b>Real name</b>, <b>Position</b>, <b>Role</b> (Main player, Substitute or Coach)`;
+  const rowsIn = text ? parseSheet(text) : [], hasHead = rowsIn[0] && rowsIn[0].some(c => /in.?game|ign|team|position|role|real name/i.test(c)), nRows = rowsIn.length - (hasHead ? 1 : 0);
   modal(`<h2>Import ${into ? 'players' : 'teams and players'}</h2>
-    <p class="steps"><b>1 · Add rows</b><span>→</span>2 · Check</p>
-    <p class="sub" style="margin:0 0 10px">Upload the filled-in template (Excel or CSV), drop the file on the box, or paste rows copied from Excel or Google Sheets. Columns: ${cols}. A header row is fine.</p>
-    <div class="row" style="gap:8px;margin-bottom:8px"><button class="btn line sm" id="tiFile" type="button">${ICO.imp}Upload file…</button><span class="sub">.xlsx or .csv</span>${srcFile ? `<span class="tag" title="Rows below were read from this file">${esc(srcFile)}</span>` : ''}<span style="flex:1"></span><button class="btn txt" id="tiTpl">Download template</button><button class="btn txt" id="tiSample">Paste a sample</button></div>
-    <div class="dropz" id="tiDrop"><textarea class="field timp" id="tiText" spellcheck="false" placeholder="${into ? 'Nova      Nattapong S.      Top      Main player' : 'DRG      Dragon Gate      Raiden      Somchai K.      Top      Main player'}">${esc(text)}</textarea><div class="dropmsg">Drop the file to read its rows</div></div>
+    <p class="steps"><b>1 · Add file</b><span>→</span>2 · Check</p>
+    <p class="sub" style="margin:0 0 10px">Fill in the template in Excel or Google Sheets, then upload it as .xlsx or .csv. Columns: ${cols}. A header row is fine.</p>
+    <div class="dropz fz ${text ? 'has' : ''}" id="tiDrop">${text
+      ? `<div class="fz-file"><span class="fz-ic">${ICO.imp}</span><span class="fz-t"><b>${esc(srcFile || 'Rows')}</b><span class="sub">${nRows} row${nRows === 1 ? '' : 's'} read</span></span><button class="btn ghost sm" id="tiFile" type="button">Change…</button><button class="rmx" id="tiFX" aria-label="Remove file">×</button></div>`
+      : `<div class="fz-empty"><b>Drop the .xlsx or .csv file here</b><span class="sub">or</span><button class="btn line sm" id="tiFile" type="button">${ICO.imp}Upload file…</button><button class="btn txt" id="tiTpl" type="button">Download template</button></div>`}<div class="dropmsg">Drop the file to read its rows</div></div>
     <div class="lbl" style="margin-top:14px">Player photos <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:500">· optional · each picture named after the in-game name, e.g. Raiden.png</span></div>
     <div class="impdirs dropz" id="phDrop">${photoDir ? `<div class="impdir"><span title="${esc(typeof photoDir === 'string' ? photoDir : photoLabel(photoDir))}">${esc(photoLabel(photoDir))}</span><button class="rmx" id="tiPhX" aria-label="Remove photos">×</button></div>`
-      : `<div class="row" style="gap:8px"><button class="btn line sm" id="tiPhF" type="button">Choose photos…</button><button class="btn line sm" id="tiPh" type="button">Choose a folder…</button><span class="sub">or drop pictures or a folder here</span></div>`}<div class="dropmsg">Drop pictures or a folder</div></div>
-    <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tiGo">Next: check →</button></div>`, () => {
+      : `<div class="row" style="gap:8px"><button class="btn line sm" id="tiPh" type="button">Choose a folder…</button><span class="sub">or drop pictures or a folder here</span></div>`}<div class="dropmsg">Drop pictures or a folder</div></div>
+    <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tiGo" ${nRows > 0 ? '' : 'disabled'}>Next: check →</button></div>`, () => {
     $('#modal').classList.add('wide');
-    const txt = $('#tiText'), go2 = () => { $('#tiGo').disabled = !txt.value.trim(); }; txt.oninput = go2; go2();
     const reopen = (t, ph, src) => openTeamImport(into, done, t, ph, src);
     const loadRows = async f => { if (!f) return; try { const t = await rowsFromFile(f); if (!t.trim()) return toast(`${f.name} has no rows`); reopen(t, photoDir, f.name); } catch (e) { toast(`Could not read ${f.name}: ${e.message}`); } };
-    const loadPhotos = (files, label) => { const set = photoSet(files, label); if (!set) return toast('No pictures found (PNG, JPG or WebP)'); reopen(txt.value, set, srcFile); toast(`${set.n} photo${set.n === 1 ? '' : 's'} ready – matched by file name in the next step`); };
+    const loadPhotos = (files, label) => { const set = photoSet(files, label); if (!set) return toast('No pictures found (PNG, JPG or WebP)'); reopen(text, set, srcFile); toast(`${set.n} photo${set.n === 1 ? '' : 's'} ready – matched by file name in the next step`); };
     const dropOn = (el, fn) => { el.ondragover = e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); el.classList.add('over'); } };
       el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('over'); };
       el.ondrop = async e => { e.preventDefault(); el.classList.remove('over'); fn(await droppedFiles(e)); }; };
     $('#tiFile').onclick = async () => loadRows((await pickFiles({ accept: '.xlsx,.csv,.tsv,.txt' }))[0]);
     dropOn($('#tiDrop'), fs => { const f = fs.find(x => SHEET_RE.test(x.name)); if (f) loadRows(f); else if (fs.some(x => IMG_RE.test(x.name))) loadPhotos(fs); else toast('Drop an Excel (.xlsx) or CSV file'); });
     dropOn($('#phDrop'), fs => loadPhotos(fs, fs.length && fs[0].webkitRelativePath ? fs[0].webkitRelativePath.split('/')[0] : ''));
-    $('#tiSample').onclick = () => { txt.value = into ? TEAM_SAMPLE.split('\n').filter(l => /^DRG/.test(l)).map(l => l.split('\t').slice(2).join('\t')).join('\n') : TEAM_SAMPLE; go2(); };
-    $('#tiTpl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(xlsx([[into ? 'Players' : 'Teams and players', TEAM_SAMPLE.split('\n').map(l => l.split('\t').slice(into ? 2 : 0))]])); a.download = into ? 'players-template.xlsx' : 'teams-template.xlsx'; a.click(); };
-    const phf = $('#tiPhF'); if (phf) phf.onclick = async () => loadPhotos(await pickFiles({ multiple: true, accept: 'image/png,image/jpeg,image/webp' }));
+    const tpl = $('#tiTpl'); if (tpl) tpl.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(xlsx([[into ? 'Players' : 'Teams and players', TEAM_SAMPLE.split('\n').map(l => l.split('\t').slice(into ? 2 : 0))]])); a.download = into ? 'players-template.xlsx' : 'teams-template.xlsx'; a.click(); };
+    const fx = $('#tiFX'); if (fx) fx.onclick = () => reopen('', photoDir, '');
     const ph = $('#tiPh'); if (ph) ph.onclick = async () => { const fs = await pickFiles({ folder: true }); loadPhotos(fs, fs[0]?.webkitRelativePath.split('/')[0]); };
-    const px = $('#tiPhX'); if (px) px.onclick = () => reopen(txt.value, '', srcFile);
-    $('#tiGo').onclick = () => teamImportReview(into, done, txt.value, photoDir);
+    const px = $('#tiPhX'); if (px) px.onclick = () => reopen(text, '', srcFile);
+    $('#tiGo').onclick = () => teamImportReview(into, done, text, photoDir, srcFile);
   });
 }
-async function teamImportReview(into, done, text, photoDir){
+async function teamImportReview(into, done, text, photoDir, srcFile = ''){
   let rows = parseSheet(text);
   const head = rows[0] && rows[0].some(c => /in.?game|ign|team|position|role|real name/i.test(c));
   const cols = into ? ['ign', 'name', 'pos', 'sq'] : ['tag', 'tname', 'ign', 'name', 'pos', 'sq'];
@@ -1989,8 +1992,8 @@ async function teamImportReview(into, done, text, photoDir){
     const use = items.filter(i => i.on), nAdd = use.filter(i => !i.exists).length, nUpd = use.filter(i => i.exists).length, nIss = items.filter(i => i.issues.length).length;
     const byTeam = {}; items.forEach(i => (byTeam[i.tag || '—'] ??= []).push(i));
     modal(`<h2>Import ${into ? 'players' : 'teams and players'}</h2>
-      <p class="steps">1 · Add rows<span>→</span><b>2 · Check</b></p>
-      <p class="sub" style="margin:-4px 0 14px">${items.length} row${items.length === 1 ? '' : 's'}${photoDir ? (typeof photoDir === 'string' ? ` · photos from <b>${esc(photoLabel(photoDir))}</b>` : ` · <b>${esc(photoLabel(photoDir))}</b> to match`) : ''}</p>
+      <p class="steps">1 · Add file<span>→</span><b>2 · Check</b></p>
+      <p class="sub" style="margin:-4px 0 14px">${srcFile ? `<b>${esc(srcFile)}</b> · ` : ''}${items.length} row${items.length === 1 ? '' : 's'}${photoDir ? (typeof photoDir === 'string' ? ` · photos from <b>${esc(photoLabel(photoDir))}</b>` : ` · <b>${esc(photoLabel(photoDir))}</b> to match`) : ''}</p>
       <div class="vsum">${teamsNew.length ? `<span class="ok">+ ${teamsNew.length} new team${teamsNew.length === 1 ? '' : 's'}</span>` : ''}<span class="ok">+ ${nAdd} new member${nAdd === 1 ? '' : 's'}</span>${nUpd ? `<span>${nUpd} already in the team, updated</span>` : ''}${nIss ? `<span class="warn">${nIss} row${nIss === 1 ? '' : 's'} to check</span>` : ''}</div>
       ${fillBar}<div class="tir">${Object.entries(byTeam).map(([tag, list]) => `<div class="tirt"><b>${tag === '—' ? 'No team ID' : esc(tag)}</b>${list[0].tname && list[0].tname !== tag ? ` <span class="sub">${esc(list[0].tname)}</span>` : ''}${list[0].newTeam ? '<span class="tag">New team</span>' : ''}</div>
         ${list.map(i => `<label class="tirr ${i.issues.length ? 'warn' : ''} ${i.on ? '' : 'off'}"><input type="checkbox" data-ti="${items.indexOf(i)}" ${i.on ? 'checked' : ''} ${i.ign && (into || i.tag) ? '' : 'disabled'}>
@@ -2004,7 +2007,7 @@ async function teamImportReview(into, done, text, photoDir){
       const tf = $('#tiFill'); if (tf) tf.onchange = () => { fill.isNew = tf.value === '+new'; fill.tag = fill.isNew ? '' : tf.value; fill.name = ''; items = build(); draw(); $(fill.isNew ? '#tiNT' : '#tiFill')?.focus(); };
       const nt = $('#tiNT'), nn = $('#tiNN'); if (nt) { const upd = () => { fill.tag = nt.value.trim().toUpperCase().replace(/[^A-Z0-9_.-]/g, ''); fill.name = nn.value.trim(); items = build(); draw(); };
         nt.onchange = upd; nn.onchange = upd; }
-      $('#tiBack').onclick = () => openTeamImport(into, done, text, photoDir);
+      $('#tiBack').onclick = () => openTeamImport(into, done, text, photoDir, srcFile);
       $('#tiOk').onclick = () => {
         items.filter(i => i.on).forEach(i => {
           let t = into || team(i.tag);
