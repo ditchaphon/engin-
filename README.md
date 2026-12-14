@@ -9,6 +9,7 @@ This repo is a **clickable design prototype**, not the production app. Screens, 
 | 🖥️ **Try the prototype** | https://ditchaphon.github.io/engin-/ |
 | 📄 **System document (start here)** | [SYSTEM-DOC.md](SYSTEM-DOC.md) · AI-friendly: [raw](https://raw.githubusercontent.com/ditchaphon/engin-/main/SYSTEM-DOC.md) |
 | 🇹🇭 Thai version | [docs/SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md) |
+| 🆕 **What changed** | [docs/CHANGELOG.md](docs/CHANGELOG.md) (latest: 14 Dec 2026, file-only import, player-name matching, Overlay Studio fixes) |
 
 ## For developers
 
@@ -16,6 +17,7 @@ This repo is a **clickable design prototype**, not the production app. Screens, 
 2. Click through the prototype. Overlay Studio opens from the left menu: **STUDIO › Overlay Studio ↗**.
 3. To see what each screen shows when something goes wrong: **Settings › Problem states (Design preview)**.
 4. When the document and the prototype disagree, the document wins; when the document is silent, follow the prototype.
+5. Coming back later? [docs/CHANGELOG.md](docs/CHANGELOG.md) lists what changed since your last read.
 
 Not in scope: Detection Studio (a separate app, not designed here).
 
@@ -44,3 +46,4 @@ Open http://127.0.0.1:5600/ (or double-click `start-studio.bat` on Windows). Run
 | `docs/SYSTEM-DOC.th.md` | System document (Thai) |
 | `docs/INTEGRATION.md` | How Overlay Studio connects to the main system |
 | `docs/UX-REVIEW.md` | UX review notes and design rationale |
+| `docs/CHANGELOG.md` | What changed, newest first |

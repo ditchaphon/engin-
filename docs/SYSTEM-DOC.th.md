@@ -7,7 +7,8 @@ English version: [SYSTEM-DOC.md](../SYSTEM-DOC.md)
 
 - Prototype บนเว็บ: https://ditchaphon.github.io/engin-/
 - รันในเครื่อง: `node server.js` แล้วเปิด http://127.0.0.1:5600/ (หรือดับเบิลคลิก `start-studio.bat`)
-- เอกสารที่เกี่ยวข้อง: [INTEGRATION.md](INTEGRATION.md) (การเชื่อม Overlay Studio กับระบบหลัก), [UX-REVIEW.md](UX-REVIEW.md) (ผลรีวิว UX และเหตุผลของการออกแบบ)
+- เอกสารที่เกี่ยวข้อง: [INTEGRATION.md](INTEGRATION.md) (การเชื่อม Overlay Studio กับระบบหลัก), [UX-REVIEW.md](UX-REVIEW.md) (ผลรีวิว UX และเหตุผลของการออกแบบ), [CHANGELOG.md](CHANGELOG.md) (รายการสิ่งที่เปลี่ยน ใหม่สุดอยู่บน)
+- อัปเดตล่าสุด: 14 Dec 2026
 
 ---
 
@@ -438,7 +439,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 
 ## 6. Flow การนำเข้าข้อมูล (Import)
 
-ทุก import มี 2 ขั้น: **1 · เลือก/วางข้อมูล → 2 · ตรวจผล** และปุ่มยืนยันต้องบอกจำนวนที่จะเกิด
+ทุก import มี 2 ขั้น: **1 · เลือกข้อมูล (โฟลเดอร์ หรือไฟล์) → 2 · ตรวจผล** และปุ่มยืนยันต้องบอกจำนวนที่จะเกิด
 
 ### 6.1 Import asset (Overlays Asset → Import…)
 
@@ -483,9 +484,11 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 
 ## 7. กฎการจับคู่ชื่อ
 
-### 7.1 การเทียบชื่อ (`normName`)
+### 7.1 การเทียบชื่อ (`normName`, `ignKey`)
 
-ตัวพิมพ์เล็ก ตัดทุกอย่างที่ไม่ใช่ตัวอักษร: `Kil Groth`, `kil_groth`, `KilGroth` → `kilgroth`
+**ฮีโร่ ไอเท็ม คลิป (`normName`)**: ตัวพิมพ์เล็ก ตัดทุกอย่างที่ไม่ใช่ตัวอักษร a–z: `Kil Groth`, `kil_groth`, `KilGroth` → `kilgroth`
+
+**ผู้เล่น (`ignKey`)**: แปลง Unicode NFKC ทำเป็นตัวพิมพ์เล็ก แล้วเก็บตัวอักษรทุกภาษา (รวมสระและวรรณยุกต์) และตัวเลข: `Master Ton`, `master_ton` → `masterton`; `Kid1` ≠ `Kid2`; `ไรเดน` ≠ `ไรเด้น` ห้ามใช้ `normName` กับชื่อผู้เล่น เพราะตัดตัวเลขและภาษาไทยทิ้ง ผู้เล่นคนละคนจะถูกนับเป็นคนเดียวกัน
 ชื่อคลิปตัดคำท้ายด้วย `CLIP_SUFFIX`: `_pick`, `_intro`, `_idle_loop`, `_loop`, `_showcase`, `_anim`, `_clip`
 
 ### 7.2 ชื่อใกล้เคียง (`nearEntry`)
@@ -591,7 +594,8 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 - [ ] ออกจากหน้าทีมที่ยังไม่ Save ต้องถามก่อน
 - [ ] กด + New team แล้วออกโดยไม่กด Create team ต้องไม่มีทีมค้างในรายการ
 - [ ] Import asset จากโฟลเดอร์ ICON 300x300 + Hero videos (test): ได้ 131 ฮีโร่ matched, คลิปสะกดผิด (`amil_pick`) เข้า Amily
-- [ ] Import teams ด้วย sample: ได้ทีม DRG 7 คน (5 main, 1 sub, 1 coach), แถวที่ผิดเป็นสีส้ม
+- [ ] Import teams ด้วยไฟล์ template `.xlsx` ที่กรอกแล้ว: Team ID แต่ละอันกลายเป็นทีม นับ main / sub / coach ถูก แถวที่ผิดเป็นสีส้ม
+- [ ] Import players โดยในทีมมี `Kid1` อยู่แล้ว และในไฟล์มี `Kid2`: Kid2 ถูกเพิ่มเป็นคนใหม่ Kid1 ไม่เปลี่ยน ชื่อภาษาไทยที่ต่างกันแค่วรรณยุกต์ยังแยกกัน
 - [ ] เกมที่บันทึกจาก Match Controller ใช้ผู้เล่น main 5 คนแรกของแต่ละทีม
 - [ ] ไม่มีข้อมูลจำลองแสดงบนจอ Output จริง
 - [ ] ทุกหน้าตรวจผลไม่เปลี่ยนข้อมูลจนกว่าจะกดยืนยัน

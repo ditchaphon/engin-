@@ -5,7 +5,8 @@ Read it alongside the prototype: every screen and behavior described here is tak
 
 - Prototype on the web: https://ditchaphon.github.io/engin-/
 - Run locally: `node server.js`, then open http://127.0.0.1:5600/ (or double-click `start-studio.bat`)
-- Related documents: [INTEGRATION.md](docs/INTEGRATION.md) (how Overlay Studio connects to the main system), [UX-REVIEW.md](docs/UX-REVIEW.md) (UX review results and design rationale)
+- Related documents: [INTEGRATION.md](docs/INTEGRATION.md) (how Overlay Studio connects to the main system), [UX-REVIEW.md](docs/UX-REVIEW.md) (UX review results and design rationale), [CHANGELOG.md](docs/CHANGELOG.md) (what changed, newest first)
+- Last updated: 14 Dec 2026
 - Thai version: [SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md)
 
 ---
@@ -437,7 +438,7 @@ Entry  { key, label, image, video }    // key = name Detect uses, label = displa
 
 ## 6. Import flows
 
-Every import has 2 steps: **1 · Choose / paste data → 2 · Review**, and the confirm button states how many items will change.
+Every import has 2 steps: **1 · Choose the data (folders, or a file) → 2 · Review**, and the confirm button states how many items will change.
 
 ### 6.1 Asset import (Overlays Asset → Import…)
 
@@ -482,9 +483,11 @@ Every import has 2 steps: **1 · Choose / paste data → 2 · Review**, and the 
 
 ## 7. Name-matching rules
 
-### 7.1 Comparing names (`normName`)
+### 7.1 Comparing names (`normName`, `ignKey`)
 
-Lowercase, strip everything that isn't a letter: `Kil Groth`, `kil_groth`, `KilGroth` → `kilgroth`
+**Heroes, items, clips (`normName`)**: lowercase, strip everything that isn't a letter a–z: `Kil Groth`, `kil_groth`, `KilGroth` → `kilgroth`
+
+**Players (`ignKey`)**: Unicode NFKC, lowercase, then keep letters of every script (with their marks) and digits: `Master Ton`, `master_ton` → `masterton`; `Kid1` ≠ `Kid2`; `ไรเดน` ≠ `ไรเด้น`. Never use `normName` for player names: it drops digits and Thai, so different players would count as one
 Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idle_loop`, `_loop`, `_showcase`, `_anim`, `_clip`
 
 ### 7.2 Close names (`nearEntry`)
@@ -590,7 +593,8 @@ Dates on screen are always written `18 Dec 2026` (day, short month, year). Expor
 - [ ] Leaving a team page with unsaved changes asks first
 - [ ] + New team then leaving without Create team leaves no team behind
 - [ ] Import assets from the ICON 300x300 + Hero videos (test) folders: 131 heroes matched; misspelled clip (`amil_pick`) goes to Amily
-- [ ] Import teams with the sample: team DRG with 7 members (5 main, 1 sub, 1 coach); bad rows shown orange
+- [ ] Import teams with the downloaded `.xlsx` template filled in: each Team ID becomes a team, main / sub / coach counted correctly; bad rows shown orange
+- [ ] Import players with `Kid1` already in the team and `Kid2` in the file: Kid2 is added as new, Kid1 is unchanged; Thai names that differ only by a tone mark stay separate
 - [ ] Games saved from Match Controller use the first 5 main players of each team
 - [ ] No mock data appears on the real Output screen
 - [ ] No review step changes data before the user confirms
