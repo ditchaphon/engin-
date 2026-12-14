@@ -864,7 +864,9 @@ const roleL = r => ({ top:'Top', jungle:'Jungle', mid:'Mid', bot:'Bot', support:
 const roleOpts = sel => ROLES.map(r => `<option value="${r}" ${r === sel ? 'selected' : ''}>${roleL(r)}</option>`).join('');
 let HEROES = [], ITEMS = [];            // filled from the hero and item picture folders
 const HERO_PIC = {}, ITEM_PIC = {};       // normalised name -> picture files
-const normName = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+const normName = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');   // hero / item / clip names (asset files)
+// player in-game names: keep letters of every script (Thai with its vowel and tone marks), and digits; ignore case, spaces and symbols
+const ignKey = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 // STATIC_PICS: the website's own copy in asset/ (web version, when api/ is not answering)
 let STATIC_PICS = false;
 const picUrl = (kind, f) => !f ? '' : STATIC_PICS ? `asset/${kind}/${f.split('/').map(encodeURIComponent).join('/')}` : `api/tm/pic?kind=${kind}&f=${encodeURIComponent(f)}`;
@@ -1921,7 +1923,7 @@ async function readXlsx(file){
 async function rowsFromFile(f){ if (!SHEET_RE.test(f.name)) throw new Error(`${f.name} is not an Excel or CSV file`);
   return /\.xlsx$/i.test(f.name) ? readXlsx(f) : (await f.text()).replace(/^﻿/, ''); }
 function photoSet(files, label){ const map = {}, imgs = files.filter(f => IMG_RE.test(f.name));
-  imgs.forEach(f => { const u = URL.createObjectURL(f); BLOB_NAMES[u] = f.name; map[normName(f.name.replace(/\.[^.]+$/, ''))] = u; });
+  imgs.forEach(f => { const u = URL.createObjectURL(f); BLOB_NAMES[u] = f.name; const k = ignKey(f.name.replace(/\.[^.]+$/, '')); if (k) map[k] = u; });
   return imgs.length ? { name: label || '', n: imgs.length, map } : null; }
 const photoLabel = d => { if (typeof d === 'string') return clipName(d); const n = `${d.n} photo${d.n === 1 ? '' : 's'}`; return d.name ? `${d.name} · ${n}` : n; };
 
@@ -1967,7 +1969,7 @@ async function teamImportReview(into, done, text, photoDir, srcFile = ''){
   const cell = (r, k) => idx[k] >= 0 ? (r[idx[k]] || '').trim() : '';
   let photos = {};
   if (photoDir?.map) photos = { ...photoDir.map };
-  else if (photoDir) { try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(photoDir) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) (await r.json()).files.forEach(f => photos[normName(f.name.replace(/\.[^.]+$/, ''))] = f.path); } catch {} }
+  else if (photoDir) { try { const r = await fetch('api/tm/ls?path=' + encodeURIComponent(photoDir) + '&ext=.png,.jpg,.jpeg,.webp'); if (r.ok) (await r.json()).files.forEach(f => { const k = ignKey(f.name.replace(/\.[^.]+$/, '')); if (k) photos[k] = f.path; }); } catch {} }
   // one row = one member; problems are shown, not guessed silently
   // rows without a Team ID (e.g. the players template used on the Teams page) can all be put in one team
   const fill = { tag: '', name: '', isNew: false }, nNoTag = into ? 0 : rows.filter(r => !cell(r, 'tag')).length;
@@ -1979,8 +1981,8 @@ async function teamImportReview(into, done, text, photoDir, srcFile = ''){
     if (!into && !tag) issues.push('No team ID');
     if (sq === null) issues.push(`Role “${sqRaw}” is not Main player, Substitute or Coach`);
     if (pos === null) issues.push(`Position “${posRaw}” is unknown`);
-    const ex = t?.members.find(m => normName(m.ign) === normName(ign));
-    return { n: n + 1 + (head ? 1 : 0), tag, tname: into ? into.name : own ? cell(r, 'tname') : fill.name || (t?.name ?? ''), ign, name: cell(r, 'name'), sq: sq ?? 'main', pos: sq === 'coach' ? '' : pos || '', issues, exists: !!ex, newTeam: !into && !!tag && !t, photo: photos[normName(ign)] || '', on: !issues.some(i => /No /.test(i)) };
+    const ex = ign && t?.members.find(m => ignKey(m.ign) === ignKey(ign));
+    return { n: n + 1 + (head ? 1 : 0), tag, tname: into ? into.name : own ? cell(r, 'tname') : fill.name || (t?.name ?? ''), ign, name: cell(r, 'name'), sq: sq ?? 'main', pos: sq === 'coach' ? '' : pos || '', issues, exists: !!ex, newTeam: !into && !!tag && !t, photo: (ign && photos[ignKey(ign)]) || '', on: !issues.some(i => /No /.test(i)) };
   });
   let items = build();
   const draw = () => {
@@ -2012,7 +2014,7 @@ async function teamImportReview(into, done, text, photoDir, srcFile = ''){
         items.filter(i => i.on).forEach(i => {
           let t = into || team(i.tag);
           if (!t) { t = { tag: i.tag, id: i.tag, name: i.tname || i.tag, color: `hsl(${hue(i.tag)} 30% 35%)`, logo: '', removed: false, members: [] }; D().teams.push(t); }
-          let m = t.members.find(x => normName(x.ign) === normName(i.ign));
+          let m = t.members.find(x => ignKey(x.ign) === ignKey(i.ign));
           if (!m) { m = { ign: i.ign, name: '', role: '', squad: 'main', photo: '' }; t.members.push(m); }
           Object.assign(m, { ign: i.ign, squad: i.sq, role: i.sq === 'coach' ? '' : i.pos || m.role || 'top' }); if (i.name) m.name = i.name; if (i.photo) m.photo = clipUrl(i.photo);
           if (!into) sortSquad(t);

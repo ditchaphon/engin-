@@ -467,8 +467,9 @@ Every import has 2 steps: **1 · Choose / paste data → 2 · Review**, and the 
    - Team detail: `In-game name, Real name, Position, Role`
    - **Download template** gives `.xlsx`, so Thai names open correctly in Excel
    - A file that isn't `.xlsx` / `.csv`, or has no rows: toast, nothing changes
-   - Player photos (optional), each picture named after the in-game name, e.g. `Raiden.png` (PNG, JPG or WebP; matching ignores case): **Choose a folder…**, or drop pictures / a folder on the photos area. Other files are ignored. Uses the browser's own file picker, so it works on Windows, Mac and the web version
+   - Player photos (optional), each picture named after the in-game name, e.g. `Raiden.png` (PNG, JPG or WebP): **Choose a folder…**, or drop pictures / a folder on the photos area. Other files are ignored. Uses the browser's own file picker, so it works on Windows, Mac and the web version
    - The real app copies the matched photos into the tournament's `assets\` folder on import
+   - **Matching player names** (photo ↔ player, and "already in the team" ↔ update): compare in-game names after Unicode NFKC, lower case, and removing spaces and symbols. Letters of every script (Thai with its vowel and tone marks) and digits are kept, so `Kid1` ≠ `Kid2` and `ไรเดน` ≠ `ไรเด้น`, while `Master Ton` = `master_ton.png`. Hero, item and clip names keep their own matching (Latin letters only)
 2. Review step: shows the file name and row count; grouped by team; each row has a checkbox, photo, name, team role, position and result
    - `New` / `Updates` (name already in the team → update, no duplicate) / `New team` label
    - Teams page, rows without a Team ID (e.g. the players template uploaded here): an orange bar `9 rows have no Team ID. This looks like the players template. Put them in [Choose a team… ▾]`. The list has every team plus **New team…** (Team ID + Team name fields; an ID already in use shows `That ID is taken – choose it from the list instead` and the rows stay off). After a choice the rows join that team and become importable; rows that have their own Team ID keep it
