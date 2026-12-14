@@ -125,19 +125,19 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
   | Team ranking | #, Team, Games, W, L, WR, Kills/g, Deaths/g, Gold/g | Win rate แล้วจำนวนชนะ |
   | Player ranking | #, Player, Team, Role, Games, WR, K/D/A, KDA, Score, Most played | Score เฉลี่ย |
   | Hero ranking | #, Hero, Picks, Win rate, Bans (15 อันดับแรก) | Picks แล้ว Bans |
-- Hero ranking มีสวิตช์ **Full table**: ฮีโร่ทั้งหมด คอลัมน์ Σ, W, L, WR, %T (ถูกเลือกกี่ % ของเกม), Blue picks, Blue WR, Red picks, Red WR, Bans, Blue bans, Red bans คลิกหัวคอลัมน์เพื่อเรียง
+- Hero ranking มีสวิตช์ **Full table**: ฮีโร่ทั้งหมด คอลัมน์ Σ, W, L, WR, %T (ถูกเลือกกี่ % ของเกม), Blue picks, Blue WR, Red picks, Red WR, Bans, Blue bans, Red bans คลิกหัวคอลัมน์เพื่อเรียง หัวตารางค้างอยู่ด้านบนเมื่อเลื่อนตาราง คอลัมน์ฝั่งน้ำเงินและฝั่งแดงใช้พื้นสีอ่อนของฝั่งและหัวคอลัมน์เป็นสีฝั่ง ส่วนตัวเลขใช้สีตัวอักษรปกติ (ตัวเลขสีแดงอ่านแล้วเหมือนค่าไม่ดี)
 - ยังไม่มีเกม: "No saved games yet. Rankings fill in after the first game is saved." + **Create a game**
 
 ### 4.3 Match
 
 - ตัวกรอง: All teams, Any picked hero, Any banned hero, Any date (หรือ Custom range…), **Clear all** และปุ่ม Export (Excel/CSV ของเกมในรายการ)
 - ปุ่ม: **Add result manually**, **+ New match**
-- ตาราง: ทีม A สกอร์ ทีม B, Format (BO3/BO5), Date (คลิกหัวเพื่อสลับลำดับ), Status (Not started / In progress สีฟ้า / Finished), ปุ่ม Open และ `···` (Remove match / Restore match แมตช์ที่ลบถูกซ่อน แต่เกมยังนับในอันดับ)
+- ตาราง: ทีม A สกอร์ ทีม B, Format (BO3/BO5), Date (`18 Dec 2026` คลิกหัวเพื่อสลับลำดับ), Status (Not started / In progress สีฟ้า / Finished), ปุ่ม Open และ `···` (Remove match / Restore match แมตช์ที่ลบถูกซ่อน แต่เกมยังนับในอันดับ)
 - แบ่งหน้า (Previous / 1 / 2 / Next)
 
 #### 4.3.1 Create match (`newmatch`)
 
-- ช่อง: **Team A** VS **Team B** (ID ทีม), **Best of** 1 / 3 / 5 / 7 (ค่าเริ่มต้น 3), **Start date**
+- ช่อง: **Team A** VS **Team B** (มีโลโก้ข้างช่อง ตัวเลือกแสดงเป็น `FS · FullSense` คือ ID ตามด้วยชื่อเต็ม), **Best of** 1 / 3 / 5 / 7 (ค่าเริ่มต้น 3), **Start date** (ช่องเลือกวัน มีวันที่แบบตัวหนังสืออยู่ข้างๆ เช่น `9 Dec 2026`)
 - ข้อความแดงใต้ฟอร์ม: "Choose two different teams." (ปุ่มกดไม่ได้) · "This match already exists. Create opens it instead of making a second one." (ทีม วันที่ และรูปแบบซ้ำ)
 - ปุ่ม: **Create & set up game 1** (→ Create game ใน Match Controller) / **Create only** (→ Match detail, toast "Match created")
 - มีทีมไม่ถึง 2 ทีม: "Add at least two teams first." + **Go to Teams**
@@ -148,7 +148,7 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 - ปุ่ม: กำลังสด → **● Open controller**, ยังไม่จบ → **Add game by hand** + **Set up game n ›** (กดไม่ได้ และขึ้น "Another game is live" ถ้ามีเกมอื่นสดอยู่), จบแล้ว → ไม่มีปุ่ม
 - `···`: Edit match · Remove match / Restore match
 - กระดานสกอร์: โลโก้ 2 ทีม, สกอร์ `2 – 0`, ฝั่งแพ้จางลงเมื่อจบ ใต้กระดาน `BO3 · First to 2 wins · 2 Dec 2026`
-- ตาราง **Games**: Game, Blue, Red, Draft (ไอคอนฮีโร่ 10 ตัว), Winner (+ ป้าย "edited"), Time เกมที่ยังไม่มีผู้ชนะแสดง "Unfinished" / "Not counted" คลิกแถว → Game detail
+- ตาราง **Games**: Game, Blue, Red, Draft (ไอคอนฮีโร่ 10 ตัว แต่ละฝั่งอยู่ในกล่องพื้นสีอ่อนของฝั่ง ขอบซ้ายสีน้ำเงิน / แดง และมีคำว่า `vs` คั่นกลาง), Winner (+ ป้าย "edited"), Time เกมที่ยังไม่มีผู้ชนะแสดง "Unfinished" / "Not counted" คลิกแถว → Game detail
 - ยังไม่มีเกม: "No games played yet."
 - หน้าต่าง **Edit match**: Best of (`BO3 · first to 2` ล็อกเมื่อเล่นไปแล้ว พร้อมข้อความ "The format is locked because N games have been played."), Date; Cancel / Save
 
@@ -157,13 +157,13 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 - หัว: `BAC vs HN · Game 1` + ป้าย "edited by hand" ถ้าแก้ด้วยมือ, **Edit all fields** (→ 4.3.4), `···` → Delete game (ถามยืนยัน "… is deleted for good. Rankings change.")
 - บรรทัดสรุป: ผู้ชนะ · ความยาวเกม · วันที่ · BO
 - 2 กล่อง (Blue, Red) ฝั่งชนะมีป้าย **Won** ไอคอนแบนอยู่หัวกล่อง
-- ตาราง: ตำแหน่ง (TOP/JUN/MID/BOT/SUP), Player, Hero (ไอคอน + ชื่อ), K/D/A, Gold (`7.1k`), Score, Spell และ Ench. (แสดงเมื่อมีข้อมูล), Items (ไอคอน)
+- ตาราง: ตำแหน่ง (Top / Jungle / Mid / Bot / Support), Player, Hero (ไอคอน + ชื่อ), K/D/A, Gold (`7.1k`), Score, Spell และ Ench. (แสดงเมื่อมีข้อมูล), Items (ไอคอน)
 
 #### 4.3.4 Add result manually / Edit all fields (`manual`)
 
 ฟอร์มเดียวใช้ 2 กรณี: กรอกผลเกมเอง และแก้ผลเกมที่บันทึกแล้ว
 
-- แถวหัว: **Cancel**, **Save game**
+- **Cancel** และ **Save game** อยู่ในแถบบันทึกที่ติดมุมขวาล่าง ตำแหน่งเดียวกับปุ่ม Save changes ในหน้า Team detail ข้อความในแถบบอกผลของการบันทึก (`Not saved yet` / `Changes mark this game "edited by hand"`)
 - กล่องบน
   | ช่อง | กรอกเอง | Edit all fields |
   | --- | --- | --- |
@@ -173,7 +173,8 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
   | Winner | dropdown (Choose…) | ล็อก 🔒 (อ่านจากเกม) |
   | Duration | `mm:ss` | ล็อก 🔒 |
   | Date | ตัวเลือกวันที่ | ตัวเลือกวันที่ |
-- กล่องละฝั่ง: **Bans** (dropdown ฮีโร่ 4 ช่อง) แล้ว 5 แถว: Role, Name (เติมจากผู้เล่น main ของทีม), Hero, K, D, A, Gold, Score, Spell, Ench., Items (dropdown 6 ช่อง)
+- กล่องละฝั่ง: **Bans** (ช่องค้นหาฮีโร่ 4 ช่อง) แล้ว 5 แถว: Role, Name (เติมจากผู้เล่น main ของทีม), Hero, K, D, A, Gold, Score, Spell, Ench., Items (ช่องค้นหาไอเท็ม 6 ช่อง เรียง 2 แถว แถวละ 3 เพื่อให้ตารางพอดีจอ 1440 px โดยไม่ต้องเลื่อนแนวนอน)
+- ช่องฮีโร่ แบน และไอเท็ม เป็น**ช่องค้นหา** พิมพ์เพื่อกรองรายการได้ ช่องฮีโร่และแบนมีไอคอนฮีโร่อยู่ข้างๆ ถ้าพิมพ์ชื่อที่ไม่มีในรายการ ระบบไม่รับ (toast `"Xyz" is not in the hero list`) และช่องกลับเป็นค่าเดิม ค่าที่บันทึกไว้แล้วต้องแสดงตามจริงเสมอ แม้ไม่อยู่ในรายการ (ห้ามแสดงเป็น "—" แล้วหายไปตอนบันทึก)
 - กด Save โดยยังไม่เลือกผู้ชนะ: toast "Choose the winner"
 - เกมที่บันทึกจากหน้านี้ถูกติดป้าย `edited` ("edited by hand") toast: "Game 3 saved" / 'Game updated – marked "edited by hand"'
 - ยังไม่มีแมตช์: "Create a match first." + **+ New match**
@@ -201,7 +202,7 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
   | Main players | Add player | ผู้เล่นตัวจริง 5 คน ใช้ในเกมและสถิติ |
   | Substitutes | Add substitute | มีตำแหน่งในเกมได้ |
   | Coach | Add coach | ไม่มีตำแหน่งในเกม ช่องชื่อเป็น "Nickname" รูปมีขอบสีทอง |
-- การ์ดสมาชิก: รูป (คลิกเปลี่ยน), In-game name, Real name, dropdown **สถานะในทีม** (Main player / Substitute / Coach, สีเทา) และ dropdown **ตำแหน่งในเกม** (top / jungle / mid / bot / support, สีเขียว; ไม่มีสำหรับ Coach), ปุ่ม ✕ ลบ (ถามยืนยัน)
+- การ์ดสมาชิก: รูป (คลิกเปลี่ยน), In-game name, Real name, dropdown **สถานะในทีม** (Main player / Substitute / Coach, สีเทา) และ dropdown **ตำแหน่งในเกม** (Top / Jungle / Mid / Bot / Support, สีเขียว; ไม่มีสำหรับ Coach), ปุ่ม ✕ ลบ (ถามยืนยัน)
 - เปลี่ยนสถานะ → การ์ดย้ายไปกลุ่มใหม่ทันที + toast "Kite moved to Substitutes"
 - ลำดับข้อมูล: Main players อยู่ก่อนเสมอ (`sortSquad`) เพราะส่วนอื่นอ่าน 5 คนแรกเป็นตัวจริง
 
@@ -221,7 +222,8 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 **Create game**
 
-- คอลัมน์ซ้าย **Matches to play** (เฉพาะที่ยังไม่จบ): 2 ทีม, สกอร์ตอนนี้, `Game n · BO3` และ **+ New match** ด้านล่าง
+- ทั้งสามส่วนมีเลขขั้นตอน: **1 Choose the match**, **2 Check the sides**, **3 Scenes**
+- คอลัมน์ซ้าย **1 Choose the match** (เฉพาะที่ยังไม่จบ): 2 ทีม, สกอร์ตอนนี้, `Game n · BO3` และ **+ New match** ด้านล่าง
 - กล่องขวาของแมตช์ที่เลือก
   - มี autosave: แถบ "This game has an autosave at mm:ss." **Restore** / **Start fresh**
   - `Game 3 · BO3 · first to 2 wins · 18 Dec 2026`
@@ -234,7 +236,9 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 **Live: ส่วนหัว**
 
-- `BAC vs HN`, `Game 3 · BO3 · วันที่ · 12:48 (นาฬิกา) · ● Detecting / Detect off · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
+- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (นาฬิกา) · ● Detecting / Detect off · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
+- แถบหัว (รวมสถานะ On air และปุ่ม **End & save**) ค้างอยู่ด้านบนเมื่อเลื่อนหน้า
+- แท็บ Controller ทั้งหน้าพอดีจอ 1440 × 900 โดยไม่ต้องเลื่อน จอ Monitor ย่อตามความสูงของหน้าต่าง
 - สถานะขึ้นจอ: `On air · <scene>` หรือ `Nothing on air` และปุ่ม **End & save**
 - ถ้า profile ที่เปิดอยู่ใน Detection / Overlay Studio ไม่ตรงกับของทัวร์: แถบ "Detection has X open, this tournament uses Y." **Switch**
 - แท็บ **Controller** / **Live data**
@@ -244,10 +248,10 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 | ส่วน | เนื้อหา |
 | --- | --- |
 | Detection | ขั้นตอนจาก Detection Studio (ค่าเริ่มต้น: Ban / Pick → Gameplay (Battle Stats) → Summary) ขั้นปัจจุบันขึ้น "Detecting now" ขั้นที่ผ่านแล้วมี ✓ สวิตช์ **AUTO** = ตามหน้าจอเกมเอง, คลิกขั้นไหน = ค้างไว้ที่ขั้นนั้น ("Held here") และปิด AUTO ปุ่ม **Start detect / Stop detect** และ **↻** Refresh detection (ถามยืนยัน: ส่งชื่อทีมและผู้เล่นใหม่ นาฬิกาเดินต่อ) |
-| จอ Monitor | **PREVIEW** → **OUTPUT** (ขึ้น "OUTPUT · ON AIR" สีแดงเมื่อสด) ทั้งสองจอแสดง scene จริง |
+| จอ Monitor | **PREVIEW** → **OUTPUT** (ขึ้น "OUTPUT · ON AIR" สีแดงเมื่อสด) ทั้งสองจอแสดง scene จริง ป้ายและชื่อ scene อยู่เหนือภาพ scene เสมอ |
 | ปุ่ม scene | ภาพย่อของ scene ที่เลือกไว้ ปุ่มลัด **1–9** คลิก = โหลดเข้า Preview (ด้วย transition ที่ตั้งไว้) |
-| ปุ่ม Output | `Output ▶ <scene>` **Space** ส่ง Preview ขึ้นจอ ขณะสด: `● On air <scene> · Clear Esc` เอาลง ถ้า Clean output ยังไม่เปิด จะเปิดเต็มจอให้ก่อน |
-| Transition ▾ | Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (ไฟล์วิดีโอ, Cut at ms) และ Length (ms) สำหรับ Fade / Fade to black / Slide |
+| ปุ่ม Output | ตอนพร้อม: สีเขียวสีหลัก (`--acc` ตัวอักษรสีเข้ม) `Output ▶ <scene>` **Space** ส่ง Preview ขึ้นจอ ขณะสด: สีแดงเต็มปุ่ม (`--live` ตัวอักษรขาว จุดขาวกะพริบ) `● On air <scene> · Clear Esc` เอาลง ใช้สีแดงเฉพาะตอนออกอากาศเท่านั้น ถ้า Clean output ยังไม่เปิด จะเปิดเต็มจอให้ก่อน |
+| Transition ▾ | อยู่ใต้ปุ่ม Output เปิดลงด้านล่างเพื่อไม่ให้บังปุ่ม scene Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (ไฟล์วิดีโอ, Cut at ms) และ Length (ms) สำหรับ Fade / Fade to black / Slide |
 | Clean output ▾ | ชิป `Clean output · Window / Display 2` หรือ `Clean output off` กล่องที่เปิดขึ้น: Running / Not running, **Show as** In a window / Full screen, **Monitor** (เมื่อเต็มจอ), ขนาด · พื้นหลัง · **Change** (→ Settings), **Start clean output / Stop** |
 
 **Clean output** = `output.html` หน้าต่างแยก ("NREL Engine – Clean output") แสดงเฉพาะ scene ที่ขึ้นจอ ให้ OBS จับด้วย Window Capture พื้นหลังและขนาดมาจาก Settings ถ้าเบราว์เซอร์บล็อกหน้าต่าง: toast "allow pop-ups for this page"
@@ -262,7 +266,7 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 **End & save game n** (หน้าต่าง)
 
 - **Detected matches** (เฉพาะเมื่อเจอ match id หลายตัว): รายการให้เลือก พร้อม "seen at mm:ss" ตัวสุดท้ายมีป้าย "latest"
-- **Winner**: ปุ่มใหญ่ BLUE / RED เติมจาก MVP badge ถ้า Detect เห็นหน้า Summary ("Filled in from the MVP badge. Check it before saving.") ถ้าไม่เห็น: "Detection didn't see the Summary screen. Choose the winner."
+- **Winner**: ปุ่มใหญ่ 2 ปุ่ม ฝั่งน้ำเงิน (ขอบน้ำเงิน) และฝั่งแดง (ขอบแดง) แต่ละปุ่มมีโลโก้ทีม `BLUE SIDE` / `RED SIDE` และ ID ปุ่มที่เลือกจะเต็มด้วยสีฝั่งและมีป้าย **Winner** เติมจาก MVP badge ถ้า Detect เห็นหน้า Summary ("Filled in from the MVP badge. Check it before saving.") ถ้าไม่เห็น: "Detection didn't see the Summary screen. Choose the winner."
 - **Duration** (mm:ss แก้ได้)
 - ปุ่ม: **Close without saving** (ตัวแดง ถามยืนยัน เก็บเป็น autosave ให้ Create game เสนอกู้คืน) · **Keep playing** · **Save game** (กดไม่ได้จนกว่าจะเลือกผู้ชนะ)
 - Save: บันทึกเกมด้วยผู้เล่น main 5 คนแรกของแต่ละทีม, หยุด detect, → Match detail, toast "Game 3 saved – BAC wins"
@@ -463,7 +467,8 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 2. หน้าตรวจผล: จัดกลุ่มตามทีม แต่ละแถวมี checkbox, รูป, ชื่อ, สถานะในทีม, ตำแหน่ง, ผล
    - `New` / `Updates` (มีชื่อนี้ในทีมแล้ว → อัปเดต ไม่สร้างซ้ำ) / ป้าย `New team`
    - แถวสีส้ม = ต้องตรวจ: Role หรือ Position ไม่รู้จัก (ตำแหน่งตั้งเป็น `top (default)`), ไม่มีชื่อ หรือไม่มี Team ID (สองกรณีหลังนำเข้าไม่ได้)
-   - ปุ่ม `Import 10 members and 1 team`
+   - คำบนปุ่มใช้คำเดียวกับสรุปด้านบน เช่น `Add 1 team, add 9 new members, update 1`
+   - แถบขั้นตอน `1 · Paste rows → 2 · Check` ยังแสดงในขั้นตรวจสอบ
 3. จาก Team detail: ผลไปอยู่ในสำเนา ต้องกด Save changes (toast บอก "press Save to keep them")
 
 ---
@@ -524,13 +529,15 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | `--card` | `#2a2a2a` | การ์ด |
 | `--field` / `--line` | `#3a3a3a` | ช่องกรอก, เส้น |
 | `--ink` | `#f2f2f2` | ตัวอักษรหลัก |
-| `--mute` | `#a8a8a8` | ตัวอักษรรอง |
-| `--acc` | `#d2ff6a` | สีหลัก (ปุ่มหลัก, ตำแหน่งในเกม, ชื่อทัวร์) |
+| `--mute` | `#a8a8a8` | ตัวอักษรรอง สีเทาที่มีข้อมูลต้องมีความต่างสีกับพื้นอย่างน้อย 4.5:1 (บนพื้น `#1b1b1b` ต้องสว่างอย่างน้อย `#8f8f8f`) สีเทาเข้มกว่านั้นใช้กับเส้นและเส้นคั่นเท่านั้น |
+| `--acc` | `#d2ff6a` | สีหลัก (ปุ่มหลัก, ตำแหน่งในเกม, ชื่อทัวร์, ปุ่ม Output ตอนพร้อม) |
 | `--accInk` | `#141414` | ตัวอักษรบนสีหลัก |
 | `--red` | `#ff5a5a` | ลบ, อันตราย |
-| `--live` | `#e5383f` | สถานะสด |
+| `--live` | `#e5383f` | สถานะสด, ปุ่ม Output ขณะออกอากาศ |
 | `--blue` / `--redt` | `#9cc3ff` / `#ffa3ae` | ฝั่ง Blue / Red |
 | ส้มเตือน | `#f3c26b` บนพื้น `#2a2213` | Unsaved changes, แถวที่ต้องตรวจ, Looks like … |
+
+วันที่บนหน้าจอเขียนแบบ `18 Dec 2026` (วัน เดือนย่อ ปี) เสมอ ไฟล์ที่ส่งออกใช้ `dd/mm/yyyy` ได้
 
 ### 9.2 ตัวอักษร
 
@@ -547,10 +554,13 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | Modal (`wide` สำหรับหน้าตรวจผล) | หัวข้อ, `1 · … → 2 · …` ถ้ามีหลายขั้น, ท้าย: Back ซ้าย, Cancel + ปุ่มหลักขวา |
 | Confirm | หัวข้อคำถาม, คำอธิบายผลกระทบ, ปุ่มยืนยันบอกการกระทำ (สีแดงถ้าอันตราย) |
 | Pop menu (`···`, ชิป ▾) | รายการคำสั่ง, คำสั่งอันตรายอยู่ล่างสุดคั่นด้วยเส้น |
-| Toast | ผลลัพธ์สั้นๆ หลังทำงาน เช่น "120 videos imported" |
+| Toast | ผลลัพธ์สั้นๆ หลังทำงาน เช่น "120 videos imported" แสดงที่มุมซ้ายล่าง 2 วินาที ไม่บังปุ่มหรือส่วนควบคุมของหน้า |
 | Seg (ปุ่มกลุ่ม) | เลือก 1 จากหลายทาง เช่น List/Grid, Replace/Keep |
 | Chip สรุป (`vsum`) | ตัวเลขสรุปบนหน้าตรวจผล: เขียว = ปกติ, ส้ม = ต้องตรวจ |
 | Pill select | dropdown ในการ์ดผู้เล่น (สถานะสีเทา, ตำแหน่งสีเขียว) |
+| แถบบันทึก (Save bar) | ปุ่ม Save / Cancel ของฟอร์มทั้งหน้า ติดมุมขวาล่าง (Team detail, Add result manually) |
+| ช่องค้นหา | เลือกจากรายการยาว (ฮีโร่, ไอเท็ม) พิมพ์เพื่อกรอง มีไอคอนข้างๆ ไม่รับชื่อที่ไม่มีในรายการ |
+| Popover | กด Esc ปิด popover ที่เปิดอยู่ (Transition, Clean output) โดยไม่มีผลอย่างอื่น |
 
 ---
 
