@@ -242,9 +242,9 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 - `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (นาฬิกา) · ● Detecting / Detect off · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
 - **นาฬิกาเกม** เดินเฉพาะตอนมีฉากขึ้นจอ: อยู่ที่ `00:00` จนกว่าจะกด **Output** ครั้งแรก หยุดเมื่อกด **Clear output** และเดินต่อจากเวลาเดิมเมื่อกด Output อีกครั้ง ส่วน Autosave ยังนับต่อแม้ไม่มีอะไรขึ้นจอ
 - แถบหัว (รวมสถานะ On air และปุ่ม **End & save**) ค้างอยู่ด้านบนเมื่อเลื่อนหน้า
-- แท็บ Controller ทั้งหน้าพอดีจอ 1440 × 900 โดยไม่ต้องเลื่อน จอ Monitor ย่อตามความสูงของหน้าต่าง
+- จอ Monitor กว้างเต็มกล่อง Scenes เสมอ ปุ่ม scene อยู่ใต้จอในลำดับเดียวกันและเลื่อนไปพร้อมกัน เฉพาะ **แถว Transition / Output ติดขอบล่างของหน้าต่าง** ปุ่ม Output จึงอยู่บนจอเสมอ ถ้าหน้ายาวกว่าหน้าต่าง แถวนี้จะบังปุ่ม scene แถวล่างสุดจนกว่าจะเลื่อนหน้า
 - สถานะขึ้นจอ: `On air · <scene>` หรือ `Nothing on air` และปุ่ม **End & save**
-- ปุ่ม **End & save** กดไม่ได้ (tooltip "Unlocks when detection sees the Summary screen") จนกว่า Detection จะถึงขั้น Summary เอง หรือผู้ควบคุมกดขั้น Summary เอง แล้วขึ้น toast "Summary detected – End & save is unlocked" ปลดล็อกแล้วจะไม่ล็อกกลับจนจบเกม ถ้าโปรไฟล์ Detection ไม่มีฉาก Summary จะไม่ล็อกเลย
+- ปุ่ม **End & save** หน้าตาเป็นปุ่มขอบปกติ (ชี้แล้วเป็นสีแดง) แต่ล็อกไว้ (tooltip "Unlocks when detection sees the Summary screen" กดแล้วขึ้นแค่ toast บอกเหตุผล) จนกว่า Detection จะถึงขั้น Summary เอง หรือผู้ควบคุมกดขั้น Summary เอง แล้วขึ้น toast "Summary detected – End & save is unlocked" ปลดล็อกแล้วจะไม่ล็อกกลับจนจบเกม ถ้าโปรไฟล์ Detection ไม่มีฉาก Summary จะไม่ล็อกเลย
 - ถ้า profile ที่เปิดอยู่ใน Detection / Overlay Studio ไม่ตรงกับของทัวร์: แถบ "Detection has X open, this tournament uses Y." **Switch**
 - แท็บ **Controller** / **Live data**
 
@@ -252,11 +252,12 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 | ส่วน | เนื้อหา |
 | --- | --- |
-| Detection | ขั้นตอนจาก Detection Studio (ค่าเริ่มต้น: Ban / Pick → Gameplay (Battle Stats) → Summary) ขั้นปัจจุบันขึ้น "Detecting now" ขั้นที่ผ่านแล้วมี ✓ สวิตช์ **AUTO** = ตามหน้าจอเกมเอง, คลิกขั้นไหน = ค้างไว้ที่ขั้นนั้น ("Held here") และปิด AUTO ปุ่ม **Start detect / Stop detect** และ **↻** Refresh detection (ถามยืนยัน: ส่งชื่อทีมและผู้เล่นใหม่ นาฬิกาเดินต่อ) |
-| จอ Monitor | **PREVIEW** → **OUTPUT** (ขึ้น "OUTPUT · ON AIR" สีแดงเมื่อสด) ทั้งสองจอแสดง scene จริง ป้ายและชื่อ scene อยู่เหนือภาพ scene เสมอ |
-| ปุ่ม scene | ภาพย่อของ scene ที่เลือกไว้ ปุ่มลัด **1–9** คลิก = โหลดเข้า Preview (ด้วย transition ที่ตั้งไว้) |
-| ปุ่ม Output | ตอนพร้อม: สีเขียวสีหลัก (`--acc` ตัวอักษรสีเข้ม) `Output ▶ <scene>` **Space** ส่ง Preview ขึ้นจอ ขณะสด: สีแดงเต็มปุ่ม (`--live` ตัวอักษรขาว จุดขาวกะพริบ) `● On air <scene> · Clear Esc` เอาลง ใช้สีแดงเฉพาะตอนออกอากาศเท่านั้น ถ้า Clean output ยังไม่เปิด จะเปิดเต็มจอให้ก่อน |
-| Transition ▾ | อยู่ใต้ปุ่ม Output เปิดลงด้านล่างเพื่อไม่ให้บังปุ่ม scene Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (ไฟล์วิดีโอ, Cut at ms) และ Length (ms) สำหรับ Fade / Fade to black / Slide |
+| Detection | **เป็นส่วนที่เตรียมไว้ รอออกแบบ Detection Studio** (หัวข้อ 10: ยังไม่อยู่ในการออกแบบนี้) แถบ ขั้นตอน และปุ่มคงไว้ตามนี้เพื่อให้ layout ของ Controller นิ่ง แต่วิธีคุยกับ Detection Studio (ไฟล์ การเริ่ม/หยุด รายชื่อขั้น) ยังไม่ได้กำหนด ใน prototype ปุ่ม Start detect / ↻ เปลี่ยนแค่สิ่งที่แสดงบนจอ แถบเต็มความกว้างเหนือ Scenes: ชื่อและ **AUTO** ทางซ้าย ขั้นตอนเรียงแนวนอนมีเส้นเชื่อม ปุ่ม **Start detect** (ปุ่มขอบ เก็บสีเขียวไว้ให้ Output) / **Stop detect** และ **↻** ทางขวา กล่อง "No data" พร้อมปุ่ม **Restart detection** ขึ้นใต้แถบ ขั้นตอนจาก Detection Studio (ค่าเริ่มต้น: Ban / Pick → Gameplay (Battle Stats) → Summary) ขั้นปัจจุบันขึ้น "Detecting now" ขั้นที่ผ่านแล้วมี ✓ สวิตช์ **AUTO** = ตามหน้าจอเกมเอง, คลิกขั้นไหน = ค้างไว้ที่ขั้นนั้น ("Held here") และปิด AUTO ปุ่ม **Start detect / Stop detect** และ **↻** Refresh detection (ถามยืนยัน: ส่งชื่อทีมและผู้เล่นใหม่ นาฬิกาเดินต่อ) |
+| หัว Scenes | ชื่อ `SCENES` ทางซ้าย ชิป **Clean output ▾** ทางขวา |
+| จอ Monitor | กว้างเต็มกล่อง Scenes เสมอ (ที่ความกว้าง 1440 จอละประมาณ 544 × 306) Preview แสดงภาพสุดท้ายของ scene ทันที (ไม่เล่น animation เปิด) ส่วน Output เล่น animation เปิด **PREVIEW** → **OUTPUT** (ขึ้น "OUTPUT · ON AIR" สีแดงเมื่อสด) ทั้งสองจอแสดง scene จริง ป้ายและชื่อ scene อยู่เหนือภาพ scene เสมอ |
+| ปุ่ม scene | ภาพย่อของ scene ที่เลือกไว้ ขึ้นแถวใหม่เมื่อไม่พอ ปุ่มลัด **1–9** คลิก = โหลดเข้า Preview (ด้วย transition ที่ตั้งไว้) |
+| ปุ่ม Output | อยู่ท้ายแถว Transition เป็นบรรทัดเดียว แถวนี้ติดขอบล่างของหน้าต่าง จึงกด Output ได้ตลอด ตอนพร้อม: สีเขียวสีหลัก (`--acc` ตัวอักษรสีเข้ม) `Output ▶ <scene>` **Space** ส่ง Preview ขึ้นจอ ขณะสด: สีแดงเต็มปุ่ม (`--live` ตัวอักษรขาว จุดขาวกะพริบ) `● On air <scene> · Clear Esc` เอาลง ใช้สีแดงเฉพาะตอนออกอากาศเท่านั้น ถ้า Clean output ยังไม่เปิด จะเปิดเต็มจอให้ก่อน |
+| Transition ▾ | อยู่ล่างสุดของกล่อง Scenes ใต้ปุ่ม scene ทางซ้ายของแถว Output ที่ติดขอบล่าง เปิดขึ้นด้านบน (ทับปุ่ม scene) เพื่อไม่ให้ล้นจอ Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (ไฟล์วิดีโอ, Cut at ms) และ Length (ms) สำหรับ Fade / Fade to black / Slide |
 | Clean output ▾ | ชิป `Clean output · Window / Display 2` หรือ `Clean output off` กล่องที่เปิดขึ้น: Running / Not running, **Show as** In a window / Full screen, **Monitor** (เมื่อเต็มจอ), ขนาด · พื้นหลัง · **Change** (→ Settings), **Start clean output / Stop** |
 
 **Clean output** = `output.html` หน้าต่างแยก ("NREL Engine – Clean output") แสดงเฉพาะ scene ที่ขึ้นจอ ให้ OBS จับด้วย Window Capture พื้นหลังและขนาดมาจาก Settings ถ้าเบราว์เซอร์บล็อกหน้าต่าง: toast "allow pop-ups for this page"

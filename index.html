@@ -137,6 +137,9 @@ td.cb{background:#9cc3ff0d}td.cr{background:#ffa3ae0d}th.cb{color:var(--blue);bo
 .tm-act{margin-left:auto;display:flex;gap:10px;align-items:center}
 .btn .bi{width:15px;height:15px;flex:none}
 .btn.line{background:transparent;border:1px solid #4a4a4a;color:var(--ink)}.btn.line:hover{border-color:#777;background:#ffffff08;filter:none}
+/* hover hints: Start detect turns green, End & save turns red */
+#tDet:hover{border-color:var(--acc);color:var(--acc);background:none;filter:none}
+#endSave:hover{border-color:var(--red);color:var(--red);background:none;filter:none}
 .tm .srch{height:36px;width:240px;background:#1d1d1d;border:1px solid #3a3a3a;border-radius:6px;padding:0 12px 0 34px;color:var(--ink);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239a9a9a' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px 50%;background-size:14px}
 .tm .srch:focus{outline:none;border-color:var(--acc)}
@@ -486,7 +489,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .pic .pn{white-space:normal!important;text-align:center;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 
 /* controller */
-.ctl{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .ctl-top{display:flex;align-items:center;gap:12px;margin:-22px -28px 14px;padding:14px 28px 12px;flex-wrap:wrap;position:sticky;top:-22px;z-index:15;background:var(--bg);border-bottom:1px solid var(--line)}
 .ctl-top .ttl{font-size:22px;font-weight:800}
 .ctl-top .sp{flex:1}
@@ -503,12 +506,19 @@ h2 .mst{font-size:12px;margin-left:4px}
 .sides{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
 .side-b,.side-r{border-radius:6px;padding:8px;text-align:center;font-weight:800}
 .side-b{background:#16294a;color:var(--blue)}.side-r{background:#4a1620;color:var(--redt)}
-.mon{display:grid;grid-template-columns:1fr 32px 1fr;gap:10px;align-items:center;max-width:min(980px,calc((100vh - 400px) * 3.56 + 42px))}
+.mon{display:grid;grid-template-columns:1fr 24px 1fr;gap:10px;align-items:center;width:100%;margin:0 auto}
 .monarrow{display:grid;place-items:center;color:#555;font-size:22px}
 .oflow{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.oflow b{width:18px;height:18px;border-radius:50%;background:#333;color:#ddd;display:grid;place-items:center;font-size:10px}.oflow i{font-style:normal;margin:0 4px;color:#555}
 .airst{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-weight:700;font-size:13px;margin-right:6px}.airst i{width:9px;height:9px;border-radius:50%;background:#555}
 .airst.on{color:#ff7b81;font-size:14px;text-transform:uppercase;letter-spacing:.04em}.airst.on b{color:#fff}.airst.on i{background:var(--live);box-shadow:0 0 0 4px #e5484d33;animation:pulse 1.2s infinite}
 .ctl-l{display:flex;flex-direction:column;gap:16px}
+/* Detection as a horizontal bar above Scenes: title + AUTO | steps in a row | Start / Refresh */
+.detbar{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.detbar h3{margin:0}.detbar .dhead{display:flex;align-items:center;gap:16px;flex:none}
+.detbar .dsteps{flex-direction:row;align-items:center;gap:28px;flex:1 1 auto;min-width:max-content}.detbar .dstep .dl{white-space:nowrap}
+.detbar .dstep:not(:last-child)::after{left:auto;right:-28px;top:50%;bottom:auto;width:28px;height:2px}
+.detbar .dact{display:flex;gap:8px;flex:none}.detbar .dact .btn:first-child{min-width:150px}
+.detbar .errbox{flex-basis:100%;margin:0}
 .ml-st{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:10px}.ml-st b{color:var(--ink);font-variant-numeric:tabular-nums}
 .ml-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
 .ml-score div{display:flex;flex-direction:column;align-items:center}.ml-score span{font-size:12px;font-weight:800}.ml-score b{font-size:30px;font-weight:900;line-height:1.1}.ml-score small{font-size:11px;color:var(--mute)}.ml-score i{font-style:normal;color:#555;font-size:12px}
@@ -537,6 +547,14 @@ h2 .mst{font-size:12px;margin-left:4px}
 .clearb{width:100%;justify-content:center;gap:6px}.clearb kbd{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid #555;font-size:10px;line-height:15px}
 .outrow{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-top:12px;max-width:980px}.outrow>:first-child{flex:999 1 280px;min-width:0}.outrow>.outcol{flex:1 0 200px}
 .outrow .pages{margin-top:0}
+/* Scenes header: title + Clean output on the left, Output button in the top-right corner; Transition at the bottom */
+.scn-h{display:flex;align-items:center;gap:14px;margin-bottom:12px}.scn-h h3{margin:0}.scn-h .sp{flex:1}
+.txbot .sp{flex:1}
+.txbot .outbtn{flex-direction:row;height:auto;min-height:48px;min-width:260px;padding:0 20px;gap:12px}
+.txbot .outbtn kbd,.txbot .outbtn .ob-clr{margin-top:0}
+/* the Transition / Output row stays pinned to the bottom of the window so Output is always in reach; scene buttons scroll with the monitors */
+.txbot{margin:10px -16px -16px;padding:10px 16px 16px;position:sticky;bottom:-60px;z-index:5;background:var(--panel);box-shadow:0 -10px 16px -12px #000;border-radius:0 0 8px 8px}.txbot .tlab{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--mute)}
+.txbot .txpop{top:auto;bottom:calc(100% + 8px);left:0;right:auto}
 .outbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;height:100%;border-radius:10px;border:0;background:var(--acc);color:var(--accInk);font:inherit;cursor:pointer;box-shadow:0 4px 0 #7f9a3a;transition:transform .05s,box-shadow .05s}
 .outbtn:hover:not(:disabled){filter:brightness(1.1)}.outbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #7f9a3a}
 .outbtn .ob-k{font-size:17px;font-weight:900;text-transform:uppercase;letter-spacing:.05em}.outbtn .ob-n{font-size:12px;font-weight:600;opacity:.85}
@@ -589,7 +607,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .pg-t iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
 .pg-t kbd{position:absolute;left:5px;top:5px;min-width:18px;height:18px;padding:0 4px;border-radius:4px;background:#000c;border:1px solid #555;color:#ddd;font:700 11px/16px inherit;text-align:center;box-sizing:border-box}
 .pg-t em{position:absolute;right:5px;top:5px;font-style:normal;font-size:9.5px;font-weight:800;text-transform:uppercase;padding:2px 6px;border-radius:3px;background:#2fbf71;color:#04210f}.pg-t em.air{background:var(--live);color:#fff}
-.pg-n{font-size:13px;font-weight:700;padding:0 3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-n{font-size:12px;font-weight:600;padding:0 3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 kbd{font-family:inherit}
 .oflow kbd,.outbtn kbd{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid #555;background:#1c1c1c;color:#ccc;font-size:10.5px;font-weight:700;line-height:16px}
 .outbtn kbd{margin-top:4px;background:#0000001a;border-color:#0006;color:var(--accInk)}.outbtn.live kbd{background:#0003;border-color:#fff8;color:#fff}
@@ -2401,13 +2419,13 @@ PAGES.live = () => {
       <div class="ctl-st">Game ${L.n} · BO${s.bo} · ${niceDate(s.date)}<i>·</i><b id="gClock" style="font-variant-numeric:tabular-nums">${mmss(L.sec)}</b><i>·</i>${L.detect && S.sim.detectLost ? '<span class="dot lost"></span><b style="color:#ff8f8f">No data for 14 s</b>' : `<span class="dot ${L.detect ? 'on' : ''}"></span>${L.detect ? 'Detecting' : 'Detect off'}`}<i>·</i><span id="asChip" title="A copy is saved every 10 s">Autosaved ${L.tick ? ago + 's ago' : '–'}</span></div></div>
     <div class="sp"></div>
     <span class="airst ${L.stream && L.program ? 'on' : ''}" role="status"><i></i>${L.stream && L.program ? `On air · <b>${esc(L.program)}</b>` : 'Nothing on air'}</span>
-    <button class="btn ghost" id="endSave" ${endReady(L) ? '' : 'disabled title="Unlocks when detection sees the Summary screen"'}>End &amp; save</button>
+    <button class="btn ghost" id="endSave" ${endReady(L) ? '' : 'aria-disabled="true" title="Unlocks when detection sees the Summary screen"'}>End &amp; save</button>
   </div>
   ${detMismatch || ovMismatch ? `<div class="banner warnb">${detMismatch ? `Detection has <b>${esc(S.detOpen)}</b> open, this tournament uses <b>${esc(S.tour.detProfile)}</b>.<button class="btn pri sm" id="swDet">Switch</button>` : ''}${ovMismatch ? `Overlay Studio has <b>${esc(S.ovOpen)}</b> open, this tournament uses <b>${esc(S.tour.ovProfile)}</b>.<button class="btn pri sm" id="swOv">Switch</button>` : ''}</div>` : ''}
   <div class="tabs"><button class="tab ${L.tab==='ctl'?'on':''}" data-tab="ctl">Controller</button><button class="tab ${L.tab==='data'?'on':''}" data-tab="data">Live data</button></div>
   <div id="ctlBody">${L.tab === 'ctl' ? ctlView(L) : dataView(L)}</div>`;
   $$('[data-tab]').forEach(b => b.onclick = () => { L.tab = b.dataset.tab; render(); });
-  $('#endSave').onclick = openEnd;
+  $('#endSave').onclick = () => endReady(L) ? openEnd() : toast('End & save unlocks when detection sees the Summary screen');
   const sd = $('#swDet'); if (sd) sd.onclick = () => { S.detOpen = S.tour.detProfile; render(); toast('Detection switched profile'); };
   const so = $('#swOv'); if (so) so.onclick = () => { S.ovOpen = S.tour.ovProfile; render(); toast('Overlay Studio switched profile'); };
   if (L.tab === 'ctl') wireCtl(L);
@@ -2417,27 +2435,23 @@ function ctlView(L){
   const pv = L.preview, pg = L.program, tx = SCENE_TX.find(x => x[0] === L.trans) || SCENE_TX[0];
   const txText = tx[1] + (['fade','fadeblack','slide'].includes(L.trans) ? ` · ${L.ms} ms` : L.trans === 'stinger' ? ` · cut ${L.stingCut} ms` : '');
   return `<div class="ctl">
-    <div class="ctl-l"><div class="box">
-      <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Detection</h3><span class="row" style="gap:8px;font-size:12px;font-weight:700" title="Follow the game screen by itself">AUTO <button class="toggle ${L.auto?'on':''}" id="tAuto" aria-label="Auto follow"></button></span></div>
+    <div class="ctl-l"><div class="box detbar">
+      <div class="dhead"><h3>Detection</h3><span class="row" style="gap:8px;font-size:12px;font-weight:700" title="Follow the game screen by itself">AUTO <button class="toggle ${L.auto?'on':''}" id="tAuto" aria-label="Auto follow"></button></span></div>
       <div class="dsteps">${DET_SCENES.map((d,i) => { const cur = L.detect && L.detScene === i, done = L.detect && i < L.detScene;
         return `<button class="dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}" data-det="${i}"><span class="dn">${done ? '✓' : i + 1}</span><span class="dl">${esc(d)}${cur ? `<small>${S.sim.detectLost ? 'Waiting for data' : L.auto ? 'Detecting now' : 'Held here'}</small>` : ''}</span></button>`; }).join('')}</div>
-      ${L.detect && S.sim.detectLost ? `<div class="errbox"><span class="eic">!</span><span><b>No data for 14 s.</b> Detection Studio stopped sending. Check that it's open and the game is on screen. Scenes stay as they are until data comes back.</span></div><button class="btn pri" id="tRestart" style="width:100%;margin-top:10px">Restart detection</button>` : ''}
-      <div class="row" style="margin-top:14px;gap:8px;flex-wrap:nowrap"><button class="btn ${L.detect?'ghost':'pri'}" id="tDet" style="flex:1">${L.detect?'Stop detect':'Start detect'}</button><button class="btn ghost" id="tRef" title="Refresh detection" ${L.detect?'':'disabled'}>↻</button></div>
+      <div class="dact"><button class="btn ${L.detect?'ghost':'line'}" id="tDet">${L.detect?'Stop detect':'Start detect'}</button><button class="btn ghost" id="tRef" title="Refresh detection" ${L.detect?'':'disabled'}>↻</button></div>
+      ${L.detect && S.sim.detectLost ? `<div class="errbox"><span class="eic">!</span><span><b>No data for 14 s.</b> Detection Studio stopped sending. Check that it's open and the game is on screen. Scenes stay as they are until data comes back.</span><span class="eact"><button class="btn pri sm" id="tRestart">Restart detection</button></span></div>` : ''}
     </div>
     </div>
     <div class="box">
-      <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Scenes</h3>${coChip()}</div>
+      <div class="scn-h"><h3>Scenes</h3><span class="sp"></span>${coChip()}</div>
       <div class="mon">
         <div class="scr pv"><span class="ml">PREVIEW</span>${L.pvTx && L.pvTx.from ? `<div class="lay old"><iframe src="${frameSrc(L.pvTx.from)}" title="Leaving"></iframe></div>` : ''}${pv ? `<div class="lay new" ${L.pvTx && !L.pvTx.started ? 'style="opacity:0"' : ''}><iframe src="${frameSrc(pv)}" title="Preview"></iframe></div><span class="name">${esc(pv)}</span>` : '<div class="none">Pick a scene</div>'}<div class="blk"></div></div>
         <span class="monarrow" aria-hidden="true">→</span>
         <div class="scr pgm ${L.stream&&pg?'air':''}"><span class="ml">${L.stream && pg ? 'OUTPUT · ON AIR' : 'OUTPUT'}</span>${L.tx && L.tx.from ? `<div class="lay old"><iframe src="${frameSrc(L.tx.from)}" title="Leaving"></iframe></div>` : ''}${pg ? `<div class="lay new" ${L.tx && !L.tx.started ? 'style="opacity:0"' : ''}><iframe src="${frameSrc(pg)}" title="Output"></iframe></div><span class="name">${esc(pg)}</span>` : '<div class="none">Nothing on air</div>'}<div class="blk"></div>${L.stinging ? '<div class="stinger"></div>' : ''}</div>
       </div>
-      <div class="outrow">
         <div class="pages">${L.scenes.map((p, i) => `<button class="pg ${p===pg&&L.stream?'pg-air':p===pv?'pv':''}" data-pg="${esc(p)}" title="${esc(p)}${i < 9 ? ' · key ' + (i + 1) : ''}"><span class="pg-t"><iframe src="${frameSrc(p)}" title="${esc(p)}" tabindex="-1" loading="lazy"></iframe>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${p===pg&&L.stream ? '<em class="air">On air</em>' : p===pv ? '<em>Preview</em>' : ''}</span><span class="pg-n">${esc(p)}</span></button>`).join('')}</div>
-        ${(() => { const live = L.stream && pv === pg; return `<div class="outcol"><button class="outbtn ${live ? 'live' : ''}" id="outBtn" data-act="${live ? 'clear' : 'out'}" ${!pv ? 'disabled' : ''} title="${live ? 'Take the scene off air' : 'Put the preview on air'}">${live
-      ? `<span class="ob-k"><i></i>On air</span><span class="ob-n">${esc(pg)}</span><span class="ob-clr">Clear <kbd>Esc</kbd></span>`
-      : `<span class="ob-k">Output ▶</span><span class="ob-n">${esc(pv || 'Pick a scene')}</span><kbd>Space</kbd>`}</button>
-      <div class="txbar"><span class="tlab">Transition</span>
+      <div class="txbar txbot"><span class="tlab">Transition</span>
         <span class="txwrap"><button class="btn ghost sm" id="txOpen" aria-expanded="${!!L.txOpen}" aria-haspopup="dialog">${esc(txText)} ▾</button>
         ${L.txOpen ? `<div class="txpop" role="dialog" aria-label="Transition">
           <div class="txr"><span class="txl">Style</span><div class="seg">${SCENE_TX.map(([k,l,t]) => `<button data-tr="${k}" class="${L.trans===k?'on':''}" title="${t}">${l}</button>`).join('')}</div></div>
@@ -2445,7 +2459,10 @@ function ctlView(L){
           ${['fade','fadeblack','slide'].includes(L.trans) ? `<div class="txr"><span class="txl">Length</span><input class="field ms" id="ms" value="${L.ms}" aria-label="Transition length in ms"> <span class="sub">ms</span></div>` : ''}
           ${L.trans==='stinger' ? `<div class="txr"><span class="txl">Video</span><button class="btn txt" id="stFile" title="Choose the stinger video">📁 ${esc(S.stingerFile)}</button></div><div class="txr"><span class="txl">Cut at</span><input class="field ms" id="stCut" value="${L.stingCut}"> <span class="sub">ms</span></div>` : ''}
         </div>` : ''}</span>
-      </div></div>`; })()}
+        <span class="sp"></span>
+        ${(() => { const live = L.stream && pv === pg; return `<button class="outbtn ${live ? 'live' : ''}" id="outBtn" data-act="${live ? 'clear' : 'out'}" ${!pv ? 'disabled' : ''} title="${live ? 'Take the scene off air' : 'Put the preview on air'}">${live
+      ? `<span class="ob-k"><i></i>On air</span><span class="ob-n">${esc(pg)}</span><span class="ob-clr">Clear <kbd>Esc</kbd></span>`
+      : `<span class="ob-k">Output ▶</span><span class="ob-n">${esc(pv || 'Pick a scene')}</span><kbd>Space</kbd>`}</button>`; })()}
       </div>
     </div>
   </div>`;
@@ -2511,7 +2528,7 @@ async function runTx(L, w = 'pg'){
   const { scr, oldL, newL, blk } = P; tx.started = true;
   const post = (lay, m) => { try { lay.querySelector('iframe').contentWindow.postMessage(m, '*'); } catch {} };
   if (oldL && w === 'pg') post(oldL, { type:'hide' });
-  post(newL, { type:'show', page: tx.to, animate: true });
+  post(newL, { type:'show', page: tx.to, animate: w !== 'pv' });
   const ms = Math.max(120, +tx.ms || 400), smooth = 'cubic-bezier(.4,0,.2,1)';
   const finish = () => { if (L[key] !== tx) return; L[key] = null;
     const of = oldL?.querySelector('iframe'), pk = framePark(); if (of && pk.moveBefore) { of.dataset.k = frameKey(of); try { pk.moveBefore(of, null); } catch {} }
@@ -2620,7 +2637,16 @@ function dataView(L){
 function preloadOutput(){ const L = S.live, pk = framePark(); if (!L || !pk.moveBefore || !L.preview || L.preview === L.program || S.page !== 'live') return;
   const tmp = document.createElement('div'); tmp.innerHTML = `<iframe src="${frameSrc(L.preview)}" title="Output" tabindex="-1"></iframe>`; const f = tmp.firstElementChild;
   const k = 'pg|' + f.getAttribute('src'); if ([...pk.children].some(x => x.dataset.k === k)) return; f.dataset.k = k; hookFrame(f); pk.appendChild(f); }
-function fitMonitors(){ preloadOutput(); $$('#page iframe, #framePark iframe').forEach(hookFrame); feedFrames(); $$('.mon .scr, .scard-t, .pg-t').forEach(sc => { const k = `scale(${sc.clientWidth/1920})`; sc.querySelectorAll('iframe').forEach(f => f.style.transform = k); }); }
+const scaleFrames = () => $$('.mon .scr, .scard-t, .pg-t').forEach(sc => { const k = `scale(${sc.clientWidth/1920})`; sc.querySelectorAll('iframe').forEach(f => f.style.transform = k); });
+const monRO = window.ResizeObserver ? new ResizeObserver(() => scaleFrames()) : null;   // monitor resized without a window resize (layout, scrollbar)
+function fitMonitors(){ preloadOutput(); if (monRO) { monRO.disconnect(); $$('.mon .scr').forEach(sc => monRO.observe(sc)); } setTimeout(settleMonitors, 0); $$('#page iframe, #framePark iframe').forEach(hookFrame); feedFrames(); scaleFrames(); }
+function settleMonitors(){ const L = S.live; if (!L || S.page !== 'live') return;
+  [['.mon .scr.pv', 'pvTx', L.preview, true], ['.mon .scr.pgm', 'tx', L.program, false]].forEach(([sel, key, page, reshow]) => {
+    const scr = $(sel); if (!scr || L[key] || !page) return;
+    const lay = scr.querySelector('.lay.new'), blk = scr.querySelector('.blk'), f = lay?.querySelector('iframe');
+    if (blk) { blk.getAnimations().forEach(a => a.cancel()); blk.style.opacity = 0; }
+    if (!lay || !f) return; lay.getAnimations().forEach(a => a.cancel()); lay.style.opacity = ''; lay.style.visibility = ''; lay.style.transform = '';
+    if (reshow && f._shown !== page) frameReady(f).then(() => { if (!f.isConnected) return; f._shown = page; try { f.contentWindow.postMessage({ type:'show', page, animate:false }, '*'); } catch {} }); }); }
 addEventListener('resize', fitMonitors);
 
 /* live game: clock, autosave, and Detection Studio's live file once a second */

@@ -7,6 +7,13 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ### Match Controller (SYSTEM-DOC 4.5)
 - **Game clock follows the output**: it stays at `00:00` until the first Output, pauses on Clear output and resumes on the next Output. Autosave has its own counter, so "Autosaved …s ago" keeps updating while nothing is on air. (45)
+- **Detection bar is a placeholder**: kept as designed, but the link to Detection Studio (files, start/stop, scene list) waits for Detection Studio's own design. Do not build that link from the prototype's behaviour.
+- **Detection is a horizontal bar above Scenes** instead of a left column: title + AUTO, steps in a row, Start/Stop and ↻ on the right; Restart detection sits in the "No data" box. Scenes get the full width; the monitors size to the screen height so the tab still fits 1440 × 900 and 1280 × 800 with one row of scenes. (47)
+- **Scenes box rearranged**: Clean output chip top-right, the Output button (one line) at the right end of the Transition row, which stays pinned to the bottom of the window, Preview / Output monitors always fill the box width (bigger; on short screens the page scrolls instead of shrinking them), Transition at the bottom (opens upward). (48)
+- **Hover colours**: Start detect turns green on hover, End & save turns red. End & save no longer looks greyed out while locked; clicking it before the Summary is detected shows a toast instead. (52)
+- **Scene buttons wrap as before** and scroll with the monitors (not pinned); the monitors always keep the full box width. Only the Transition / Output row is pinned to the bottom of the window. (51)
+- **Preview never stays black**: Preview shows the scene's finished frame at once (intro animations play on Output only). After every redraw, any monitor with no transition running is cleared of leftover fade layers and hidden states, and the Preview frame is told to show its scene again. Monitor frames rescale whenever the monitor changes size, not only on a window resize. (50)
+- **Start detect is an outline button**, so Output is the only green button on the Controller. Scene button names are a little smaller (12 px). (49)
 - **End & save waits for the Summary screen**: the button is disabled until detection reaches the Summary step (or the operator clicks that step). Profiles without a Summary scene are not locked. (46)
 
 ## 2026-12-14
