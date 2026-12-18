@@ -240,9 +240,11 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 **Live: ส่วนหัว**
 
 - `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (นาฬิกา) · ● Detecting / Detect off · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
+- **นาฬิกาเกม** เดินเฉพาะตอนมีฉากขึ้นจอ: อยู่ที่ `00:00` จนกว่าจะกด **Output** ครั้งแรก หยุดเมื่อกด **Clear output** และเดินต่อจากเวลาเดิมเมื่อกด Output อีกครั้ง ส่วน Autosave ยังนับต่อแม้ไม่มีอะไรขึ้นจอ
 - แถบหัว (รวมสถานะ On air และปุ่ม **End & save**) ค้างอยู่ด้านบนเมื่อเลื่อนหน้า
 - แท็บ Controller ทั้งหน้าพอดีจอ 1440 × 900 โดยไม่ต้องเลื่อน จอ Monitor ย่อตามความสูงของหน้าต่าง
 - สถานะขึ้นจอ: `On air · <scene>` หรือ `Nothing on air` และปุ่ม **End & save**
+- ปุ่ม **End & save** กดไม่ได้ (tooltip "Unlocks when detection sees the Summary screen") จนกว่า Detection จะถึงขั้น Summary เอง หรือผู้ควบคุมกดขั้น Summary เอง แล้วขึ้น toast "Summary detected – End & save is unlocked" ปลดล็อกแล้วจะไม่ล็อกกลับจนจบเกม ถ้าโปรไฟล์ Detection ไม่มีฉาก Summary จะไม่ล็อกเลย
 - ถ้า profile ที่เปิดอยู่ใน Detection / Overlay Studio ไม่ตรงกับของทัวร์: แถบ "Detection has X open, this tournament uses Y." **Switch**
 - แท็บ **Controller** / **Live data**
 
