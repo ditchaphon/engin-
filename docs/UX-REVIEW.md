@@ -93,6 +93,8 @@
 | 50 | Match Controller › Preview | จอ Preview เคยขึ้นชื่อ scene แต่ภาพดำ ตอนนี้ Preview แสดงภาพสุดท้ายของ scene ทันที และหลังวาดหน้าใหม่ทุกครั้งจะล้างสถานะที่ค้าง (ชั้นจางค้าง ฉากดำของ Fade to black ภาพที่ถูกซ่อน) ให้จอ Preview มีภาพเสมอ |
 | 51 | Match Controller › Scenes | ปุ่ม scene ขึ้นแถวใหม่แบบเดิมและเลื่อนไปพร้อมจอ Preview / Output (ไม่ติดขอบล่างเหมือนแถว Output และไม่เลื่อนซ้ายขวา) จอ Preview / Output คงความกว้างเต็มกล่อง |
 | 52 | Match Controller › Header, Detection | End & save กลับมาหน้าตาเหมือนเดิม (ไม่จางตอนล็อก กดก่อนเจอ Summary จะขึ้น toast แทน) ชี้ Start detect เป็นสีเขียว ชี้ End & save เป็นสีแดง เพื่อบอกว่าปุ่มไหนเริ่ม ปุ่มไหนจบ |
+| 53 | Detection Asset, Overlays Asset › Profile | เอาป้ายเขียว "… uses this profile" ออก เพราะเป็นสถานะปกติที่ไม่ต้องบอก เหลือแค่ป้ายส้ม + ปุ่ม Use เมื่อแอปที่เปิดอยู่ใช้ profile อื่น |
+| 54 | Detection Asset, Overlays Asset › Layout | รวมกรอบ profile กับรายการ bundle เป็นแถบเดียวด้านบน bundle เป็นแท็บเรียงแถว เนื้อหา bundle ได้ความกว้างเต็มหน้า (เดิมเสียคอลัมน์ซ้าย 250 px ให้รายการ bundle) |
 
 ## ข้อเสนอที่ยังเหลือ
 

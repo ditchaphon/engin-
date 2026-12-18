@@ -433,7 +433,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .pinfo .r{display:grid;grid-template-columns:170px 1fr;align-items:center;gap:10px;margin-bottom:8px}
 
 /* assets */
-.assets{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+.assets{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .alist{display:flex;flex-direction:column;gap:4px}
 .aopt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:6px;border:0;background:none;text-align:left;font-weight:600;width:100%}
 .aopt:hover{background:#262626}.aopt.on{background:#3b3b3b}
@@ -443,7 +443,12 @@ h2 .mst{font-size:12px;margin-left:4px}
 .pic .x{position:absolute;right:2px;top:2px;border:0;background:#0009;color:#ff8a8a;border-radius:3px;width:20px;height:20px;line-height:1;display:none}
 .pic:hover .x{display:block}
 .pic span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.profbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:16px}
+/* asset pages: profile + bundle tabs in one bar above the bundle */
+.abar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 14px;margin-bottom:16px}
+.abar-p{display:flex;align-items:center;gap:10px}.abar-p b{font-size:12px}
+.abar-sep{width:1px;align-self:stretch;background:var(--line)}
+.abar .alist{flex-direction:row;flex-wrap:wrap;gap:4px}
+.abar .aopt{padding:7px 4px 7px 12px;width:auto}.abar .aopt small{margin-left:6px}
 .folders{display:flex;flex-direction:column;gap:6px}
 .folder{display:flex;align-items:center;gap:8px;background:#232323;border-radius:5px;padding:6px 10px;font-size:12px}
 .folder span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ccc}
@@ -476,7 +481,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 
 .vchip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;border:0;background:#2f3a1a;color:var(--acc);font-weight:700;font-size:12px}
 .ovt{width:100%}.okey{white-space:nowrap}
-@media (max-width:1100px){.assets{grid-template-columns:minmax(0,1fr)}.assets .alist{flex-direction:row;flex-wrap:wrap}.assets .aopt-w{flex:1 1 180px}}.ovt .rm{color:#8a8a8a}.ovt .rm:hover{color:var(--red)}
+.ovt .rm{color:#8a8a8a}.ovt .rm:hover{color:var(--red)}
 .vadd{color:#cfcfcf!important}.vadd:hover{color:var(--acc)!important}
 .ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
 .ovcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px 8px;border-radius:8px;background:#262626}
@@ -2184,11 +2189,12 @@ function buildAssets(){
     { name:'Items', kind:'items', entries: Object.values(ITEM_PIC).map(i => ({ key: normName(i.name), label:i.name, image:'Item/' + i.file, video:'' })) },
   ];
 }
-function profileBar(kind){
+function profileBar(kind, tabs, newId){
   const isDet = kind === 'det', cur = isDet ? S.tour.detProfile : S.tour.ovProfile, list = isDet ? DET_PROFILES : OV_PROFILES, open = isDet ? S.detOpen : S.ovOpen;
-  return `<div class="profbar"><b style="font-size:12px">${isDet ? 'DETECTION' : 'OVERLAY STUDIO'} PROFILE</b>
-    <select class="field sm" id="profSel" style="width:220px">${opts(list, cur)}<option disabled>──────────</option><option value="__folder">Open profiles folder…</option></select>
-    <span style="flex:1"></span>${open === cur ? `<span class="chip on"><i></i>${isDet ? 'Detection' : 'Overlay Studio'} uses this profile</span>` : `<span class="chip warn"><i></i>${isDet ? 'Detection' : 'Overlay Studio'} has ${esc(open)} open</span><button class="btn ghost sm" id="profOpen">Use ${esc(open)}</button>`}</div>`;
+  return `<div class="box abar"><span class="abar-p"><b>${isDet ? 'DETECTION' : 'OVERLAY STUDIO'} PROFILE</b>
+    <select class="field sm" id="profSel" style="width:200px">${opts(list, cur)}<option disabled>──────────</option><option value="__folder">Open profiles folder…</option></select></span><span class="abar-sep"></span>
+    <div class="alist">${tabs}</div><button class="btn ghost sm" id="${newId}">+ New bundle</button>
+    <span style="flex:1"></span>${open === cur ? '' : `<span class="chip warn"><i></i>${isDet ? 'Detection' : 'Overlay Studio'} has ${esc(open)} open</span><button class="btn ghost sm" id="profOpen">Use ${esc(open)}</button>`}</div>`;
 }
 function wireProfile(kind){
   const isDet = kind === 'det';
@@ -2209,10 +2215,8 @@ PAGES.detasset = () => {
   const dup = g.type === 'pictures' ? dupesOf(g.pics) : new Map();
   const shown = g.pics.map((p, i) => [p, i]).filter(([p]) => (!flt || p.folder === flt) && (!q || p.name.toLowerCase().includes(q)) && (!u.picDup || dup.has(g.pics.indexOf(p))));
   const cnt = f => g.pics.filter(p => p.folder === f).length;
-  $('#page').innerHTML = `<h2>Detection asset</h2>${heroBanner()}${profileBar('det')}
+  $('#page').innerHTML = `<h2>Detection asset</h2>${heroBanner()}${profileBar('det', DET_GROUPS.map((x, i) => `<div class="aopt-w ${i===S.ui.assetSel?'on':''}"><button class="aopt ${i===S.ui.assetSel?'on':''}" data-ag="${i}">${esc(x.name)}<small>${x.pics.length}</small></button><button class="aopt-m" data-agm="${i}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">···</button></div>`).join(''), 'agNew')}
   <div class="assets">
-    <div class="box" style="padding:8px"><div class="alist">${DET_GROUPS.map((x, i) => `<div class="aopt-w ${i===S.ui.assetSel?'on':''}"><button class="aopt ${i===S.ui.assetSel?'on':''}" data-ag="${i}">${esc(x.name)}<small>${x.pics.length}</small></button><button class="aopt-m" data-agm="${i}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">···</button></div>`).join('')}</div>
-      <button class="btn ghost sm" id="agNew" style="width:100%;margin-top:8px">+ New bundle</button></div>
     <div class="grid">
       <div class="box">
         <div class="bh"><label class="lbl bname">Bundle name<input class="field" data-g="name" value="${esc(g.name)}"></label><span class="saved" id="sv">Saved ✓</span></div>
@@ -2293,10 +2297,8 @@ PAGES.ovasset = () => {
   const thumb = (e, i) => mPic(e, i) ? `<button class="ovth miss ${isCard ? 'card' : ''}" data-oi="${i}" title="File not found: ${esc(e.image)} · click to choose another">!</button>` : `<button class="ovth ${isCard ? 'card' : ''} ${e.image ? '' : 'empty'}" data-oi="${i}" title="${e.image ? esc(e.image) + ' · click to change' : 'Choose a picture'}">${e.video ? '<i class="vbadge" title="Has a video">▶</i>' : ''}${!e.image ? '<span>+</span>' : e.src ? `<span class="hc pic" style="background-image:url('${e.src}')"></span>` : b.kind === 'items' ? itm(e.label) : hc(e.key, '', isCard ? 'card' : 'icon')}</button>`;
   const vid = (e, i) => e.video ? `<button class="vchip ${mVid(e, i) ? 'miss' : ''}" data-ovm="${i}" title="${mVid(e, i) ? 'File not found: ' + esc(e.video) + ' · click to replace' : esc(clipName(e.video)) + ' · click for options'}" aria-haspopup="menu">${mVid(e, i) ? '!' : '▶'} <span>${esc(clipName(e.video))}</span> ▾</button>` : `<button class="btn txt vadd" data-ov="${i}">+ Video</button>`;
   const keyDiff = e => e.key && e.key !== e.label && normName(e.key) !== normName(e.label);
-  $('#page').innerHTML = `<h2>Overlays asset</h2>${heroBanner()}${profileBar('ov')}
+  $('#page').innerHTML = `<h2>Overlays asset</h2>${heroBanner()}${profileBar('ov', OV_BUNDLES.map((x, i) => `<div class="aopt-w ${i===u.ovBundle?'on':''}"><button class="aopt ${i===u.ovBundle?'on':''}" data-ob="${i}">${esc(x.name)}<small>${x.entries.length}</small></button><button class="aopt-m" data-obm="${i}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">···</button></div>`).join(''), 'obNew')}
   <div class="assets">
-    <div class="box" style="padding:8px"><div class="alist">${OV_BUNDLES.map((x, i) => `<div class="aopt-w ${i===u.ovBundle?'on':''}"><button class="aopt ${i===u.ovBundle?'on':''}" data-ob="${i}">${esc(x.name)}<small>${x.entries.length}</small></button><button class="aopt-m" data-obm="${i}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">···</button></div>`).join('')}</div>
-      <button class="btn ghost sm" id="obNew" style="width:100%;margin-top:8px">+ New bundle</button></div>
     <div class="box">
       <div class="bh"><label class="lbl bname">Bundle name<input class="field" id="obName" value="${esc(b.name)}"></label><span class="tag" style="margin-bottom:9px">${esc(b.kind)}</span><span class="saved" id="sv" style="margin-bottom:10px">Saved ✓</span></div>
       <div class="ovtool">
