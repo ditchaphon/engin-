@@ -278,9 +278,9 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 
 ### 4.6 Detection Asset
 
-Pictures Detect compares against, organized in bundles (e.g. Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18). Detection profile bar at the top.
+Pictures Detect compares against, organized in bundles (e.g. Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18).
 
-- Left: bundle list (name, picture count), `···` Duplicate bundle / Delete bundle (confirm: picture files stay on disk), **+ New bundle**
+- Top bar (one box): **Detection profile** picker | bundle tabs in a row (name, picture count, `···` Duplicate bundle / Delete bundle — confirm: picture files stay on disk) | **+ New bundle**. The bundle's settings and pictures fill the width below
 - Bundle box: **Bundle name**, "Saved ✓" (saves immediately)
 - **Advanced** (collapsed, summary shows `id · type · size`)
   | Field | Hint |
@@ -297,8 +297,7 @@ Pictures Detect compares against, organized in bundles (e.g. Ban 30x30, Pick 45x
 
 Library of pictures and videos used by overlays, organized in **bundles**, e.g. Default heroes (132), Hero cards (131), Items (116)
 
-- Top: Overlay Studio profile + status "Overlay Studio uses this profile"
-- Bundle list: name, count, `···` menu (Duplicate bundle, Delete bundle), **+ New bundle** button
+- Top bar (one box): **Overlay Studio profile** picker | bundle tabs in a row (name, count, `···` Duplicate bundle / Delete bundle) | **+ New bundle**. No status when the open Overlay Studio already uses the profile; otherwise an orange "Overlay Studio has X open" chip + **Use X** at the right end. The bundle fills the width below
 - Inside a bundle: Bundle name, type (HEROES / ITEMS), search box, filter All / No image / No video, List / Grid toggle
 - Buttons: **+ Add hero** (secondary, one at a time) and **Import…** (primary, many at once)
 - List table: **Picture | Name | Video | ×**

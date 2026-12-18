@@ -279,9 +279,9 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 ### 4.6 Detection Asset
 
-รูปที่ Detect ใช้เทียบ แบ่งเป็น bundle (เช่น Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18) มีแถบเลือก Detection profile ด้านบน
+รูปที่ Detect ใช้เทียบ แบ่งเป็น bundle (เช่น Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18)
 
-- ซ้าย: รายการ bundle (ชื่อ, จำนวนรูป), `···` Duplicate bundle / Delete bundle (ถามยืนยัน ไฟล์รูปยังอยู่บนดิสก์), **+ New bundle**
+- แถบบน (กรอบเดียว): ตัวเลือก **Detection profile** | แท็บ bundle เรียงแถวเดียว (ชื่อ, จำนวนรูป, `···` Duplicate bundle / Delete bundle — ถามยืนยัน ไฟล์รูปยังอยู่บนดิสก์) | **+ New bundle** ส่วนตั้งค่าและรูปของ bundle อยู่ด้านล่างเต็มความกว้าง
 - กล่อง bundle: **Bundle name**, "Saved ✓" (บันทึกทันที)
 - **Advanced** (พับไว้ แสดงสรุป `id · type · size`)
   | ช่อง | คำอธิบายใต้ช่อง |
@@ -298,8 +298,7 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 คลังรูปและวิดีโอที่ overlay ใช้ แบ่งเป็น **bundle** (ชุด) เช่น Default heroes (132), Hero cards (131), Items (116)
 
-- บนสุด: Overlay Studio profile + สถานะ "Overlay Studio uses this profile"
-- รายการ bundle: ชื่อ, จำนวน, เมนู `···` (Duplicate bundle, Delete bundle), ปุ่ม **+ New bundle**
+- แถบบน (กรอบเดียว): ตัวเลือก **Overlay Studio profile** | แท็บ bundle เรียงแถวเดียว (ชื่อ, จำนวน, `···` Duplicate bundle / Delete bundle) | **+ New bundle** ไม่แสดงสถานะถ้า Overlay Studio ที่เปิดอยู่ใช้ profile นี้แล้ว ถ้าไม่ตรงจะขึ้นป้ายส้ม "Overlay Studio has X open" + **Use X** ท้ายแถบ เนื้อหา bundle อยู่ด้านล่างเต็มความกว้าง
 - ในแต่ละ bundle: Bundle name, ชนิด (HEROES / ITEMS), ช่องค้นหา, ตัวกรอง All / No image / No video, สลับ List / Grid
 - ปุ่ม: **+ Add hero** (รอง, เพิ่มทีละตัว) และ **Import…** (หลัก, เพิ่มทีละมาก)
 - ตาราง List: **Picture | Name | Video | ×**
