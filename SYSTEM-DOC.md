@@ -239,9 +239,11 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 **Live: header**
 
 - `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (clock) · ● Detecting / Detect off · Autosaved 4s ago` (a copy is saved every 10 s)
+- **Game clock** runs only while a scene is on air: it stays at `00:00` until the first **Output**, pauses on **Clear output**, and carries on from the same time on the next Output. Autosave keeps counting while nothing is on air
 - The header (with On air status and **End & save**) stays at the top while the page scrolls
 - The whole Controller tab fits a 1440 × 900 screen without scrolling: the monitors shrink with the window height
 - On-air status: `On air · <scene>` or `Nothing on air`; **End & save** button
+- **End & save** is disabled (tooltip "Unlocks when detection sees the Summary screen") until detection reaches the Summary step, either on its own or because the operator clicked the Summary step. A toast says "Summary detected – End & save is unlocked". It stays unlocked for the rest of the game. If the detection profile has no Summary scene, it is never locked
 - If the open Detection / Overlay Studio profile differs from the tournament's: banner "Detection has X open, this tournament uses Y." **Switch**
 - Tabs **Controller** / **Live data**
 

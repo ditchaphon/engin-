@@ -3,6 +3,12 @@
 What changed in the prototype, newest first. Each entry says what to build differently in the real app.
 Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are in [UX-REVIEW.md](UX-REVIEW.md) (item numbers in brackets).
 
+## 2026-12-18
+
+### Match Controller (SYSTEM-DOC 4.5)
+- **Game clock follows the output**: it stays at `00:00` until the first Output, pauses on Clear output and resumes on the next Output. Autosave has its own counter, so "Autosaved …s ago" keeps updating while nothing is on air. (45)
+- **End & save waits for the Summary screen**: the button is disabled until detection reaches the Summary step (or the operator clicks that step). Profiles without a Summary scene are not locked. (46)
+
 ## 2026-12-14
 
 ### Repo

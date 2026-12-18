@@ -2388,17 +2388,20 @@ function setupView(){
   $('#sStart').onclick = () => startGame(false);
   const r = $('#sRestore'); if (r) { r.onclick = () => startGame(true); $('#sFresh').onclick = () => { delete S.autosaves[s.id + '#' + n]; render(); }; }
 }
+/* End & save stays locked until detection has seen the Summary screen (skipped if the profile has no Summary scene) */
+const endReady = L => !DET_SCENE_IDS.includes('summary') || !!L.sawSummary;
+function markScene(L, i){ L.detScene = i; if (DET_SCENE_IDS[i] === 'summary' && !L.sawSummary) { L.sawSummary = true; toast('Summary detected – End & save is unlocked'); } }
 PAGES.live = () => {
   const L = S.live; if (!L) return setupView();
-  const s = ser(L.sid), ago = L.sec - L.saved;
+  const s = ser(L.sid), ago = (L.tick || 0) - L.saved;
   const ovMismatch = S.ovOpen !== S.tour.ovProfile, detMismatch = S.detOpen !== S.tour.detProfile;
   $('#page').innerHTML = `
   <div class="ctl-top">
     <div><div class="ttl"><span class="tblue">${esc(L.blue)}</span> <span class="sub">vs</span> <span class="tred">${esc(L.red)}</span></div>
-      <div class="ctl-st">Game ${L.n} · BO${s.bo} · ${niceDate(s.date)}<i>·</i><b id="gClock" style="font-variant-numeric:tabular-nums">${mmss(L.sec)}</b><i>·</i>${L.detect && S.sim.detectLost ? '<span class="dot lost"></span><b style="color:#ff8f8f">No data for 14 s</b>' : `<span class="dot ${L.detect ? 'on' : ''}"></span>${L.detect ? 'Detecting' : 'Detect off'}`}<i>·</i><span id="asChip" title="A copy is saved every 10 s">Autosaved ${L.sec ? ago + 's ago' : '–'}</span></div></div>
+      <div class="ctl-st">Game ${L.n} · BO${s.bo} · ${niceDate(s.date)}<i>·</i><b id="gClock" style="font-variant-numeric:tabular-nums">${mmss(L.sec)}</b><i>·</i>${L.detect && S.sim.detectLost ? '<span class="dot lost"></span><b style="color:#ff8f8f">No data for 14 s</b>' : `<span class="dot ${L.detect ? 'on' : ''}"></span>${L.detect ? 'Detecting' : 'Detect off'}`}<i>·</i><span id="asChip" title="A copy is saved every 10 s">Autosaved ${L.tick ? ago + 's ago' : '–'}</span></div></div>
     <div class="sp"></div>
     <span class="airst ${L.stream && L.program ? 'on' : ''}" role="status"><i></i>${L.stream && L.program ? `On air · <b>${esc(L.program)}</b>` : 'Nothing on air'}</span>
-    <button class="btn ghost" id="endSave">End &amp; save</button>
+    <button class="btn ghost" id="endSave" ${endReady(L) ? '' : 'disabled title="Unlocks when detection sees the Summary screen"'}>End &amp; save</button>
   </div>
   ${detMismatch || ovMismatch ? `<div class="banner warnb">${detMismatch ? `Detection has <b>${esc(S.detOpen)}</b> open, this tournament uses <b>${esc(S.tour.detProfile)}</b>.<button class="btn pri sm" id="swDet">Switch</button>` : ''}${ovMismatch ? `Overlay Studio has <b>${esc(S.ovOpen)}</b> open, this tournament uses <b>${esc(S.tour.ovProfile)}</b>.<button class="btn pri sm" id="swOv">Switch</button>` : ''}</div>` : ''}
   <div class="tabs"><button class="tab ${L.tab==='ctl'?'on':''}" data-tab="ctl">Controller</button><button class="tab ${L.tab==='data'?'on':''}" data-tab="data">Live data</button></div>
@@ -2466,7 +2469,7 @@ function wireCo(){ const L = S.live; if (!L) return;
   const d = $('#coDisp'); if (d) d.onchange = e => { S.cout.display = +e.target.value; render(); };
   const r = $('#coRun'); if (r) r.onclick = () => { if (coLive()) { closeCleanOutput(); toast('Clean output stopped – OBS gets nothing'); } else if (openCleanOutput()) toast(`Clean output started · ${coWhere()}`); render(); };
   const st = $('#coSet'); if (st) st.onclick = () => { L.coOpen = false; go('settings'); }; }
-function clearAir(L){ if (!L.program) return; L.tx = null; L.stream = false; L.program = null; coSend({ type:'clear' }); render(); toast('Output cleared'); }
+function clearAir(L){ if (!L.program) return; L.tx = null; L.stream = false; L.program = null; L.clockOn = false; coSend({ type:'clear' }); render(); toast('Output cleared'); }
 // the clean output: a real window (output.html) that shows only the on-air scene, for OBS to capture
 let coWin = null;
 const coLive = () => !!(coWin && !coWin.closed);
@@ -2533,14 +2536,14 @@ async function runTx(L, w = 'pg'){
 }
 function goAir(L, p){ if (!p || (p === L.program && !L.tx)) return;
   L.tx = { kind: L.trans, dir: L.dir, ms: L.ms, cut: L.stingCut, from: L.program, to: p }; L.program = p;
-  if (L.stream) coSend({ type:'take', page:p, src:coSrc(p), kind:L.trans, ms:L.ms, dir:L.dir, cut:L.stingCut });
+  if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), kind:L.trans, ms:L.ms, dir:L.dir, cut:L.stingCut }); }
   render(); requestAnimationFrame(() => runTx(L)); }
 function wireCtl(L){
   $('#tAuto').onclick = () => { L.auto = !L.auto; render(); };
   $('#tDet').onclick = () => { if (!L.detect && !S.paths.det) return needDetect(() => $('#tDet').click()); L.detect = !L.detect; toast(L.detect ? 'Detection started – team names and players sent' : 'Detection stopped'); render(); };
   $('#tRef').onclick = refreshDetection;
   const trs = $('#tRestart'); if (trs) trs.onclick = () => toast('Restarting detection – team names and players are sent again');
-  $$('[data-det]').forEach(b => b.onclick = () => { L.detScene = +b.dataset.det; L.auto = false; render(); });
+  $$('[data-det]').forEach(b => b.onclick = () => { markScene(L, +b.dataset.det); L.auto = false; render(); });
   $('#txOpen').onclick = () => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }; wireCo();
   $$('[data-pg]').forEach(b => b.onclick = () => { const p = b.dataset.pg;
     if (p === L.preview && !L.pvTx) return;
@@ -2623,18 +2626,19 @@ addEventListener('resize', fitMonitors);
 /* live game: clock, autosave, and Detection Studio's live file once a second */
 setInterval(async () => {
   const L = S.live; if (!L) return;
-  L.sec++; if (L.sec - L.saved >= 10) L.saved = L.sec;
+  if (L.clockOn) L.sec++;   // the game clock runs only while a scene is on air
+  L.tick = (L.tick || 0) + 1; if (L.tick - L.saved >= 10) L.saved = L.tick;
   let real = null; try { const r = await fetch('api/snapshot', { cache:'no-store' }); if (r.ok) real = await r.json(); } catch {}
   if (real && !(real.players || []).some(p => p && p.hero)) real = null;   // an idle snapshot (detect not started) counts as no data
   if (!real) L.snap = mockSnap(L);   // design prototype: a made-up game keeps the Live data tab filled
   try { if (real) { L.snap = real;
     const id = L.snap.match_id; if (id && !L.matchIds.some(m => m.id === id)) L.matchIds.push({ id, at: L.sec });
-    if (L.auto) { const i = DET_SCENE_IDS.indexOf(L.snap.scene); if (i >= 0 && i !== L.detScene) { L.detScene = i; if (S.page === 'live' && L.tab === 'ctl') render(); } } } } catch {}
+    if (L.auto) { const i = DET_SCENE_IDS.indexOf(L.snap.scene); if (i >= 0 && i !== L.detScene) { const was = endReady(L); markScene(L, i); if (S.page === 'live' && (L.tab === 'ctl' || was !== endReady(L))) render(); } } } } catch {}
   tickClock();
   if (S.page === 'live' && L.tab === 'data') { const y = $('#view').scrollTop; $('#ctlBody').innerHTML = dataView(L); $('#view').scrollTop = y; }
 
 }, 1000);
-function tickClock(){ const L = S.live; if (!L) return; const c = $('#gClock'); if (c) c.textContent = mmss(L.sec); $('#lbClk').textContent = mmss(L.sec); const a = $('#asChip'); if (a && L.sec) a.textContent = `Autosaved ${L.sec - L.saved}s ago`; }
+function tickClock(){ const L = S.live; if (!L) return; const c = $('#gClock'); if (c) c.textContent = mmss(L.sec); $('#lbClk').textContent = mmss(L.sec); const a = $('#asChip'); if (a && L.tick) a.textContent = `Autosaved ${L.tick - L.saved}s ago`; }
 
 /* end & save */
 function openEnd(){
