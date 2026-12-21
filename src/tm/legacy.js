@@ -61,7 +61,7 @@ const csv = rows => rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${Stri
 /* modal, confirm, popover */
 function modal(html, wire){ $('#modal').classList.remove('wide', 'cropw'); $('#modal').innerHTML = html; $('#scrim').classList.add('show'); wire && wire(); }
 function closeModal(){ $('#scrim').classList.remove('show'); }
-$('#scrim').onclick = e => { if (e.target.id === 'scrim') closeModal(); };
+// #scrim click (outside the dialog) closes it: App.tsx
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closePop(); } });
 function confirmBox(title, text, okLabel, onOk, danger = true){
   modal(`<h2>${esc(title)}</h2><p>${text}</p><div class="mfoot"><button class="btn ghost" id="cNo">Cancel</button><button class="btn ${danger ? 'live' : 'pri'}" id="cOk">${esc(okLabel)}</button></div>`,
@@ -777,34 +777,6 @@ function matchPool(){
     toast('Saved ' + name);
   };
 }
-PAGES.newmatch = () => {
-  const tags = D().teams.filter(t => !t.removed).map(t => t.tag);
-  $('#page').innerHTML = `<h2>Create match</h2>
-  ${tags.length < 2 ? `<div class="box empty">Add at least two teams first.<br><br><button class="btn pri" onclick="go('teams')">Go to Teams</button></div>` : `
-  <div class="box" style="max-width:640px">
-    <div class="row" style="gap:20px;align-items:flex-end">
-      <label class="lbl">Team A<span class="tpick"><span id="cAi">${ini(tags[0], 34)}</span><select class="field" id="cA" style="width:200px">${tOpts(tags, tags[0])}</select></span></label><b style="padding-bottom:8px">VS</b>
-      <label class="lbl">Team B<span class="tpick"><span id="cBi">${ini(tags[1], 34)}</span><select class="field" id="cB" style="width:200px">${tOpts(tags, tags[1])}</select></span></label>
-    </div>
-    <div class="row" style="margin-top:18px;gap:20px">
-      <label class="lbl">Best of<select class="field" id="cBo"><option>1</option><option selected>3</option><option>5</option><option>7</option></select></label>
-      <label class="lbl">Start date<span class="row" style="gap:10px;flex-wrap:nowrap"><input type="date" class="field" id="cD" value="2026-12-09"><span class="sub" id="cDn">${niceDate('2026-12-09')}</span></span></label>
-    </div>
-    <p class="sub" id="cWarn" style="color:var(--red);min-height:18px;margin:12px 0 0"></p>
-    <div class="row" style="margin-top:8px"><button class="btn pri lg" id="cGo">Create &amp; set up game 1</button><button class="btn ghost" id="cOnly">Create only</button></div>
-  </div>`}`;
-  if (tags.length < 2) return;
-  const dupe = () => D().series.find(x => !x.removed && matchKey(x) === matchKey({ a:$('#cA').value, b:$('#cB').value, date:$('#cD').value, bo:+$('#cBo').value }));
-  const chk = () => { const same = $('#cA').value === $('#cB').value, d = !same && dupe();
-    $('#cWarn').textContent = same ? 'Choose two different teams.' : d ? 'This match already exists. Create opens it instead of making a second one.' : '';
-    $('#cGo').disabled = $('#cOnly').disabled = same; };
-  $('#cBo').onchange = $('#cD').onchange = () => { $('#cDn').textContent = niceDate($('#cD').value); chk(); };
-  $('#cA').onchange = $('#cB').onchange = () => { $('#cAi').innerHTML = ini($('#cA').value, 34); $('#cBi').innerHTML = ini($('#cB').value, 34); chk(); };
-  $('#cD').oninput = () => { $('#cDn').textContent = niceDate($('#cD').value); };
-  const make = () => { const d = dupe(); if (d) return d; const s = { id:'m' + Date.now().toString(36), a:$('#cA').value, b:$('#cB').value, bo:+$('#cBo').value, date:$('#cD').value, removed:false }; D().series.unshift(s); return s; };
-  $('#cOnly').onclick = () => { const s = make(); toast('Match created'); go('matchdetail', s.id); };
-  $('#cGo').onclick = () => { const s = make(); setupGame(s.id); };
-};
 PAGES.matchdetail = () => {
   const s = ser(S.detail) || D().series[0]; if (!s) return go('match'); S.detail = s.id;
   const [a,b] = score(s), done = finished(s), next = nextN(s.id), live = S.live?.sid === s.id, played = playedOf(s.id).length, need = Math.ceil(s.bo / 2);
@@ -1812,7 +1784,10 @@ async function loadReal(){
 }
 // for React components (store.ts → lib) and for onclick="…" attributes in page HTML
 Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: () => popEl?._anchor || null, choosePath, setSim, openTour, tourForm, revealFolder,
-  addExisting, allTours, goBack, openOverlay, needDetect, esc });
+  addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
-loadReal();
-render();
+// used by the React pages (pages/*.tsx, ui.tsx)
+export { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast };
+
+/** main.tsx calls this once the React shell is in the page. */
+export function initLegacy(){ loadReal(); render(); }

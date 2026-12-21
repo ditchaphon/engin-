@@ -71,7 +71,7 @@ export function App() {
       </main>
     </div>
     {/* filled by modal() and toast() in legacy.js */}
-    <div className="scrim" id="scrim"><div className="modal" id="modal" /></div>
+    <div className="scrim" id="scrim" onClick={e => { if ((e.target as Element).id === 'scrim') lib.closeModal(); }}><div className="modal" id="modal" /></div>
     <div className="toast" id="toast" />
     <input type="file" id="filePick" accept="image/*" hidden />
   </>;

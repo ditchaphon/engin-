@@ -64,5 +64,6 @@ export interface Lib {
   openOverlay(): void;
   needDetect(then: () => void): void;
   esc(s: unknown): string;
+  closeModal(): void;
 }
 export const lib = {} as Lib;
