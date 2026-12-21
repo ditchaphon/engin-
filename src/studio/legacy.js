@@ -45,8 +45,8 @@ const SAMPLES=(()=>{const game={...MOCK,phase:'gameplay',scene:'Gameplay (Battle
  return {game,draft,result};})();
 
 // every field the original app offers, plus the ones ROV Detect sends today
-const FIELDS={Player:['player.name','player.hero','player.hero_display','player.kda','player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.alive','player.respawn_timer','player.is_active','player.is_next','player.pick_state','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation',...[0,1,2,3,4,5].map(i=>`player.items[${i}]`)],
- Team:['team.name','team.score','team.kills','team.gold'],
+const FIELDS={Player:['player.name','player.photo','player.hero','player.hero_display','player.kda','player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.alive','player.respawn_timer','player.is_active','player.is_next','player.pick_state','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation',...[0,1,2,3,4,5].map(i=>`player.items[${i}]`)],
+ Team:['team.name','team.tag','team.logo','team.score','team.kills','team.gold'],
  Draft:['draft.seconds_remaining','draft.action','draft.enabled','draft.timer_estimated','draft.active_players','draft.next_players'],
  Bans:[0,1,2,3,4,5,6,7].map(i=>`banned_heroes[${i}]`),
  Match:['match.time','match.duration_seconds','scene','phase','match_id','tournament.name','match.title'],
@@ -736,8 +736,8 @@ applyPanels();
  h.addEventListener('dblclick',()=>{if(k==='left')UI.lw=DEF.lw;else if(k==='right')UI.rw=DEF.rw;else UI.pp=DEF.pp;applyPanels();keepUI();});});}
 
 // ---------- Detect data panel: ready-made layers that already show live ROV Detect values ----------
-const FLN={'player.name':'Player name','player.hero':'Hero','player.hero_display':'Hero (display name)','player.kda':'K / D / A','player.kda.kills':'Kills (KDA)','player.kda.deaths':'Deaths (KDA)','player.kda.assists':'Assists (KDA)','player.kills':'Kills','player.deaths':'Deaths','player.assists':'Assists','player.gold':'Gold','player.alive':'Alive','player.respawn_timer':'Respawn timer','player.is_active':'Picking now','player.is_next':'Picking next','player.pick_state':'Pick state','player.rating':'Rating','player.damage_dealt':'Damage dealt','player.damage_taken':'Damage taken','player.teamfight_participation':'Teamfight %',
- 'team.name':'Team name','team.score':'Series score','team.kills':'Team kills','team.gold':'Team gold','draft.seconds_remaining':'Draft timer (s)','draft.action':'Draft action (ban / pick)','draft.enabled':'Draft running','draft.timer_estimated':'Timer is estimated','draft.active_players':'Players picking now','draft.next_players':'Players picking next',
+const FLN={'player.name':'Player name','player.photo':'Player photo','player.hero':'Hero','player.hero_display':'Hero (display name)','player.kda':'K / D / A','player.kda.kills':'Kills (KDA)','player.kda.deaths':'Deaths (KDA)','player.kda.assists':'Assists (KDA)','player.kills':'Kills','player.deaths':'Deaths','player.assists':'Assists','player.gold':'Gold','player.alive':'Alive','player.respawn_timer':'Respawn timer','player.is_active':'Picking now','player.is_next':'Picking next','player.pick_state':'Pick state','player.rating':'Rating','player.damage_dealt':'Damage dealt','player.damage_taken':'Damage taken','player.teamfight_participation':'Teamfight %',
+ 'team.name':'Team name','team.tag':'Team tag','team.logo':'Team logo','team.score':'Series score','team.kills':'Team kills','team.gold':'Team gold','draft.seconds_remaining':'Draft timer (s)','draft.action':'Draft action (ban / pick)','draft.enabled':'Draft running','draft.timer_estimated':'Timer is estimated','draft.active_players':'Players picking now','draft.next_players':'Players picking next',
  'match.time':'Match time','match.duration_seconds':'Match time (s)','scene':'Scene','phase':'Phase','match_id':'Match ID','tournament.name':'Tournament name','match.title':'Match title','custom.':'Other (JSON key)'};
 const fl=k=>FLN[k]||(/^player\.items\[(\d)\]$/.test(k)?'Item '+(+k.match(/\d/)[0]+1):/^banned_heroes\[(\d)\]$/.test(k)?'Ban '+(+k.match(/\d/)[0]+1):k);
 // friendlier binding picker (plain names; the raw key stays in the tooltip)

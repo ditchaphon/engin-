@@ -14,7 +14,9 @@
  * 2) postMessage from the parent window (iframe):
  *      {type:'layout', layout:{...}}            load or replace the layout
  *      {type:'snapshot', snapshot:{...}}        new ROV Detect snapshot
- *      {type:'data', data:{'player.blue1.name':'...'}}   already-flat data
+ *      {type:'data', data:{'player.blue1.name':'...'}}   already-flat data from the main system (team names, score, player names…);
+ *                                               kept on top of every new snapshot until the next 'data' message replaces it
+ *      {type:'assets', heroes:{profiles:[…]}, items:{entries:[…]}}   hero and item picture library (Overlays Asset)
  *      {type:'show', page:'Bottom player cards', animate:true}
  *      {type:'hide'}
  *    The player answers {type:'overlay-player', event:'ready'|'shown'|'error', ...} to the parent.
@@ -28,6 +30,7 @@ type PlayerMsg =
   | { type: 'layout'; layout: OverlayLayout }
   | { type: 'snapshot'; snapshot: unknown }
   | { type: 'data'; data: Record<string, unknown> }
+  | { type: 'assets'; heroes?: unknown; items?: unknown }
   | { type: 'show'; page: string; animate?: boolean }
   | { type: 'hide' };
 
@@ -41,13 +44,17 @@ function Player() {
     if (q.get('bg')) document.body.style.background = q.get('bg')!;
     let want = q.get('page') || undefined, alive = true, timer = 0;
 
+    // data = the latest snapshot, with the main system's own data on top (a snapshot alone would wipe it every poll)
+    let snapD: Record<string, unknown> = {}, extra: Record<string, unknown> = {}, assets: { heroes?: unknown; items?: unknown } | null = null;
+    const apply = () => P.setData({ ...snapD, ...extra });
+    const setLayout = (l: OverlayLayout) => { P.setLayout(l); if (assets) { OverlayRenderer.setAssets(assets.heroes, assets.items); apply(); } };
     async function loadLayout(url: string) {
-      try { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); P.setLayout(await r.json()); P.show(want || P.pages()[0]?.id, { animate: true }); }
+      try { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); setLayout(await r.json()); P.show(want || P.pages()[0]?.id, { animate: true }); }
       catch (e) { tell({ event: 'error', error: 'Layout: ' + (e as Error).message }); }
     }
     let last = '';
     async function pollData(url: string, ms: number) {
-      try { const r = await fetch(url, { cache: 'no-store' }); if (r.ok) { const txt = await r.text(); if (txt !== last) { last = txt; P.setSnapshot(JSON.parse(txt)); } } }
+      try { const r = await fetch(url, { cache: 'no-store' }); if (r.ok) { const txt = await r.text(); if (txt !== last) { last = txt; snapD = OverlayRenderer.fromSnapshot(JSON.parse(txt)); apply(); } } }
       catch { /* keep the last good frame */ }
       if (alive) timer = window.setTimeout(() => pollData(url, ms), ms);
     }
@@ -55,9 +62,10 @@ function Player() {
     const onMsg = (ev: MessageEvent) => {
       const m = ev.data as PlayerMsg; if (!m || typeof m !== 'object') return;
       try {
-        if (m.type === 'layout') { P.setLayout(m.layout); if (want) P.show(want, { animate: false }); }
-        else if (m.type === 'snapshot') P.setSnapshot(m.snapshot);
-        else if (m.type === 'data') P.setData(m.data);
+        if (m.type === 'layout') { setLayout(m.layout); if (want) P.show(want, { animate: false }); }
+        else if (m.type === 'snapshot') { snapD = OverlayRenderer.fromSnapshot(m.snapshot); apply(); }
+        else if (m.type === 'data') { extra = m.data && typeof m.data === 'object' ? m.data : {}; apply(); }
+        else if (m.type === 'assets') { assets = { heroes: m.heroes, items: m.items }; OverlayRenderer.setAssets(m.heroes, m.items); apply(); }
         else if (m.type === 'show') { want = m.page; const ok = P.show(m.page, { animate: m.animate !== false }); tell({ event: ok ? 'shown' : 'error', page: m.page, error: ok ? undefined : 'No such page' }); }
         else if (m.type === 'hide') P.hide();
       } catch (e) { tell({ event: 'error', error: (e as Error).message }); }

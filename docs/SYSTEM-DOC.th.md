@@ -721,14 +721,16 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 
 | กลุ่ม | คีย์ |
 | --- | --- |
-| Player | name, hero, hero_display, kda, kda.kills/deaths/assists, kills, deaths, assists, gold, alive, respawn_timer, is_active, is_next, pick_state, rating, damage_dealt, damage_taken, teamfight_participation, items[0–5] |
-| Team | name, score, kills, gold |
+| Player | name, photo, hero, hero_display, kda, kda.kills/deaths/assists, kills, deaths, assists, gold, alive, respawn_timer, is_active, is_next, pick_state, rating, damage_dealt, damage_taken, teamfight_participation, items[0–5] |
+| Team | name, tag, logo, score, kills, gold |
 | Draft | seconds_remaining, action, enabled, timer_estimated, active_players, next_players |
 | Bans | banned_heroes[0–7] |
 | Match | match.time, match.duration_seconds, scene, phase, match_id, tournament.name, match.title |
 
 - ข้อความผูกข้อมูลใช้รูปแบบได้: `{0}` = ค่า เช่น `Game {0}`
 - Use for: Image กับข้อมูลฮีโร่/ไอเท็ม → ดึงรูปจากคลัง Overlays Asset ของ TM (bundle ตาม profile)
+- Use for: Image กับค่าที่เป็นที่อยู่รูป (`team.logo`, `player.photo`) → แสดงรูปนั้น
+- **ค่าตอนขึ้นจอมาจากไหน**: Match Controller ส่งข้อมูลของทัวร์เข้าทุก scene: `tournament.name`, `match.title` (`Game 3 · BO3`), `team.name`, `team.tag`, `team.logo`, `team.score` (คะแนนในซีรีส์) และ `player.name` / `player.photo` ของช่อง 1–5 (สมาชิกทีมตามลำดับ roster เหมือนแท็บ Live data) คีย์อื่นมาจาก ROV Detect ถ้าทั้งสองส่งคีย์เดียวกัน ค่าของทัวร์ชนะ รายละเอียดใน docs/INTEGRATION.md
 - Show / hide ใช้ซ่อน layer เมื่อไม่มีข้อมูล เช่น ซ่อนกรอบผู้เล่นที่ยังไม่ pick
 
 ### 12.8 Animation (Events)

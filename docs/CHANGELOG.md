@@ -5,6 +5,13 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-21
 
+### Tournament data on the overlays (SYSTEM-DOC 12.7, docs/INTEGRATION.md)
+- **The Match Controller now sends the tournament's own data to every scene** (previews, Output and the clean output window): tournament name, `Game N · BOx`, team names, tags, logos, series score, and player names and photos for slots 1–5. Before, the overlays only had what ROV Detect sent, so team names and the series score stayed empty.
+- **The hero and item pictures of Overlays Asset are sent too** (`{type:'assets'}`), so Image layers bound to heroes or items show the picture on air, not only in the Studio.
+- **`player.html` keeps `data` on top of each new snapshot** (before, every snapshot wiped it); the tournament's value wins when both send a key. New message `{type:'assets'}`; `output.html` passes `data` and `assets` on to its scenes. Existing messages and URLs are unchanged.
+- **Overlay Studio**: new keys `team.tag`, `team.logo`, `player.photo`; an Image layer bound to a picture address shows it.
+- Real app: send the same keys from the real tournament data when a game starts and whenever names, roster or score change.
+
 ### Repo: React + TypeScript (Vite)
 - **The prototype is now built with React + TypeScript and Vite.** Screens, wording, CSS and behaviour are unchanged; page URLs (`/`, `studio.html`, `player.html`, `output.html`, `renderer.js`), query parameters, `postMessage` messages and `api/...` calls are the same.
 - **Staged move**: React draws the Tournament Manager shell (sidebar, header, live bar, ☰ drawer, modal layer, toast), the Tournament list page, the Overlay Studio frame, the player and the clean output window. The other pages and the Studio editor still run as the previous page code (`src/tm/legacy.js`, `src/studio/legacy.js`) inside React, to be converted page by page.

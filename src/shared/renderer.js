@@ -71,6 +71,8 @@ function reindex() {
   HEROES.profiles.forEach(p => { const m = new Map(); (p.entries || []).forEach(e => idx(m, e)); AIX.prof[p.id] = m; });
   (ITEMS.entries || []).forEach(e => idx(AIX.items, e));
 }
+// a bound value that is itself a picture address (team logo, player photo sent by Tournament Manager)
+const assetUrl = v => /^(data:image\/|blob:|https?:\/\/|\/|asset\/|api\/)/i.test(String(v || '')) ? String(v) : '';
 function findAsset(cat, key, prof) {
   if (!AIX) reindex(); const k = nk(key); if (!k) return null; if (cat === 'items') return AIX.items.get(k) || null;
   return (AIX.prof[prof] && AIX.prof[prof].get(k)) || (AIX.prof.Default && AIX.prof.Default.get(k)) || null;
@@ -224,7 +226,7 @@ function elHTML(e, ox, oy, kidsHTML, out) {
   else if (e.kind === 'progress') { st += `background:#ffffff22;`; inner = `<div style="width:${R.pct * 100}%;height:100%;background:${col}"></div>`; }
   else if (e.kind === 'model') { cls += ' i'; st += `background:radial-gradient(circle at 50% 40%,${rgba(e.color, (e.ca ?? 1) * .7)},#05080f 70%);font-size:20px;`; inner = `3D · ${esc(R.label ?? (e.asset || 'model'))}`; }
   else {
-    const A = R.akey ? findAsset(R.acat, R.akey, R.aprof) : null; const m = A && A.video && e.media === 'video' ? `<video src="${esc(A.video)}" autoplay muted playsinline loop style="object-fit:${fit}"></video>` : A && A.src ? `<img src="${esc(A.src)}" alt="" style="object-fit:${fit}">` : media(e, fit);
+    const A = R.akey ? findAsset(R.acat, R.akey, R.aprof) : null, U = !A && R.akey ? assetUrl(R.akey) : ''; const m = A && A.video && e.media === 'video' ? `<video src="${esc(A.video)}" autoplay muted playsinline loop style="object-fit:${fit}"></video>` : A && A.src ? `<img src="${esc(A.src)}" alt="" style="object-fit:${fit}">` : U ? `<img src="${esc(U)}" alt="" style="object-fit:${fit}">` : media(e, fit);
     if (m) inner = m; else if (e.media === 'solid' || !e.media) st += `background:${col};`;
     else { cls += ' i'; st += `background:${e.media === 'video' ? '#000' : `linear-gradient(160deg,${rgba(e.color, .4 * (e.ca ?? 1))},#0b1220 70%)`};font-size:${Math.max(12, Math.min(26, e.w / 5))}px;`; inner = (e.media === 'video' ? PH_VID : PH_IMG) + `<span>${esc(R.label ?? (e.media === 'video' ? 'Video' : 'Image'))}</span>`; }
   }
@@ -289,4 +291,4 @@ function createPlayer(host, opts = {}) {
   return api;
 }
 
-export const OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };
+export const OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, assetUrl, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };

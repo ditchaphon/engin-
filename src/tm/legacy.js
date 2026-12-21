@@ -239,7 +239,7 @@ function parkFrame(f){ const pk = framePark();
   if (!pk.moveBefore || !f.isConnected) return f.remove();
   f.dataset.k = frameKey(f); try { pk.moveBefore(f, null); } catch { f.remove(); }
   while (pk.children.length > 48) pk.firstElementChild.remove(); }
-function hookFrame(f){ if (f._hook) return; f._hook = true; f.addEventListener('load', () => { f._ready = false; setTimeout(() => f._ready = true, 220); }); }
+function hookFrame(f){ if (f._hook) return; f._hook = true; f.addEventListener('load', () => { f._ready = false; setTimeout(() => f._ready = true, 220); ovFeed(f); }); }
 function frameReady(f){ return new Promise(res => { if (!f) return res(); hookFrame(f);
   let doc = null; try { doc = f.contentDocument; } catch {}
   if (f._ready || (doc && doc.readyState === 'complete' && doc.location.href !== 'about:blank' && f._ready !== false)) { f._ready = true; return res(); }
@@ -915,7 +915,7 @@ function openCleanOutput(){ const c = S.cout; if (coLive()) { coWin.focus(); c.o
   if (!coWin) { c.on = false; toast('The browser blocked the clean output window – allow pop-ups for this page'); return false; }
   c.on = true; return true; }
 function closeCleanOutput(){ try { coWin?.close(); } catch {} coWin = null; S.cout.on = false; }
-addEventListener('message', e => { if (e.data?.type !== 'clean-output' || e.data.event !== 'ready') return; coSend(coCfg());
+addEventListener('message', e => { if (e.data?.type !== 'clean-output' || e.data.event !== 'ready') return; coSend(coCfg()); ovMsgs().forEach(coSend);
   const L = S.live; if (L?.stream && L.program) coSend({ type:'take', page:L.program, src:coSrc(L.program), kind:'fade', ms:300 }); });
 setInterval(() => { if (S.cout.on && !coLive()) { S.cout.on = false; coWin = null; if (S.page === 'live') render(); } }, 1000);
 addEventListener('keydown', e => { const L = S.live; if (S.page !== 'live' || !L || L.tab !== 'ctl' || $('#scrim').classList.contains('show')) return;
@@ -1030,6 +1030,37 @@ setInterval(async () => {
 
 }, 1000);
 function tickClock(){ const L = S.live; if (!L) return; const c = $('#gClock'); if (c) c.textContent = mmss(L.sec); $('#lbClk').textContent = mmss(L.sec); const a = $('#asChip'); if (a && L.tick) a.textContent = `Autosaved ${L.tick - L.saved}s ago`; }
+
+/* tournament data for the overlays (docs/INTEGRATION.md): tournament and team names, logos, series score, player names
+   and photos, and the Overlays Asset picture library. Sent to every scene frame (player.html) when it loads and whenever
+   it changes, and to the clean output window. player.html keeps it on top of each ROV Detect snapshot. */
+const ovAbs = u => !u ? '' : /^(data:|blob:)/.test(u) ? u : new URL(u, location.href).href;   // frames and the output window resolve it the same
+function ovData(){ const t = S.tour, o = {}; if (!t) return o; o['tournament.name'] = t.name || '';
+  const L = S.live, s = L && ser(L.sid); if (!L || !s) return o;
+  const [sa, sb] = score(s); o['match.title'] = `Game ${L.n} · BO${s.bo}`;
+  ['blue', 'red'].forEach(sd => { const tag = L[sd], tm = team(tag);
+    Object.assign(o, { [`team.${sd}.name`]: tm?.name || tag || '', [`team.${sd}.tag`]: tag || '', [`team.${sd}.score`]: String(tag === s.a ? sa : tag === s.b ? sb : 0) });
+    if (tm?.logo) o[`team.${sd}.logo`] = ovAbs(tm.logo);
+    (tm?.members || []).slice(0, 5).forEach((m, i) => { const p = `player.${sd}${i + 1}.`;   // same slots as slotName()
+      if (m.ign) o[p + 'name'] = m.ign; if (m.photo) o[p + 'photo'] = ovAbs(m.photo); }); });
+  return o; }
+function ovAssets(){
+  const src = (b, e) => { if (e.src) return ovAbs(e.src); if (b.kind === 'items') return ovAbs(picUrl('item', ITEM_PIC[normName(e.key)]?.file));
+    const h = HERO_PIC[normName(e.key)]; return ovAbs(b.name === 'Hero cards' ? picUrl('card', h?.card) : picUrl('icon', h?.icon)); };
+  const ent = b => b.entries.map(e => ({ key: e.key, label: e.label, src: src(b, e) })).filter(e => e.key && e.src);
+  const hb = OV_BUNDLES.filter(b => b.kind === 'heroes'), ib = OV_BUNDLES.find(b => b.kind === 'items');
+  return { type:'assets', heroes: { profiles: hb.map((b, i) => ({ id: i ? b.name : 'Default', name: b.name, entries: ent(b) })) }, items: { entries: ib ? ent(ib) : [] } }; }
+let ovNow = { data: '', assets: '' };
+const ovMsgs = () => [JSON.parse(ovNow.assets || '{"type":"assets"}'), { type:'data', data: JSON.parse(ovNow.data || '{}') }];
+const ovFrames = () => $$('iframe').filter(f => /player\.html/.test(f.getAttribute('src') || ''));
+function ovFeed(f){ if (!ovNow.data) ovSync(); const w = f.contentWindow; if (w) ovMsgs().forEach(m => { try { w.postMessage(m, '*'); } catch {} }); }
+function ovSync(){ const d = JSON.stringify(ovData()), a = JSON.stringify(ovAssets()), msgs = [];
+  if (a !== ovNow.assets) { ovNow.assets = a; msgs.push(JSON.parse(a)); }
+  if (d !== ovNow.data) { ovNow.data = d; msgs.push({ type:'data', data: JSON.parse(d) }); }
+  if (!msgs.length) return;
+  ovFrames().forEach(f => { const w = f.contentWindow; if (w) msgs.forEach(m => { try { w.postMessage(m, '*'); } catch {} }); });
+  msgs.forEach(coSend); }
+setInterval(ovSync, 1000);
 
 /* end & save */
 function openEnd(){

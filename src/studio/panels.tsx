@@ -181,7 +181,9 @@ function LiveVal({ e, b, i }: { e: El; b: Bind; i: number }) {
     if (!r.has || !R.akey) body = <span className="lvn">{`Empty · ${b.empty === 'hide' ? 'hidden' : 'empty frame'}`}</span>;
     else {
       const A = OR.findAsset(R.acat, R.akey, R.aprof), nm = R.label || r.raw;
+      const U = A ? '' : OR.assetUrl(r.raw);
       body = A && (A.src || A.video) ? <><span className="lvimg">{A.src && <img src={A.src} alt="" />}</span><b>{nm}</b></>
+        : U ? <><span className="lvimg"><img src={U} alt="" /></span><b>Picture from data</b></>
         : OR.hasAssets(R.acat) ? <b className="lvwarn">{'No image for ' + r.raw}</b> : <><b>{nm}</b>{' · image library not loaded'}</>;
     }
   } else if (!r.has) body = <span className="lvn">—</span>;

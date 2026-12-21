@@ -1,5 +1,6 @@
 // Clean output window ("NREL Engine – Clean output") that OBS captures. The Match Controller opens it and sends
 // {type:'cfg'}, {type:'take'} and {type:'clear'} messages; each take is a player.html iframe layer with a transition.
+// {type:'data'} and {type:'assets'} (tournament data, picture library) are passed on to every layer, now and on each new take.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -7,7 +8,8 @@ import './styles.css';
 
 type Layer = HTMLDivElement & { ready: Promise<void>; page: string };
 type TakeMsg = { type: 'take'; src: string; page: string; kind: string; ms?: number; dir?: string; cut?: number };
-type OutMsg = { type: 'cfg'; w?: number; h?: number; layout?: unknown; bg?: string } | TakeMsg | { type: 'clear' };
+type FeedMsg = { type: 'data'; data: Record<string, unknown> } | { type: 'assets'; heroes?: unknown; items?: unknown };
+type OutMsg = { type: 'cfg'; w?: number; h?: number; layout?: unknown; bg?: string } | TakeMsg | { type: 'clear' } | FeedMsg;
 
 const TX_V: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
@@ -19,6 +21,8 @@ function Output() {
   useLayoutEffect(() => {
     const stage = stageRef.current!, blk = blkRef.current!;
     let W = 1920, H = 1080, layout: unknown = null, cur: Layer | null = null, busy: object | null = null;
+    const feed: Partial<Record<FeedMsg['type'], FeedMsg>> = {};   // last data / assets, for layers that load later
+    const sendFeed = (f: HTMLIFrameElement) => { for (const m of Object.values(feed)) { try { f.contentWindow!.postMessage(m, '*'); } catch { /* frame gone */ } } };
 
     const fit = () => { const k = Math.min(innerWidth / W, innerHeight / H);
       stage.style.width = W + 'px'; stage.style.height = H + 'px';
@@ -28,7 +32,7 @@ function Output() {
       const d = document.createElement('div') as Layer; d.className = 'lay'; d.style.opacity = '0';
       const f = document.createElement('iframe'); f.src = src; f.setAttribute('allowtransparency', 'true'); d.appendChild(f); stage.appendChild(d);
       d.ready = new Promise(res => { let done = false; const ok = () => { if (done) return; done = true; setTimeout(res, 200); };
-        f.addEventListener('load', () => { if (layout) { try { f.contentWindow!.postMessage({ type: 'layout', layout }, '*'); f.contentWindow!.postMessage({ type: 'show', page, animate: false }, '*'); } catch { /* frame gone */ } } ok(); });
+        f.addEventListener('load', () => { sendFeed(f); if (layout) { try { f.contentWindow!.postMessage({ type: 'layout', layout }, '*'); f.contentWindow!.postMessage({ type: 'show', page, animate: false }, '*'); } catch { /* frame gone */ } } ok(); });
         setTimeout(ok, 2500); });
       d.page = page; return d;
     }
@@ -62,7 +66,8 @@ function Output() {
     const onMsg = (e: MessageEvent) => { const m = (e.data || {}) as OutMsg;
       if (m.type === 'cfg') { W = m.w || 1920; H = m.h || 1080; layout = m.layout || null; document.body.className = m.bg || 'black'; fit(); }
       else if (m.type === 'take') take(m);
-      else if (m.type === 'clear') clear(); };
+      else if (m.type === 'clear') clear();
+      else if (m.type === 'data' || m.type === 'assets') { feed[m.type] = m; stage.querySelectorAll('iframe').forEach(sendFeed); } };
 
     const fs = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'f' || e.key === 'F') fs(); };

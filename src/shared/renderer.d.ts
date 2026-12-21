@@ -15,5 +15,7 @@ export interface OverlayPlayer {
 export const OverlayRenderer: {
   VERSION: string;
   createPlayer(host: HTMLElement, opts?: { noResize?: boolean }): OverlayPlayer;
+  fromSnapshot(snapshot: unknown): Record<string, string>;
+  setAssets(heroes?: unknown, items?: unknown): void;
   [k: string]: unknown;
 };

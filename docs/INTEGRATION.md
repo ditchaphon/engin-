@@ -55,6 +55,28 @@ f.postMessage({ type: 'hide' }, '*');
 
 player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'shown' | 'error'}`
 
+- `data` จะ **ค้างอยู่บน snapshot ทุกอัน** จนกว่าจะส่ง `data` ใหม่มาแทน (ถ้าคีย์ซ้ำกัน ค่าจาก `data` ชนะ) เดิม snapshot ใหม่ทุกครั้งจะลบข้อมูลที่ส่งมาด้วย `data` ทิ้ง
+- ส่งคลังรูปฮีโร่/ไอเทม: `f.postMessage({ type: 'assets', heroes: { profiles: [{ id: 'Default', name, entries: [{ key, label, src }] }] }, items: { entries: [...] } }, '*')`
+- `output.html` (หน้าต่าง clean output) รับ `data` และ `assets` แบบเดียวกัน แล้วส่งต่อให้ทุก scene ที่ขึ้นจอ ทั้งตอนนี้และ scene ที่ TAKE ทีหลัง
+
+## ข้อมูลจาก Tournament Manager (ทำแล้ว)
+
+Match Controller ส่งข้อมูลของทัวร์เข้าทุก iframe ของ `player.html` (จอพรีวิว, จอ Output, ปุ่ม scene) และหน้าต่าง clean output เอง
+ส่งตอน frame โหลดเสร็จ และทุกครั้งที่ข้อมูลเปลี่ยน (เช็กทุก 1 วินาที) โค้ดอยู่ที่ `function ovData(`, `function ovAssets(`, `function ovSync(` ใน `src/tm/legacy.js`
+
+| คีย์ | ค่า |
+| --- | --- |
+| `tournament.name` | ชื่อทัวร์ |
+| `match.title` | `Game 3 · BO3` |
+| `team.blue.name` / `team.red.name` | ชื่อทีมตามฝั่งของเกมนี้ |
+| `team.<side>.tag`, `team.<side>.logo` | ตัวย่อทีม, ที่อยู่รูปโลโก้ (URL เต็ม) |
+| `team.<side>.score` | คะแนนในซีรีส์ (จำนวนเกมที่ชนะแล้ว) |
+| `player.blue1.name` … `player.red5.name` | IGN ของสมาชิก 5 คนแรกตามลำดับ roster (เหมือนแท็บ Live data) |
+| `player.<slot>.photo` | ที่อยู่รูปผู้เล่น |
+
+คลังรูป: bundle "Default heroes" ของ Overlays Asset เป็น profile `Default`, bundle ฮีโร่อื่นใช้ชื่อ bundle เป็น id, bundle "Items" เป็น `items`
+Layer แบบ Image ที่ผูกกับค่าที่เป็นที่อยู่รูป (`http…`, `data:image/…`, `/…`, `asset/…`, `api/…`) จะแสดงรูปนั้นตรงๆ (ใช้กับ `team.logo`, `player.photo`)
+
 ## วิธีที่ 3: ใช้ `renderer.js` ในหน้าของระบบหลักเอง
 
 ```html

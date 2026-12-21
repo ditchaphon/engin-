@@ -720,14 +720,16 @@ Each layer can have several binding cards. One card = "data → what it's used f
 
 | Group | Keys |
 | --- | --- |
-| Player | name, hero, hero_display, kda, kda.kills/deaths/assists, kills, deaths, assists, gold, alive, respawn_timer, is_active, is_next, pick_state, rating, damage_dealt, damage_taken, teamfight_participation, items[0–5] |
-| Team | name, score, kills, gold |
+| Player | name, photo, hero, hero_display, kda, kda.kills/deaths/assists, kills, deaths, assists, gold, alive, respawn_timer, is_active, is_next, pick_state, rating, damage_dealt, damage_taken, teamfight_participation, items[0–5] |
+| Team | name, tag, logo, score, kills, gold |
 | Draft | seconds_remaining, action, enabled, timer_estimated, active_players, next_players |
 | Bans | banned_heroes[0–7] |
 | Match | match.time, match.duration_seconds, scene, phase, match_id, tournament.name, match.title |
 
 - Bound text supports a format: `{0}` = the value, e.g. `Game {0}`
 - Use for: Image with hero/item data → pulls the picture from TM's Overlays Asset library (bundle per profile)
+- Use for: Image with a value that is a picture address (`team.logo`, `player.photo`) → shows that picture
+- **Where the values come from on air**: the Match Controller sends the tournament's own data to every scene: `tournament.name`, `match.title` (`Game 3 · BO3`), `team.name`, `team.tag`, `team.logo`, `team.score` (series score), and `player.name` / `player.photo` for slots 1–5 (team members in roster order, as in Live data). The other keys come from ROV Detect. When both send the same key, the tournament's value wins. Details: docs/INTEGRATION.md
 - Show / hide hides a layer when there's no data, e.g. hide a player frame until the hero is picked
 
 ### 12.8 Animation (Events)
