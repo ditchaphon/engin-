@@ -825,7 +825,7 @@ const teamDirty = () => { const d = S.tdraft; if (!d || S.page !== 'teamdetail')
   if (d.isNew) { const t = d.t; return !!(t.name || t.tag || t.logo || t.members.some(m => m.ign || m.name || m.photo)); }
   return JSON.stringify(d.t) !== JSON.stringify(d.of); };
 /* =================================================================== assets */
-let DET_GROUPS = [], OV_BUNDLES = [];
+let DET_GROUPS = /** @type {any[]} */ ([]), OV_BUNDLES = /** @type {any[]} */ ([]);
 function buildAssets(){
   const heroes = Object.values(HERO_PIC);
   DET_GROUPS = [
@@ -840,18 +840,6 @@ function buildAssets(){
     { name:'Items', kind:'items', entries: Object.values(ITEM_PIC).map(i => ({ key: normName(i.name), label:i.name, image:'Item/' + i.file, video:'' })) },
   ];
 }
-function profileBar(kind, tabs, newId){
-  const isDet = kind === 'det', cur = isDet ? S.tour.detProfile : S.tour.ovProfile, list = isDet ? DET_PROFILES : OV_PROFILES, open = isDet ? S.detOpen : S.ovOpen;
-  return `<div class="box abar"><span class="abar-p"><b>${isDet ? 'DETECTION' : 'OVERLAY STUDIO'} PROFILE</b>
-    <select class="field sm" id="profSel" style="width:200px">${opts(list, cur)}<option disabled>──────────</option><option value="__folder">Open profiles folder…</option></select></span><span class="abar-sep"></span>
-    <div class="alist">${tabs}</div><button class="btn ghost sm" id="${newId}">+ New bundle</button>
-    <span style="flex:1"></span>${open === cur ? '' : `<span class="chip warn"><i></i>${isDet ? 'Detection' : 'Overlay Studio'} has ${esc(open)} open</span><button class="btn ghost sm" id="profOpen">Use ${esc(open)}</button>`}</div>`;
-}
-function wireProfile(kind){
-  const isDet = kind === 'det';
-  $('#profSel').onchange = e => { if (e.target.value === '__folder') { toast('Opens the profiles folder'); render(); return; } if (isDet) { S.tour.detProfile = e.target.value; S.detOpen = e.target.value; } else { S.tour.ovProfile = e.target.value; S.ovOpen = e.target.value; } toast('Profile switched – the open app reloads'); render(); };
-  const po = $('#profOpen'); if (po) po.onclick = () => { if (isDet) S.tour.detProfile = S.detOpen; else S.tour.ovProfile = S.ovOpen; render(); toast('Using the open profile'); };
-}
 function nearName(a, b){ const x = a.toLowerCase().replace(/[^a-z0-9]/g, ''), y = b.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (x.length < 6 || y.length < 6 || Math.abs(x.length - y.length) > 2) return false; if (x === y) return true;
   let prev = [...Array(y.length + 1).keys()];
@@ -861,53 +849,6 @@ function dupesOf(pics){ const m = new Map(); if (pics.length > 400) return m;
   for (let i = 0; i < pics.length; i++) for (let j = i + 1; j < pics.length; j++) if (nearName(pics[i].name, pics[j].name)) { m.set(i, pics[j].name); m.set(j, pics[i].name); }
   return m; }
 const shortFolder = f => f.split('/').pop();
-PAGES.detasset = () => {
-  const g = DET_GROUPS[S.ui.assetSel] || DET_GROUPS[0], u = S.ui, flt = u.picFolder && g.folders.includes(u.picFolder) ? u.picFolder : '', q = (u.picQ || '').trim().toLowerCase();
-  const dup = g.type === 'pictures' ? dupesOf(g.pics) : new Map();
-  const shown = g.pics.map((p, i) => [p, i]).filter(([p]) => (!flt || p.folder === flt) && (!q || p.name.toLowerCase().includes(q)) && (!u.picDup || dup.has(g.pics.indexOf(p))));
-  const cnt = f => g.pics.filter(p => p.folder === f).length;
-  $('#page').innerHTML = `<h2>Detection asset</h2>${heroBanner()}${profileBar('det', DET_GROUPS.map((x, i) => `<div class="aopt-w ${i===S.ui.assetSel?'on':''}"><button class="aopt ${i===S.ui.assetSel?'on':''}" data-ag="${i}">${esc(x.name)}<small>${x.pics.length}</small></button><button class="aopt-m" data-agm="${i}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">···</button></div>`).join(''), 'agNew')}
-  <div class="assets">
-    <div class="grid">
-      <div class="box">
-        <div class="bh"><label class="lbl bname">Bundle name<input class="field" data-g="name" value="${esc(g.name)}"></label><span class="saved" id="sv">Saved ✓</span></div>
-        <details class="adv" ${u.advOpen ? 'open' : ''}><summary>Advanced <span class="sub">${esc(g.id)} · ${esc(g.type)} · ${esc(g.size)}${g.empty ? ' · empty: ' + esc(g.empty) : ''}</span></summary>
-          <div class="form">
-            <label class="lbl">ID<span class="hint">The key Detection uses</span><input class="field" data-g="id" value="${esc(g.id)}"></label>
-            <label class="lbl">Type<span class="hint">Pictures or a digit font</span><select class="field" data-g="type">${opts(['pictures','digit font'], g.type)}</select></label>
-            <label class="lbl">Compare size<span class="hint">Pictures are shrunk to this</span><input class="field" data-g="size" value="${esc(g.size)}"></label>
-            <label class="lbl">Empty-slot names<span class="hint">Names that mean "nothing here"</span><input class="field" data-g="empty" value="${esc(g.empty)}" placeholder="e.g. None, Empty"></label></div></details>
-        <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h3 style="margin:0">Folders</h3><button class="btn ghost sm" id="fAdd">+ Add folder</button></div>
-        <div class="folders">${g.folders.length ? g.folders.map((f, i) => `<div class="folder"><svg viewBox="0 0 16 16" fill="currentColor" class="fic"><path d="M1 3h5l2 2h7v8H1z"/></svg><span title="${esc(f)}"><b>${esc(shortFolder(f))}</b> <em>${esc(f)}</em></span><small>${cnt(f)} pictures</small><button class="btn txt fa" data-fo="${i}">Open</button><button class="btn txt fa dngt" data-fr="${i}">Remove</button></div>`).join('') : '<p class="sub" style="margin:0">No folders yet. Add the folder with this bundle\'s pictures.</p>'}</div>
-      </div>
-      <div class="box">
-        <div class="row" style="justify-content:space-between;margin-bottom:12px;gap:10px"><h3 style="margin:0">Pictures · ${g.pics.length}</h3>
-          <span class="row" style="gap:8px"><input class="field sm" id="picQ" placeholder="Search pictures" value="${esc(u.picQ || '')}" style="width:200px"><button class="btn sm" id="picAdd">+ Add pictures</button></span></div>
-        ${g.folders.length > 1 || dup.size ? `<div class="ftabs">${g.folders.length > 1 ? `<button class="${!flt?'on':''}" data-pf="">All <small>${g.pics.length}</small></button>${g.folders.map(f => `<button class="${flt===f?'on':''}" data-pf="${esc(f)}">${esc(shortFolder(f))} <small>${cnt(f)}</small></button>`).join('')}` : ''}
-          ${dup.size ? `<button class="dupf ${u.picDup?'on':''}" id="picDup">⚠ ${dup.size} may be duplicates</button>` : ''}</div>` : ''}
-        ${shown.length ? `<div class="pics">${shown.map(([p, i]) => `<div class="pic ${dup.has(i) ? 'dupe' : ''}" title="${esc(p.name)}${dup.has(i) ? ' – close to “' + esc(dup.get(i)) + '”' : ''}">${dup.has(i) ? '<b class="dtag">⚠</b>' : ''}${p.src ? `<span class="hc pic" style="background-image:url('${p.src}');width:44px;height:44px"></span>` : `<span class="item" style="font-size:12px">${esc(p.name)}</span>`}<span class="pn">${esc(p.name)}</span><button class="x" data-pd="${i}" aria-label="Delete ${esc(p.name)}">×</button></div>`).join('')}</div>`
-          : `<p class="sub" style="margin:10px 0">No pictures match.</p>`}
-      </div>
-    </div>
-  </div>`;
-  wireProfile('det');
-  const saved = () => { flashSaved(); };
-  $$('[data-ag]').forEach(b => b.onclick = () => { S.ui.assetSel = +b.dataset.ag; u.picFolder = ''; u.picQ = ''; u.picDup = false; render(); });
-  $$('[data-agm]').forEach(b => b.onclick = e => { e.stopPropagation(); const i = +b.dataset.agm, x = DET_GROUPS[i];
-    pop(b, [{ label:'Duplicate bundle', run: () => { DET_GROUPS.splice(i + 1, 0, { ...x, name: x.name + ' copy', id: x.id + '_copy', folders:[...x.folders], pics: x.pics.map(p => ({ ...p })) }); S.ui.assetSel = i + 1; render(); toast('Bundle duplicated'); } },
-      { label:'Delete bundle', danger:true, sep:true, run: () => confirmBox('Delete bundle?', `<b>${esc(x.name)}</b> and its settings leave the profile. Picture files stay on disk.`, 'Delete', () => { DET_GROUPS.splice(i, 1); S.ui.assetSel = 0; render(); toast('Bundle deleted'); }) }]); });
-  $$('[data-g]').forEach(el => el.onchange = () => { g[el.dataset.g] = el.value; render(); saved(); });
-  const adv = $('.adv'); adv.ontoggle = () => u.advOpen = adv.open;
-  $$('[data-fo]').forEach(b => b.onclick = () => toast('Opens ' + g.folders[+b.dataset.fo]));
-  $$('[data-fr]').forEach(b => b.onclick = () => { const f = g.folders[+b.dataset.fr]; confirmBox('Remove folder?', `<b>${esc(f)}</b> is no longer read for this bundle. Its files stay on disk.`, 'Remove', () => { g.folders.splice(+b.dataset.fr, 1); g.pics = g.pics.filter(p => p.folder !== f); render(); saved(); }); });
-  $('#fAdd').onclick = async () => { const pth = await choosePath({ kind:'folder', title:'Add a picture folder', hint:'Every picture inside becomes a name Detection can find. The file name is the name.' }); if (!pth) return; g.folders.push(pth); render(); saved(); };
-  $$('[data-pf]').forEach(b => b.onclick = () => { u.picFolder = b.dataset.pf; render(); });
-  const pq = $('#picQ'); pq.oninput = () => { u.picQ = pq.value; const pos = pq.selectionStart; render(); const n = $('#picQ'); n.focus(); n.setSelectionRange(pos, pos); };
-  const pd = $('#picDup'); if (pd) pd.onclick = () => { u.picDup = !u.picDup; render(); };
-  $('#picAdd').onclick = () => pickImage((url, name) => { g.pics.push({ name: name.replace(/\.[^.]+$/, ''), src: url, folder: flt || g.folders[0] || '' }); render(); saved(); toast('Picture copied into the bundle'); });
-  $$('[data-pd]').forEach(b => b.onclick = () => { const i = +b.dataset.pd; confirmBox('Delete picture?', `<b>${esc(g.pics[i].name)}</b> is deleted from the bundle folder.`, 'Delete', () => { g.pics.splice(i, 1); render(); saved(); }); });
-  $('#agNew').onclick = () => { DET_GROUPS.push({ name:'New bundle', id:'bundle' + DET_GROUPS.length, type:'pictures', size:'32 × 32', empty:'', folders:[], pics:[] }); S.ui.assetSel = DET_GROUPS.length - 1; render(); };
-};
 const SIMS = [
   ['tourMissing', 'Tournament folder missing', 'Tournaments: a card that can\'t be opened, with Locate folder… and Remove from list', 'tours'],
   ['notTour', 'Imported folder isn\'t a tournament', 'Tournaments › Import folder: the folder has no tournament.json', 'tours'],
@@ -917,49 +858,9 @@ const SIMS = [
   ['detectLost', 'Detection stops sending', 'Match Controller while a game is live and detecting', 'live'],
 ];
 function setSim(k, v){ S.sim[k] = v; try { localStorage.setItem('nrelSim', JSON.stringify(S.sim)); } catch {} }
-PAGES.ovasset = () => {
-  const b = OV_BUNDLES[S.ui.ovBundle] || OV_BUNDLES[0], u = S.ui, q = (u.ovQ || '').trim().toLowerCase(), f = u.ovF || '', view = u.ovView || 'list';
-  const isCard = b.name === 'Hero cards', noImg = b.entries.filter(e => !e.image).length, noVid = b.entries.filter(e => !e.video).length;
-  const rows = b.entries.map((e, i) => [e, i]).filter(([e, i]) => (!q || (e.label + ' ' + e.key).toLowerCase().includes(q)) && (f !== 'img' || !e.image) && (f !== 'vid' || !e.video) && (f !== 'miss' || (S.sim.fileMissing && ((e.image && i % 29 === 4) || (e.video && i % 2 === 0)))));
-  const mPic = (e, i) => !!(S.sim.fileMissing && e.image && i % 29 === 4), mVid = (e, i) => !!(S.sim.fileMissing && e.video && i % 2 === 0);
-  const nMiss = S.sim.fileMissing ? b.entries.filter((e, i) => mPic(e, i) || mVid(e, i)).length : 0;
-  const thumb = (e, i) => mPic(e, i) ? `<button class="ovth miss ${isCard ? 'card' : ''}" data-oi="${i}" title="File not found: ${esc(e.image)} · click to choose another">!</button>` : `<button class="ovth ${isCard ? 'card' : ''} ${e.image ? '' : 'empty'}" data-oi="${i}" title="${e.image ? esc(e.image) + ' · click to change' : 'Choose a picture'}">${e.video ? '<i class="vbadge" title="Has a video">▶</i>' : ''}${!e.image ? '<span>+</span>' : e.src ? `<span class="hc pic" style="background-image:url('${e.src}')"></span>` : b.kind === 'items' ? itm(e.label) : hc(e.key, '', isCard ? 'card' : 'icon')}</button>`;
-  const vid = (e, i) => e.video ? `<button class="vchip ${mVid(e, i) ? 'miss' : ''}" data-ovm="${i}" title="${mVid(e, i) ? 'File not found: ' + esc(e.video) + ' · click to replace' : esc(clipName(e.video)) + ' · click for options'}" aria-haspopup="menu">${mVid(e, i) ? '!' : '▶'} <span>${esc(clipName(e.video))}</span> ▾</button>` : `<button class="btn txt vadd" data-ov="${i}">+ Video</button>`;
-  const keyDiff = e => e.key && e.key !== e.label && normName(e.key) !== normName(e.label);
-  $('#page').innerHTML = `<h2>Overlays asset</h2>${heroBanner()}${profileBar('ov', OV_BUNDLES.map((x, i) => `<div class="aopt-w ${i===u.ovBundle?'on':''}"><button class="aopt ${i===u.ovBundle?'on':''}" data-ob="${i}">${esc(x.name)}<small>${x.entries.length}</small></button><button class="aopt-m" data-obm="${i}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">···</button></div>`).join(''), 'obNew')}
-  <div class="assets">
-    <div class="box">
-      <div class="bh"><label class="lbl bname">Bundle name<input class="field" id="obName" value="${esc(b.name)}"></label><span class="tag" style="margin-bottom:9px">${esc(b.kind)}</span><span class="saved" id="sv" style="margin-bottom:10px">Saved ✓</span></div>
-      <div class="ovtool">
-        <input class="field sm" id="ovQ" placeholder="Search ${esc(b.kind)}" value="${esc(u.ovQ || '')}" style="width:220px">
-        <div class="ftabs" style="margin:0"><button class="${!f?'on':''}" data-of="">All <small>${b.entries.length}</small></button>${noImg ? `<button class="${f==='img'?'on':''}" data-of="img">No image <small>${noImg}</small></button>` : ''}<button class="${f==='vid'?'on':''}" data-of="vid">No video <small>${noVid}</small></button>${nMiss ? `<button class="missf ${f==='miss'?'on':''}" data-of="miss" title="Files that were moved, renamed or deleted">⚠ Missing files <small>${nMiss}</small></button>` : ''}</div>
-        <span style="flex:1"></span>
-        <div class="seg"><button data-ovv="list" class="${view==='list'?'on':''}" title="List">☰ List</button><button data-ovv="grid" class="${view==='grid'?'on':''}" title="Grid">▦ Grid</button></div>
-        <button class="btn ghost sm" id="oeAdd" title="Add one ${b.kind === 'items' ? 'item' : 'hero'} by hand">+ Add ${b.kind === 'items' ? 'item' : 'hero'}</button><button class="btn pri sm" id="oeImp" title="Pictures and videos from a folder: matches are updated, new names become new entries">Import…</button></div>
-      ${!b.entries.length ? `<button class="ovempty" id="oeEmpty"><b>Import a folder</b><span>Pictures and videos in it become ${b.kind === 'items' ? 'items' : 'heroes'}, named after their files: Aleister.png and aleister_pick.webm go to one hero.</span><i class="btn pri sm">Import…</i></button>`
-      : !rows.length ? `<p class="sub" style="margin:16px 0">${b.entries.length ? 'Nothing matches.' : ''}</p>`
-      : view === 'grid' ? `<div class="ovgrid">${rows.map(([e, i]) => `<div class="ovcard">${thumb(e, i)}<input class="ovname" data-oe="${i}.label" value="${esc(e.label)}" aria-label="Name">${keyDiff(e) ? `<small class="okey diff" title="Detect finds it as this">${esc(e.key)}</small>` : ''}<div class="ovc-f">${vid(e, i)}<button class="x" data-orm="${i}" aria-label="Remove ${esc(e.label)}">×</button></div></div>`).join('')}</div>`
-      : `<table class="ovt"><tr><th style="width:${isCard ? 52 : 60}px">Picture</th><th>Name</th><th>Video</th><th></th></tr>
-        ${rows.map(([e, i]) => `<tr><td>${thumb(e, i)}</td>
-          <td><input class="field sm" data-oe="${i}.label" value="${esc(e.label)}" style="width:100%;max-width:280px;min-width:110px" aria-label="Name">
-            <label class="okey ${keyDiff(e) ? 'diff' : ''}">Detected as <input data-oe="${i}.key" value="${esc(e.key)}" aria-label="Detected key" placeholder="same as name"></label></td>
-          <td>${vid(e, i)}</td><td style="text-align:right"><button class="rmx" data-orm="${i}" aria-label="Remove ${esc(e.label || 'entry')}" title="Remove from bundle">×</button></td></tr>`).join('')}</table>`}
-    </div>
-  </div>`;
-  wireProfile('ov');
-  const saved = () => flashSaved();
-  $$('[data-ob]').forEach(x => x.onclick = () => { u.ovBundle = +x.dataset.ob; u.ovQ = ''; u.ovF = ''; render(); });
-  $$('[data-obm]').forEach(x => x.onclick = e => { e.stopPropagation(); const i = +x.dataset.obm, bb = OV_BUNDLES[i];
-    pop(x, [{ label:'Duplicate bundle', run: () => { OV_BUNDLES.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(bb)), name: bb.name + ' copy' }); u.ovBundle = i + 1; render(); toast('Duplicated – media copied into its own folder'); } },
-      { label:'Delete bundle', danger:true, sep:true, run: () => confirmBox('Delete bundle?', `<b>${esc(bb.name)}</b> leaves the profile. Its media files stay on disk.`, 'Delete', () => { OV_BUNDLES.splice(i, 1); u.ovBundle = 0; render(); toast('Bundle deleted'); }) }]); });
-  $('#obNew').onclick = () => { OV_BUNDLES.push({ name:'New bundle', kind:'heroes', entries:[] }); u.ovBundle = OV_BUNDLES.length - 1; render(); $('#obName').select(); };
-  $('#obName').onchange = e => { b.name = e.target.value.trim() || b.name; render(); saved(); };
-  const oq = $('#ovQ'); oq.oninput = () => { u.ovQ = oq.value; const pos = oq.selectionStart; render(); const n = $('#ovQ'); n.focus(); n.setSelectionRange(pos, pos); };
-  $$('[data-of]').forEach(x => x.onclick = () => { u.ovF = x.dataset.of; render(); });
-  $$('[data-ovv]').forEach(x => x.onclick = () => { u.ovView = x.dataset.ovv; render(); });
-  const ei = $('#oeEmpty'); if (ei) ei.onclick = () => openImport();
-  $('#oeAdd').onclick = () => { b.entries.unshift({ key:'', label:'', image:'', video:'' }); u.ovQ = ''; u.ovF = ''; u.ovView = 'list'; render(); $('[data-oe="0.label"]').focus(); };
-  const openImport = (dirs = []) => modal(`<h2>Import</h2>
+// Overlays asset › Import…: choose folders, then check the matches (pages/OvAsset.tsx opens it)
+function openOvImport(b, dirs = []){ const u = S.ui, saved = () => flashSaved(), openImport = d => openOvImport(b, d);
+  modal(`<h2>Import</h2>
     <p class="steps"><b>1 · Choose folders</b><span>→</span>2 · Check matches</p>
     <p class="sub" style="margin:0 0 14px">Pictures and videos are matched to ${b.kind === 'items' ? 'items' : 'heroes'} by file name: <b>Aleister.png</b> and <b>aleister_pick.webm</b> both go to Aleister. New names can become new ${b.kind === 'items' ? 'items' : 'heroes'}. Nothing changes until you confirm.</p>
     <div class="lbl">Folders</div>
@@ -969,18 +870,7 @@ PAGES.ovasset = () => {
     <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="impGo" ${dirs.length ? '' : 'disabled'}>Next: check matches →</button></div>`, () => {
       $('#impPick').onclick = async () => { const pth = await choosePath({ kind:'folder', title:'Choose a folder of pictures or videos', hint:'Files are matched to heroes by name.' }); if (pth && !dirs.includes(pth)) openImport([...dirs, pth]); };
       $$('[data-idx]').forEach(x => x.onclick = () => openImport(dirs.filter((d, k) => k !== +x.dataset.idx)));
-      $('#impGo').onclick = () => assetImportReview(b, dirs, () => { render(); saved(); }, () => openImport(dirs), u); });
-  $('#oeImp').onclick = () => openImport();
-  $$('[data-oe]').forEach(el => el.onchange = () => { const [i, k] = el.dataset.oe.split('.'); const e = b.entries[+i]; e[k] = el.value.trim(); if (k === 'label' && !e.key) e.key = e.label; if (k === 'key' && !e.key) e.key = e.label; render(); saved(); });
-  $$('[data-oi]').forEach(x => x.onclick = () => pickImage((url, name) => { const e = b.entries[+x.dataset.oi]; e.image = 'assets/' + name; e.src = url; render(); saved(); }));
-  const picOf = i => { const el = $(`[data-oi="${i}"]`); if (!el) return ''; const c = el.cloneNode(true); c.querySelector('.vbadge')?.remove(); return c.innerHTML; };
-  $$('[data-ov]').forEach(x => x.onclick = () => { const i = +x.dataset.ov; videoPicker(b.entries[i], () => { render(); saved(); toast('Video added'); }, picOf(i), isCard, b.entries); });
-  $$('[data-ovm]').forEach(x => x.onclick = ev => { ev.stopPropagation(); const i = +x.dataset.ovm, e = b.entries[i], pic = picOf(i);
-    pop(x, [{ label:'Play preview', run: () => videoPreview(e, pic, isCard) },
-      { label:'Replace…', run: () => videoPicker(e, () => { render(); saved(); toast('Video replaced'); }, pic, isCard, b.entries) },
-      { label:'Remove video', danger:true, sep:true, run: () => { e.video = ''; render(); saved(); toast('Video removed'); } }]); });
-  $$('[data-orm]').forEach(x => x.onclick = () => { const i = +x.dataset.orm, e = b.entries[i]; confirmBox('Remove entry?', `<b>${esc(e.label || e.key || 'This entry')}</b> leaves the bundle. Its files stay on disk.`, 'Remove', () => { b.entries.splice(i, 1); render(); saved(); }); });
-};
+      $('#impGo').onclick = () => assetImportReview(b, dirs, () => { render(); saved(); }, () => openImport(dirs), u); }); }
 
 /* =================================================================== match controller */
 const openSeries = () => D().series.filter(s => !s.removed && !finished(s));
@@ -1442,7 +1332,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
 export { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
-  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
+  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */
 export function initLegacy(){ loadReal(); render(); }

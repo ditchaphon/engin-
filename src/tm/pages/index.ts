@@ -10,6 +10,8 @@ import { MatchPage } from './Match';
 import { ManualPage } from './Manual';
 import { TeamsPage } from './Teams';
 import { TeamDetailPage } from './TeamDetail';
+import { DetAssetPage } from './DetAsset';
+import { OvAssetPage } from './OvAsset';
 
 export interface ReactPage { Body: ComponentType; Actions?: ComponentType }
 export const REACT_PAGES: Record<string, ReactPage> = {
@@ -23,5 +25,7 @@ export const REACT_PAGES: Record<string, ReactPage> = {
   manual: { Body: ManualPage },
   teams: { Body: TeamsPage },
   teamdetail: { Body: TeamDetailPage },
+  detasset: { Body: DetAssetPage },
+  ovasset: { Body: OvAssetPage },
 };
 export const isReactPage = (p: string) => Object.prototype.hasOwnProperty.call(REACT_PAGES, p);

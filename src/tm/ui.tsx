@@ -1,6 +1,6 @@
 // Small building blocks shared by the React pages: the same markup as the HTML-string helpers in legacy.js
 // (ini, hc, itm, tOpts, opts, roleOpts), so pages look identical whichever way they are drawn.
-import { useEffect, useRef, type InputHTMLAttributes, type Ref } from 'react';
+import { useEffect, useLayoutEffect, useRef, type InputHTMLAttributes, type Ref } from 'react';
 import { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL } from './legacy.js';
 import { S } from './store';
 import { hue } from './util';
@@ -45,3 +45,15 @@ export function ChangeInput({ onCommit, ref: outer, ...rest }: Omit<InputHTMLAtt
   const setRef = (el: HTMLInputElement | null) => { ref.current = el; if (typeof outer === 'function') outer(el); else if (outer) outer.current = el; };
   return <input ref={setRef} {...rest} />;
 }
+
+/** A ChangeInput that, like a field of the old innerHTML pages, shows `value` again after every redraw
+ *  (what the user typed is kept only once their change handler stores it). */
+export function SyncInput({ value, ...rest }: Parameters<typeof ChangeInput>[0] & { value: string | number }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => { const el = ref.current!; if (el.value !== String(value)) el.value = String(value); });
+  return <ChangeInput ref={ref} defaultValue={value} {...rest} />;
+}
+
+const objIds = new WeakMap<object, number>(); let nextObjId = 0;
+/** a stable React key for an object that has no id of its own */
+export const objKey = (o: object) => { if (!objIds.has(o)) objIds.set(o, ++nextObjId); return objIds.get(o)!; };
