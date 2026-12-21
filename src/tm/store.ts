@@ -3,7 +3,8 @@
 // pages that are React components from S. Pages not converted yet still draw themselves into #page.
 import { useSyncExternalStore } from 'react';
 
-export interface Team { tag: string; name?: string; color?: string; logo?: string; removed?: boolean; [k: string]: unknown }
+export interface Member { ign: string; name: string; squad?: string; role: string; photo: string; [k: string]: unknown }
+export interface Team { tag: string; id?: string; name: string; color: string; logo?: string; logoPath?: string; removed?: boolean; members: Member[]; _idT?: boolean; [k: string]: unknown }
 export interface Series { id: string; a: string; b: string; bo: number; date?: string; removed?: boolean; [k: string]: unknown }
 export interface Player { role: string; name: string; hero: string; k: number; d: number; a: number; gold: number; score: number; spell?: string; ench?: string; items: string[] }
 export type Side = 'blue' | 'red';

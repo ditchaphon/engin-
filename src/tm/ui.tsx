@@ -1,6 +1,6 @@
 // Small building blocks shared by the React pages: the same markup as the HTML-string helpers in legacy.js
 // (ini, hc, itm, tOpts, opts, roleOpts), so pages look identical whichever way they are drawn.
-import { useEffect, useRef, type InputHTMLAttributes } from 'react';
+import { useEffect, useRef, type InputHTMLAttributes, type Ref } from 'react';
 import { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL } from './legacy.js';
 import { S } from './store';
 import { hue } from './util';
@@ -38,9 +38,10 @@ export const RoleOptions = () => <>{(ROLES as string[]).map(r => <option key={r}
 
 /** An input that reports the browser's own `change` event (on Enter or when it loses focus), like the
  *  `onchange =` handlers of the old pages; React's onChange fires on every key instead. */
-export function ChangeInput({ onCommit, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> & { onCommit: (e: Event & { target: HTMLInputElement }) => void }) {
+export function ChangeInput({ onCommit, ref: outer, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> & { ref?: Ref<HTMLInputElement>; onCommit: (e: Event & { target: HTMLInputElement }) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const cb = useRef(onCommit); cb.current = onCommit;
   useEffect(() => { const el = ref.current!; const h = (e: Event) => cb.current(e as Event & { target: HTMLInputElement }); el.addEventListener('change', h); return () => el.removeEventListener('change', h); }, []);
-  return <input ref={ref} {...rest} />;
+  const setRef = (el: HTMLInputElement | null) => { ref.current = el; if (typeof outer === 'function') outer(el); else if (outer) outer.current = el; };
+  return <input ref={setRef} {...rest} />;
 }
