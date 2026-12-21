@@ -5,7 +5,7 @@ Read it alongside the prototype: every screen and behavior described here is tak
 
 - Prototype on the web: https://ditchaphon.github.io/engin-/
 - Run locally: `npm install`, `npm run build`, then `node server.js` and open http://127.0.0.1:5600/ (or double-click `start-studio.bat`, which builds on first start)
-- Built with React + TypeScript (Vite). The move is staged: React draws each app's frame and the Tournament list; the other pages still run as the previous page code inside it, with the same screens and behaviour
+- Built with React + TypeScript (Vite). The move is staged: every Tournament Manager page is React except the Match Controller; the Match Controller and the Overlay Studio editor still run as the previous page code inside React, with the same screens and behaviour
 - Related documents: [INTEGRATION.md](docs/INTEGRATION.md) (how Overlay Studio connects to the main system), [UX-REVIEW.md](docs/UX-REVIEW.md) (UX review results and design rationale), [CHANGELOG.md](docs/CHANGELOG.md) (what changed, newest first)
 - Last updated: 21 Dec 2026
 - Thai version: [SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md)
