@@ -1,5 +1,7 @@
 // Overlay Studio frame (SYSTEM-DOC section 12): the <body> markup of studio.html.
-// The panels are React components (panels.tsx); the canvas (#stage, #ovl, rulers) is still drawn by legacy.js.
+// The panels are React components (panels.tsx), and so are menus, dialogs, the colour picker and the selection
+// overlay (overlays.tsx). #stage holds the scene drawn by the shared overlay renderer; the rulers are <canvas> drawings.
+import { ColorPop, Dialogs, Menu, MenuBar, Overlay, TextEdit, Toast } from './overlays';
 import { DataPill, DocTxt, LayCount, LayerButtons, LayerTree, OptsBar, Properties, PvPage, PvPlay, PvSrc, SaveBtn, SceneTabs, Tools } from './panels';
 
 export function App() {
@@ -7,7 +9,7 @@ export function App() {
     <div className="app">
      <header className="top">
       <span className="brand" title="Overlay Studio"><i>Ov</i><span id="tourTxt" /></span>
-      <nav className="menu" aria-label="Menu"><button className="btn ghost" data-tm="file" aria-haspopup="menu">File</button><button className="btn ghost" data-tm="edit" aria-haspopup="menu">Edit</button><button className="btn ghost" data-tm="help" aria-haspopup="menu">Help</button></nav>
+      <MenuBar />
       <DocTxt />
       <span className="sp" />
       <DataPill />
@@ -29,7 +31,7 @@ export function App() {
       <section className="ctr">
        <SceneTabs />
        <div className="cvw" id="cvw"><div className="rcorner" /><canvas className="rul h" id="rulH" /><canvas className="rul v" id="rulV" />
-        <div className="cv" id="cv"><div className="stage" id="stage" /><div className="ovl" id="ovl" /></div></div>
+        <div className="cv" id="cv"><div className="stage" id="stage" /><Overlay /><TextEdit /></div></div>
       </section>
       <div className="rz v" data-rz="right" title="Drag to resize" role="separator" aria-orientation="vertical" />
       <aside className="side right dock" id="rightCol">
@@ -38,8 +40,10 @@ export function App() {
      </main>
     </div>
     <div className="pvbar" id="pvbar"><PvPage /><PvSrc /><PvPlay /><button className="btn pri" id="pvExit" title="Back to design (Tab or Esc)">Back to design</button></div>
-    <div className="pop" id="tmenu" style={{ display: 'none' }} role="menu" />
+    <Menu />
     <input type="file" id="file" hidden />
-    <div className="toast" id="toast" style={{ opacity: 0, pointerEvents: 'none' }} />
+    <Toast />
+    <Dialogs />
+    <ColorPop />
   </>;
 }

@@ -20,13 +20,13 @@ A **clickable design prototype** of NREL Engine, a toolkit for running ROV (Aren
 
 ## Files
 
-The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The move is staged: every Tournament Manager page is React (Match Controller included), and so are the Overlay Studio panels; the Studio canvas, selection handles, rulers, colour picker, menus and dialogs still run as the previous code (`src/studio/legacy.js`), unchanged.
+The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The move is staged: every Tournament Manager page is React (Match Controller included), and so is Overlay Studio (panels, menus, dialogs, colour picker, selection overlay). `legacy.js` files still hold the state, data loading and event handling; the Studio scene on the canvas is drawn by the shared renderer into `#stage`, and the rulers on `<canvas>`.
 
 | File | What it is |
 | --- | --- |
 | `index.html`, `studio.html`, `player.html`, `output.html` | Vite entry pages (head + `<div id="root">`). Same URLs as before |
 | `src/tm/` | Tournament Manager + Match Controller. `main.tsx` (entry), `App.tsx` (sidebar, header, live bar, modal layer, toast), `store.ts` (state `S`, `bump()`, `lib`), `util.ts` (pure helpers), `pages/` (the pages, React components), `ui.tsx` (shared bits: team logo, hero/item chips, option lists, inputs that save on change), `legacy.js` (no pages: data loading, modals, import flows, the Match Controller's transitions, keys, clean output window and clock; ~1,190 lines), `styles.css` |
-| `src/studio/` | Overlay Studio. `App.tsx` (the frame), `panels.tsx` (top bar, tools, options bar, scene tabs, Layers, Properties, preview bar), `store.ts` (`lib`, `redraw()`), `legacy.js` (state, canvas, pointer tools, menus, dialogs, colour picker, save / load; ~1,080 lines), `styles.css` |
+| `src/studio/` | Overlay Studio. `App.tsx` (the frame), `panels.tsx` (top bar, tools, options bar, scene tabs, Layers, Properties, preview bar), `overlays.tsx` (menus, toast, dialogs, colour picker, selection overlay, text editor), `store.ts` (`lib`, `ui`, `redraw()`), `legacy.js` (state, canvas pointer tools, keys, commands, save / load; ~950 lines), `styles.css` |
 | `src/player/main.tsx`, `src/output/main.tsx` | Clean on-air output for OBS (Browser Source / Window Capture). React components |
 | `src/shared/renderer.js` | Overlay renderer shared by Studio, output and player (ES module, typed by `renderer.d.ts`). The build also makes `dist/renderer.js`, a plain script that sets `window.OverlayRenderer` for other systems |
 | `server.js` | Local Node server (no dependencies), port 5600: serves the built pages from `dist/`, `asset/` and `project/` from the repo folder, and the `api/...` routes in SYSTEM-DOC section 8 |
@@ -54,8 +54,10 @@ The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The m
 **Overlay Studio (`src/studio/legacy.js`)** (sections start with `// ----------` comments)
 - State: `const S={pages:` ; templates: `const TEMPLATES=` ; first-open dialog: `function startWith(`
 - Panels are React (`panels.tsx`: `Properties`/`InsBody`, `LayerTree`, `SceneTabs`, `Tools`, `OptsBar`, `BindCard`, `EvCard`). legacy.js changes the state, then calls `renderIns()`, `renderTree()`, ... which call `redraw('<panel>')`; the panel is built fresh from the state (like innerHTML was), and legacy.js still handles its clicks and typing with listeners on the panel element (`$('#ins').addEventListener(`). What the panels read is in `Object.assign(lib,{` near the end of legacy.js
-- Canvas: `function renderStage(`, `function renderOverlay(` (selection handles), `function onCvDown(`; transitions with events: `EVFX`
-- Colour picker: `// ---------- colour picker`, `function mountInlineCP(`
+- Menus, toast, dialogs: legacy.js sets `ui` (store.ts) and calls `redraw('menu' | 'toast' | 'dlg')`; `function openMenu(`, `function popAt(`, `function toast(`, `function showKeys(`, `function canvasDialog(`, `function browseTemplates(`. The components are in `overlays.tsx`
+- Canvas: `function renderStage(` (scene, shared renderer), `function renderOverlay(` → `Overlay` in overlays.tsx (selection boxes, handles, guides), `function editText(` → `TextEdit`, `function onCvDown(`; transitions with events: `EVFX`
+- Colour picker: `ColorPicker`, `CpInline` (Properties), `ColorPop` (pop-up) in overlays.tsx; legacy.js `function mountInlineCP(`, `function cpInline(`, `function openColor(`
+- Renaming scenes / layers: `ui.ren` (store.ts), `RenameBox` in panels.tsx
 - Save / load: `async function save(`, `async function boot(`
 
 **`src/shared/renderer.js`**: `function fxFrames(` (event transitions), `applyAnim`, `resolve` (data binding), `export const OverlayRenderer` at the end of the file.

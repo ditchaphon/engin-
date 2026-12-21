@@ -4,7 +4,8 @@
 // legacy.js still handles the clicks and typing in these panels (listeners on the panel elements), and still
 // draws the canvas, the selection handles, the rulers, the colour picker, menus and dialogs.
 import { Fragment, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { lib, useGen } from './store';
+import { lib, ui, useGen } from './store';
+import { CpInline } from './overlays';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type El = Record<string, any>;
@@ -82,12 +83,20 @@ export function SceneTabs() {
   const g = useGen('pages'), S = lib.S;
   return <div className="dtabbar">
     <div className="dtabs" id="pages" role="tablist">{!!g && <Fragment key={g}>{S.pages.map((p: El) =>
-      <button key={p.id} className={'pg' + (p.id === S.cur ? ' on' : '')} role="tab" aria-selected={p.id === S.cur} data-page={p.id} draggable title={p.name}><b>{p.name}</b><i>{p.els.length}</i>
+      <button key={p.id} className={'pg' + (p.id === S.cur ? ' on' : '')} role="tab" aria-selected={p.id === S.cur} data-page={p.id} draggable title={p.name}>{ui.ren?.kind === 'page' && ui.ren.id === p.id ? <RenameBox value={p.name} done={v => lib.renPage(p, v)} /> : <b>{p.name}</b>}<i>{p.els.length}</i>
         {S.pages.length > 1 && <span className="pgx" role="button" data-close={p.id} title="Close scene" aria-label={'Close ' + p.name} {...ic('x', 12)} />}</button>)}</Fragment>}</div>
     {g ? <button className="ib" id="addPage" title="New scene" {...ic('plus', 15)} /> : <button className="ib" id="addPage" title="New scene" />}
     {g ? <button id="copyPage" hidden {...ic('copy', 15)} /> : <button id="copyPage" hidden />}
     {g ? <button id="delPage" hidden disabled={S.pages.length < 2} {...ic('trash', 15)} /> : <button id="delPage" hidden />}
   </div>;
+}
+
+/** Rename box that replaces a scene tab or layer name (double-click): Enter or leaving it saves, Esc cancels. */
+function RenameBox({ value, done, cls, stop }: { value: string; done: (v: string | null) => void; cls?: string; stop?: boolean }) {
+  const end = (v: string | null) => { if (!ui.ren) return; ui.ren = null; done(v); };
+  return <input className={cls} defaultValue={value} ref={i => { if (i && document.activeElement !== i) { i.focus(); i.select(); } }}
+    onKeyDown={k => { if (stop) k.stopPropagation(); if (k.key === 'Enter') (k.target as HTMLInputElement).blur(); if (k.key === 'Escape') end(null); }}
+    onBlur={ev => end(ev.target.value)} />;
 }
 
 // ---------- layers ----------
@@ -105,7 +114,7 @@ export function LayerTree() {
       const hasK = p.els.some((c: El) => c.parent === e.id), on = ss.includes(e.id);
       return <div key={e.id} className={'row' + (on ? ' on' : '') + (e.vis ? '' : ' off')} data-id={e.id} draggable role="treeitem" aria-selected={on}>
         <button className="vb" data-vis="" title={(e.vis ? 'Hide' : 'Show') + ' layer'} {...svg(e.vis ? IC.eye : IC.eyeOff)} /><span style={{ width: d * 14 + 'px', flex: 'none' }} />
-        <button className="car" data-tog="" style={{ visibility: hasK ? 'visible' : 'hidden' }} aria-label="Expand">{S.open[e.id] ? '▼' : '▶'}</button><Kic k={kindOf(e)} /><span className="nm" title="Double-click to rename">{e.name}</span>
+        <button className="car" data-tog="" style={{ visibility: hasK ? 'visible' : 'hidden' }} aria-label="Expand">{S.open[e.id] ? '▼' : '▶'}</button><Kic k={kindOf(e)} />{ui.ren?.kind === 'layer' && ui.ren.id === e.id ? <RenameBox cls="ren" stop value={e.name} done={v => lib.renLayer(e, v)} /> : <span className="nm" title="Double-click to rename">{e.name}</span>}
         {!!e.binds.length && <span className="badge ln" data-jump="" role="button" title={tip(e)} {...svg(IC.link)} />}{lib.hasAnim(e) && <span className="badge anim" title="Animated" {...ic('kf', 11)} />}
         <button className={'lb' + (e.lock ? ' on' : '')} data-lock="" title={(e.lock ? 'Unlock' : 'Lock') + ' layer'} {...svg(e.lock ? IC.lock : IC.unlock)} /></div>;
     }) : <p className="empty" style={{ marginTop: '10px' }}>No layers. Pick the Rectangle, Ellipse or Text tool and draw on the canvas.</p>}
@@ -124,8 +133,9 @@ const Numi = ({ k, l, v, o = {} }: { k: string; l: string; v: unknown; o?: NumO 
 const Num = ({ k, l, v, o = {} }: { k: string; l: string; v: unknown; o?: NumO }) =>
   <label className="f"><span className="sc" title="Drag to change · Shift = ×10">{l}</span><input className="in" type="number" data-k={k} defaultValue={val(v)} step={o.step || undefined} min={o.min} max={o.max} placeholder={o.ph || undefined} /></label>;
 function ColorRow({ e, k, lab }: { e: El; k: string; lab: string }) {
-  const a = lib.ALPHA[k], h = e[k] || '#FFFFFF', al = e[a] ?? 1, n = lab || 'Shadow';
-  return <div className="cr">{lab && <span className="crl">{lab}</span>}<button type="button" className="swb" data-cpick={k} style={css({ '--c': lib.rgba(h, al) })} aria-label={n + ' color'} /><input className="in" data-hex={k} defaultValue={h} spellCheck={false} aria-label={n + ' hex'} /><label className="fi fa" title="Opacity of this color"><input className="in" type="number" min="0" max="100" data-alpha={a} defaultValue={Math.round(al * 100)} aria-label={n + ' opacity'} /><i>%</i></label></div>;
+  useGen('cpin');
+  const a = lib.ALPHA[k], h = e[k] || '#FFFFFF', al = e[a] ?? 1, n = lab || 'Shadow', c = lib.cpInline(), on = c.open && c.k === k;
+  return <div className="cr">{lab && <span className="crl">{lab}</span>}<button type="button" className={'swb' + (on ? ' on' : '')} data-cpick={k} style={css({ '--c': lib.rgba(h, al) })} aria-label={n + ' color'} aria-expanded={on} /><input className="in" data-hex={k} defaultValue={h} spellCheck={false} aria-label={n + ' hex'} /><label className="fi fa" title="Opacity of this color"><input className="in" type="number" min="0" max="100" data-alpha={a} defaultValue={Math.round(al * 100)} aria-label={n + ' opacity'} /><i>%</i></label></div>;
 }
 function Sec({ id, title, children, meta, act }: { id: string; title: string; children?: ReactNode; meta?: string; act?: ReactNode }) {
   return <details className="sec" data-sec={id} open={!lib.S.secOff[id]}><summary>{title}{meta && <em>{meta}</em>}{act}</summary>{children && <div className="sb">{children}</div>}</details>;
@@ -160,8 +170,24 @@ function BindCard({ e, b, i }: { e: El; b: Bind; i: number }) {
     {b.target === 'Text' && <div className="f2"><label className="f">Show as<input className="in" data-b={i} data-bk="fmt" id={`b${i}-fmt`} defaultValue={b.fmt} spellCheck={false} title="{0} = the value" /></label><label className="f">When empty<input className="in" data-b={i} data-bk="miss" id={`b${i}-miss`} defaultValue={b.miss} /></label></div>}
     {b.target === 'Fill' && <><div className="f2"><label className="f"><span className="sc">Full bar (s)</span><input className="in" type="number" data-b={i} data-bk="fbMax" defaultValue={b.fbMax} /></label></div>
       <details className="subd"><summary>Ban / pick</summary><div className="f2"><label className="f"><span className="sc">Ban (s)</span><input className="in" type="number" data-b={i} data-bk="banMax" defaultValue={b.banMax} /></label><label className="f"><span className="sc">Pick (s)</span><input className="in" type="number" data-b={i} data-bk="pickMax" defaultValue={b.pickMax} /></label></div></details></>}
-    {/* live value: legacy.js also writes it here when new data arrives (liveText) */}
-    <div className="lv" data-lv={i} {...svg(lib.liveText(e, b))} /></div>;
+    <LiveVal e={e} b={b} i={i} /></div>;
+}
+/** What this binding shows now (redrawn when new data arrives). */
+function LiveVal({ e, b, i }: { e: El; b: Bind; i: number }) {
+  useGen('lv');
+  const OR = lib.OR, r = OR.evalB(b), R = OR.resolve(e, [b]);
+  let body: ReactNode;
+  if (b.target === 'Asset') {
+    if (!r.has || !R.akey) body = <span className="lvn">{`Empty · ${b.empty === 'hide' ? 'hidden' : 'empty frame'}`}</span>;
+    else {
+      const A = OR.findAsset(R.acat, R.akey, R.aprof), nm = R.label || r.raw;
+      body = A && (A.src || A.video) ? <><span className="lvimg">{A.src && <img src={A.src} alt="" />}</span><b>{nm}</b></>
+        : OR.hasAssets(R.acat) ? <b className="lvwarn">{'No image for ' + r.raw}</b> : <><b>{nm}</b>{' · image library not loaded'}</>;
+    }
+  } else if (!r.has) body = <span className="lvn">—</span>;
+  else if (b.target === 'Fill') body = <><span className="lvbar"><i style={{ width: Math.round(R.pct * 100) + '%' }} /></span><b>{r.raw}</b></>;
+  else body = <b>{b.target === 'Visible' ? (R.show ? 'Shown' : 'Hidden') : b.target === 'Opacity' ? Math.round(R.op * 100) + '%' : r.val}</b>;
+  return <div className="lv" data-lv={i}>{body}</div>;
 }
 const EVFX_BTN = (i: number, k: string, v: string, on: boolean, l: string, x: object = {}) =>
   <button key={v} data-cmd="evset" data-i={i} data-evk={k} data-v={v} aria-pressed={on} {...x}>{l}</button>;
@@ -225,7 +251,7 @@ function InsBody() {
       {!box && e.sw > 0 && <ColorRow e={e} k="scol" lab="Stroke" />}
       <label className="ck"><input type="checkbox" data-k="sh" defaultChecked={!!e.sh} />Drop shadow</label>
       {e.sh && <div className="subx"><ColorRow e={e} k="shc" lab="" /><div className="f2"><Numi k="shb" l="Blur" v={e.shb ?? 12} o={{ min: 0, suf: 'px' }} /><Numi k="shy" l="Y" v={e.shy ?? 4} o={{ suf: 'px', tip: 'Distance Y' }} /></div></div>}
-      {hasPick && <div className="cpin" />}
+      {hasPick && <CpInline />}
     </Sec>
     {e.kind === 'text' && <Sec id="tx" title="Character"><label className="f">Text<textarea className="in" data-k="text" defaultValue={e.text} /></label>
       <div className="f2"><label className="f">Font<select className="in" data-k="font" defaultValue={e.font || '(Default)'}><Opts list={lib.FONTS2.map((f: string) => [f, f === '(Default)' ? 'Barlow Condensed (default)' : f])} /></select></label>
