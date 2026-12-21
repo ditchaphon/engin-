@@ -9,7 +9,7 @@ import { isReactPage } from './pages';
 const ROLES = ['top','jungle','mid','bot','support'];
 const roleL = r => ({ top:'Top', jungle:'Jungle', mid:'Mid', bot:'Bot', support:'Support' })[r] || r || '–';
 const roleOpts = sel => ROLES.map(r => `<option value="${r}" ${r === sel ? 'selected' : ''}>${roleL(r)}</option>`).join('');
-let HEROES = [], ITEMS = [];            // filled from the hero and item picture folders
+let HEROES = /** @type {string[]} */ ([]), ITEMS = /** @type {string[]} */ ([]);            // filled from the hero and item picture folders
 const HERO_PIC = {}, ITEM_PIC = {};       // normalised name -> picture files
 const normName = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');   // hero / item / clip names (asset files)
 // player in-game names: keep letters of every script (Thai with its vowel and tone marks), and digits; ignore case, spaces and symbols
@@ -656,56 +656,6 @@ function openManual(g, sid){
     S.form = s ? { id:null, sid:s.id, n: nextN(s.id), blue:s.a, red:s.b, win:'', dur:'00:00', date:s.date, edited:true, bans:{ blue:['','','',''], red:['','','',''] }, players:{ blue:blank(s.a), red:blank(s.b) }, from:'new' } : null; }
   go('manual', S.detail);
 }
-PAGES.manual = () => {
-  const F = S.form;
-  if (!F) { $('#page').innerHTML = `<h2>Add result manually</h2><div class="box empty">Create a match first.<br><br><button class="btn pri" onclick="go('newmatch')">+ New match</button></div>`; return; }
-  const s = ser(F.sid);
-  const prow = (sd, p, i) => `<tr>
-    <td class="role"><select class="field sm" data-f="${sd}.${i}.role">${roleOpts(p.role)}</select></td>
-    <td><input class="field sm" data-f="${sd}.${i}.name" value="${esc(p.name)}" style="width:110px"></td>
-    <td><span class="pickf"><span data-ic>${hc(p.hero, 'sm')}</span><input class="field sm" data-f="${sd}.${i}.hero" list="dlHero" value="${esc(p.hero)}" placeholder="Search hero" autocomplete="off"></span></td>
-    <td class="k"><input class="field sm" data-f="${sd}.${i}.k" value="${p.k}"></td><td class="k"><input class="field sm" data-f="${sd}.${i}.d" value="${p.d}"></td><td class="k"><input class="field sm" data-f="${sd}.${i}.a" value="${p.a}"></td>
-    <td class="g"><input class="field sm" data-f="${sd}.${i}.gold" value="${p.gold}"></td><td class="k"><input class="field sm" data-f="${sd}.${i}.score" value="${p.score}"></td>
-    <td><select class="field sm" data-f="${sd}.${i}.spell">${opts(SPELLS, p.spell, '—')}</select></td>
-    <td><select class="field sm" data-f="${sd}.${i}.ench">${opts(ENCH, p.ench, '—')}</select></td>
-    <td><div class="items">${p.items.map((it, j) => `<input class="field sm" data-f="${sd}.${i}.items.${j}" list="dlItem" value="${esc(it)}" placeholder="Item ${j + 1}" autocomplete="off" title="${esc(it)}">`).join('')}</div></td></tr>`;
-  const sideBox = sd => `<div class="box" style="overflow:auto"><div class="row" style="justify-content:space-between"><h3 class="${sd==='blue'?'tblue':'tred'}" style="margin:0">${sd} · ${esc(F[sd])}</h3>
-      <div class="bans"><span class="sub">Bans</span>${F.bans[sd].map((b, j) => `<span class="pickf"><span data-ic>${hc(b, 'sm ban')}</span><input class="field sm" data-f="bans.${sd}.${j}" list="dlHero" value="${esc(b)}" placeholder="Ban ${j + 1}" autocomplete="off"></span>`).join('')}</div></div>
-    <table class="ptable" style="margin-top:10px"><tr><th>Role</th><th>Name</th><th>Hero</th><th>K</th><th>D</th><th>A</th><th>Gold</th><th>Score</th><th>Spell</th><th>Ench.</th><th>Items</th></tr>${F.players[sd].map((p, i) => prow(sd, p, i)).join('')}</table></div>`;
-  const openS = D().series;
-  $('#page').innerHTML = `<div class="mform"><h2>${F.from === 'game' ? 'Edit all fields' : 'Add result manually'}</h2>
-  <div class="box" style="margin-bottom:16px"><div class="row" style="gap:20px;align-items:flex-end">
-    ${F.from === 'game' ? (() => { const m = ser(F.sid); return `<div class="lbl" title="This game belongs to this match. It cannot be moved.">Match<span class="locked"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" style="opacity:.6"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v8H3V7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z"/></svg>${m ? `${esc(m.a)} vs ${esc(m.b)} · BO${m.bo}` : '—'}</span></div>`; })()
-      : `<label class="lbl">Match<select class="field sm" id="mfS">${openS.map(x => `<option value="${x.id}" ${x.id===F.sid?'selected':''}>${esc(x.a)} vs ${esc(x.b)} · BO${x.bo}</option>`).join('')}</select></label>`}
-    <div class="lbl" title="Numbered automatically">Game<span class="locked"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" style="opacity:.6"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v8H3V7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z"/></svg>${F.n}</span></div>
-    <div class="lbl">Sides<div class="sides" style="width:300px"><div class="side-b">BLUE ${esc(F.blue)}</div><button class="btn sm" id="mfSwap" title="Swap everything">⇄</button><div class="side-r">RED ${esc(F.red)}</div></div></div>
-    ${F.from === 'game'
-      ? `<div class="lbl" title="Read from the game. It cannot be changed here.">Winner<span class="locked"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" style="opacity:.6"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v8H3V7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z"/></svg>${esc(F.win || '—')}</span></div>
-    <div class="lbl" title="Read from the game. It cannot be changed here.">Duration<span class="locked"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" style="opacity:.6"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v8H3V7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z"/></svg>${esc(F.dur)}</span></div>`
-      : `<label class="lbl">Winner<select class="field sm" id="mfW">${opts([F.blue, F.red], F.win, 'Choose…')}</select></label>
-    <label class="lbl">Duration<input class="field sm" id="mfD" value="${esc(F.dur)}" style="width:70px"></label>`}
-    <label class="lbl">Date<input type="date" class="field sm" id="mfDate" value="${F.date}"></label>
-  </div></div>
-  <div class="grid">${sideBox('blue')}${sideBox('red')}</div>
-  <div class="savebar dirty"><span class="sbt">${F.from === 'game' ? 'Changes mark this game "edited by hand"' : 'Not saved yet'}</span><button class="btn ghost sm" id="mfCancel">Cancel</button><button class="btn pri sm" id="mfSave">Save game</button></div>
-  <datalist id="dlHero">${HEROES.map(h => `<option value="${esc(h)}">`).join('')}</datalist><datalist id="dlItem">${ITEMS.map(h => `<option value="${esc(h)}">`).join('')}</datalist></div>`;
-  $$('[data-f]').forEach(el => el.onchange = () => { const path = el.dataset.f.split('.'); let o = path[0] === 'bans' ? F.bans : F.players; const keys = path[0] === 'bans' ? path.slice(1) : path; for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]]; const last = keys[keys.length - 1];
-    if (el.list) { const v = el.value.trim(), hit = [...el.list.options].map(x => x.value).find(x => x.toLowerCase() === v.toLowerCase());
-      if (v && !hit && el.list.options.length) { toast(`"${v}" is not in the ${el.list.id === 'dlItem' ? 'item' : 'hero'} list`); el.value = o[last] || ''; return; }
-      el.value = o[last] = hit || v; el.title = el.value; const ic = el.parentNode.querySelector('[data-ic]'); if (ic) ic.innerHTML = hc(el.value, path[0] === 'bans' ? 'sm ban' : 'sm'); return; }
-    o[last] = ['k','d','a','gold'].includes(last) ? (parseInt(el.value) || 0) : last === 'score' ? (parseFloat(el.value) || 0) : el.value; });
-  if ($('#mfS')) $('#mfS').onchange = e => { openManual(null, e.target.value); };
-  $('#mfSwap').onclick = () => { [F.blue, F.red] = [F.red, F.blue]; [F.players.blue, F.players.red] = [F.players.red, F.players.blue]; [F.bans.blue, F.bans.red] = [F.bans.red, F.bans.blue]; render(); };
-  if ($('#mfW')) { $('#mfW').onchange = e => F.win = e.target.value; $('#mfD').onchange = e => F.dur = e.target.value; } $('#mfDate').onchange = e => F.date = e.target.value;
-  $('#mfCancel').onclick = () => F.from === 'game' ? go('game', F.gameId) : go('match');
-  $('#mfSave').onclick = () => {
-    if (!F.win) return toast('Choose the winner');
-    const { from, gameId, ...g } = F; g.edited = true;
-    if (from === 'game') { const i = D().games.findIndex(x => x.id === gameId); D().games[i] = { ...g, id: gameId }; toast('Game updated – marked "edited by hand"'); go('game', gameId); }
-    else { const open = g.win && gamesOf(g.sid).find(x => !x.win); if (open) { Object.assign(open, g, { id: open.id }); } else { g.id = 'g' + (++D().gid); D().games.push(g); } toast(`Game ${g.n} saved`); go('matchdetail', g.sid); }
-  };
-};
-
 /* =================================================================== player team */
 PAGES.teams = () => {
   const list = D().teams.filter(t => S.ui.showRemovedTeams || !t.removed), removedN = D().teams.filter(t => t.removed).length;
@@ -1581,7 +1531,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
 export { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
-  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
+  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */
 export function initLegacy(){ loadReal(); render(); }
