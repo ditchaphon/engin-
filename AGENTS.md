@@ -20,12 +20,12 @@ A **clickable design prototype** of NREL Engine, a toolkit for running ROV (Aren
 
 ## Files
 
-The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The move is staged: every Tournament Manager page is React except the Match Controller; the Match Controller and the Overlay Studio editor still run as the previous page code (`legacy.js`), unchanged.
+The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The move is staged: every Tournament Manager page is React (Match Controller included); the Overlay Studio editor still runs as the previous page code (`src/studio/legacy.js`), unchanged.
 
 | File | What it is |
 | --- | --- |
 | `index.html`, `studio.html`, `player.html`, `output.html` | Vite entry pages (head + `<div id="root">`). Same URLs as before |
-| `src/tm/` | Tournament Manager + Match Controller. `main.tsx` (entry), `App.tsx` (sidebar, header, live bar, modal layer, toast), `store.ts` (state `S`, `bump()`, `lib`), `util.ts` (pure helpers), `pages/` (the pages, React components), `ui.tsx` (shared bits: team logo, hero/item chips, option lists, inputs that save on change), `legacy.js` (the Match Controller, modals, import flows, data loading; ~1,340 lines), `styles.css` |
+| `src/tm/` | Tournament Manager + Match Controller. `main.tsx` (entry), `App.tsx` (sidebar, header, live bar, modal layer, toast), `store.ts` (state `S`, `bump()`, `lib`), `util.ts` (pure helpers), `pages/` (the pages, React components), `ui.tsx` (shared bits: team logo, hero/item chips, option lists, inputs that save on change), `legacy.js` (no pages: data loading, modals, import flows, the Match Controller's transitions, keys, clean output window and clock; ~1,190 lines), `styles.css` |
 | `src/studio/` | Overlay Studio. `App.tsx` (the frame), `legacy.js` (the editor, ~1,170 lines, not converted yet), `styles.css` |
 | `src/player/main.tsx`, `src/output/main.tsx` | Clean on-air output for OBS (Browser Source / Window Capture). React components |
 | `src/shared/renderer.js` | Overlay renderer shared by Studio, output and player (ES module, typed by `renderer.d.ts`). The build also makes `dist/renderer.js`, a plain script that sets `window.OverlayRenderer` for other systems |
@@ -41,8 +41,9 @@ The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The m
 **Tournament Manager (`src/tm/`)**
 - State: `export const S` in `store.ts`. Change `S`, then call `render()` (legacy.js), which calls `bump()`; React then redraws the shell and the React pages from `S`
 - Navigation: `function go(`, `function render(`, `function goBack(`, `function allTours(` (legacy.js); `const D = ()` (current tournament); `PARENT` (util.ts)
-- React pages: `REACT_PAGES` in `pages/index.ts` (one file per page in `pages/`, e.g. `Dashboard.tsx`, `Match.tsx`, `TeamDetail.tsx`, `OvAsset.tsx`). A React page has a `Body` and optional header `Actions`
-- Not converted yet: `PAGES.live` (Match Controller) in legacy.js, which writes `#page` with innerHTML
+- React pages: `REACT_PAGES` in `pages/index.ts` (one file per page in `pages/`, e.g. `Dashboard.tsx`, `Match.tsx`, `TeamDetail.tsx`, `Live.tsx`). A React page has a `Body` and optional header `Actions`; an unknown page shows Match
+- Match Controller: `pages/Live.tsx` (`SetupView`, `CtlView`, `Monitor`, `DataView`); transitions `async function runTx(`, `function goAir(`, `function clearAir(`, keys `addEventListener('keydown'`, clean output `function openCleanOutput(` (legacy.js)
+- Scene previews: `FrameHost` (Live.tsx) puts an iframe from `function takeFrame(` (legacy.js) first in its element and gives it back with `function parkFrame(`, which keeps it loaded in `#framePark`. React never owns these iframes, so do not render `<iframe>` for scenes in JSX
 - Legacy functions that React calls: pages import them from `legacy.js` (the `export { … }` list near the end of the file); the shell uses the `Lib` interface in `store.ts` (`Object.assign(lib, …)`)
 - UI helpers: `function modal(`, `function closeModal(`, `function toast(`, `function pop(` (legacy.js)
 - Name matching: `const normName` (heroes, items, clips), `const ignKey` (players), `function nearEntry(`, `CLIP_SUFFIX`
@@ -58,11 +59,11 @@ The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The m
 
 **`src/shared/renderer.js`**: `function fxFrames(` (event transitions), `applyAnim`, `resolve` (data binding), `export const OverlayRenderer` at the end of the file.
 
-### Converting a page to React
+### Adding or changing a page
 
-1. Write `src/tm/pages/<Name>.tsx` with the same markup (classes, ids, `data-*`, wording) as the `PAGES.<name>` function; read state from `S` with `useS()`, and import the legacy functions it needs (add them to legacy.js's `export { … }` list). Fields the old page saved on `change` use `ChangeInput` / `SyncInput` from `ui.tsx`, so they still save on Enter or leaving the field.
-2. Add it to `REACT_PAGES` and delete `PAGES.<name>` (and helpers only it used) from legacy.js.
-3. Check the page against the old one: same DOM, same behaviour, no console errors.
+1. A page is `src/tm/pages/<Name>.tsx`, listed in `REACT_PAGES`. Read state from `S` with `useS()`; to change something, change `S`, then call `render()`. Functions from legacy.js come from its `export { … }` list.
+2. Fields that save on `change` (Enter or leaving the field), like the rest of the app, use `ChangeInput` / `SyncInput` from `ui.tsx`; search fields are controlled inputs.
+3. Check it in the browser: same look and wording as SYSTEM-DOC, no console errors.
 
 ## Run and check
 

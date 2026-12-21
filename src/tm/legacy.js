@@ -1,9 +1,9 @@
 // Tournament Manager + Match Controller: the page code from before the move to React (it was the <script> of index.html).
 // React (App.tsx) draws the shell; render() below draws the pages that are not React components yet (see pages/).
-// Not type-checked yet. Convert one PAGES.* function at a time into pages/*.tsx and list it in pages/index.ts.
+// Not type-checked yet. Every page is a React component in pages/; this file keeps what they call: data, modals,
+// import flows, the Match Controller's transitions and clean output window, and the once-a-second clock.
 import { S, bump, lib } from './store';
 import { PARENT, hue, todayISO, niceDate, plural, daysBetween, tourStatus, initials, tourInitials } from './util';
-import { isReactPage } from './pages';
 
 /* =================================================================== data */
 const ROLES = ['top','jungle','mid','bot','support'];
@@ -218,26 +218,35 @@ addEventListener('storage', e => { if (S.tour && e.key === 'rovStudio.project:' 
   if (S.page === 'live') render(); toast('Scenes updated from Overlay Studio'); } });
 
 function render(){
-  const home = !S.tour;
-  parkFrames();
-  bump();   // React draws the shell, and the page when it is a React component (pages/)
-  const pg = home ? 'tours' : S.page; if (!isReactPage(pg)) (PAGES[pg] || PAGES.match)(); wireFind();
-  restoreFrames(); if (S.page === 'live') fitMonitors();
+  if (S.tour && S.page === 'live') prepLive();
+  bump();   // React draws the shell and the page (pages/)
+  wireFind();
+  if (S.page === 'live') fitMonitors();
   tickClock();
 }
 const framePark = () => { let p = $('#framePark'); if (!p) { p = document.createElement('div'); p.id = 'framePark'; p.setAttribute('aria-hidden', 'true'); p.style.cssText = 'position:fixed;left:-40000px;top:0;width:1920px;height:1080px;overflow:hidden;pointer-events:none'; document.body.appendChild(p); } return p; };
 const frameKey = f => (f.closest('.pg-t') ? 'th' : f.closest('.scard-t') ? 'card' : f.closest('.pv') ? 'pv' : f.closest('.lay') ? 'pg' : 'x') + '|' + f.getAttribute('src');
-function parkFrames(){ const pk = framePark(); if (!pk.moveBefore) return; $$('#page iframe').forEach(f => { f.dataset.k = frameKey(f); try { pk.moveBefore(f, null); } catch {} }); }
-function restoreFrames(){ const pk = framePark(); if (!pk.moveBefore) return;
-  $$('#page iframe').forEach(n => { const k = frameKey(n), old = [...pk.children].find(x => x.dataset.k === k); if (!old) return;
-    try { n.parentNode.moveBefore(old, n); old.style.transform = n.style.transform; n.remove(); } catch {} });
+/* Scene previews are iframes that are slow to load, so they are never thrown away: when a monitor, scene button or
+   scene card stops showing one, it is parked in #framePark (moveBefore keeps it loaded) and taken back by the next
+   place that shows the same scene. pages/Live.tsx (FrameHost) calls these; React never owns the iframes. */
+const hostKind = h => h.closest('.pg-t') ? 'th' : h.closest('.scard-t') ? 'card' : h.closest('.pv') ? 'pv' : h.closest('.lay') ? 'pg' : 'x';
+function takeFrame(host, page, title, thumb){
+  const parts = frameSrc(page).split('" data-mem="'), src = parts[0], k = hostKind(host) + '|' + src, pk = framePark();
+  let f = pk.moveBefore ? [...pk.children].find(x => x.dataset.k === k) : null;
+  if (f) { try { host.moveBefore(f, host.firstChild); } catch { f = null; } }
+  if (!f) { f = document.createElement('iframe'); f.setAttribute('src', src); if (parts[1] != null) f.dataset.mem = page; f.title = title;
+    if (thumb) { f.tabIndex = -1; f.setAttribute('loading', 'lazy'); } host.insertBefore(f, host.firstChild); }
+  hookFrame(f); feedFrames(); const box = host.closest('.mon .scr, .scard-t, .pg-t'); if (box) f.style.transform = `scale(${box.clientWidth/1920})`;
+  return f; }
+function parkFrame(f){ const pk = framePark();
+  if (!pk.moveBefore || !f.isConnected) return f.remove();
+  f.dataset.k = frameKey(f); try { pk.moveBefore(f, null); } catch { f.remove(); }
   while (pk.children.length > 48) pk.firstElementChild.remove(); }
 function hookFrame(f){ if (f._hook) return; f._hook = true; f.addEventListener('load', () => { f._ready = false; setTimeout(() => f._ready = true, 220); }); }
 function frameReady(f){ return new Promise(res => { if (!f) return res(); hookFrame(f);
   let doc = null; try { doc = f.contentDocument; } catch {}
   if (f._ready || (doc && doc.readyState === 'complete' && doc.location.href !== 'about:blank' && f._ready !== false)) { f._ready = true; return res(); }
   const t0 = Date.now(), tick = () => (f._ready || Date.now() - t0 > 2500) ? res() : setTimeout(tick, 40); tick(); }); }
-const PAGES = {};
 
 /* =================================================================== tournament list */
 // the next match still to be played
@@ -888,125 +897,17 @@ function startGame(restore){
     snap:null, matchIds:[], winner:null, stopDetect:true, chosenMatch:0 };
   S.setup = null; toast(`Game ${n} created`); go('live');
 }
-function setupView(){
+// before the Match Controller draws "Create game": scenes from Overlay Studio, and a match chosen (was the top of setupView)
+function prepLive(){ if (S.live) return;
   autoImportScenes();
   if (!S.setup) { S.setup = newSetup(); if (S.tour._ovTried) refreshScenes(false); }
-  const st = S.setup, list = openSeries(); if (st.sid && !list.some(x => x.id === st.sid)) st.sid = list[0]?.id || null;
-  const s = st.sid && ser(st.sid);
-  const n = s ? nextN(s.id) : 1; let aBlue = n % 2 === 1; if (st.swap) aBlue = !aBlue;
-  const blue = s ? (aBlue ? s.a : s.b) : '', red = s ? (aBlue ? s.b : s.a) : '', auto = s && S.autosaves[s.id + '#' + n];
-  const [sa, sb] = s ? score(s) : [0, 0], wins = s ? Math.ceil(s.bo / 2) : 0;
-  const tn = tag => esc(team(tag)?.name || tag);
-  const sideCard = (tag, sd) => { const w = tag === s.a ? sa : sb; return `<div class="cg-side ${sd}">${ini(tag, 52)}<span class="cg-sn"><span class="cg-lab">${sd === 'blue' ? 'Blue side' : 'Red side'}</span><b>${esc(tag)}</b><span class="sub">${tn(tag)}</span></span><span class="cg-w" title="Wins in this match">${w}<small>${w === 1 ? 'win' : 'wins'}</small></span></div>`; };
-  $('#page').innerHTML = `<h2>Create game</h2>
-  ${list.length ? `<div class="cg-wrap">
-    <div class="cg-list"><div class="cg-lh"><span class="stn">1</span>Choose the match</div>
-      ${list.map(x => { const [a, b] = score(x); return `<button class="cg-m ${x.id === st.sid ? 'on' : ''}" data-sid="${x.id}"><span class="row" style="gap:6px;flex-wrap:nowrap">${ini(x.a, 26)}<b>${esc(x.a)}</b><span class="sub">vs</span><b>${esc(x.b)}</b>${ini(x.b, 26)}</span><span class="sub">${a || b ? `${a}–${b} · ` : ''}Game ${nextN(x.id)} · BO${x.bo}</span></button>`; }).join('')}
-      <button class="btn txt" style="margin-top:6px" onclick="go('newmatch')">+ New match</button></div>
-    ${s ? `<div class="box cg">
-      ${auto ? `<div class="banner" style="margin:0 0 18px">This game has an autosave at ${mmss(auto.sec)}.<span class="sp"></span><button class="btn pri sm" id="sRestore">Restore</button><button class="btn ghost sm" id="sFresh">Start fresh</button></div>` : ''}
-      <div class="cg-k">Game ${n} <span class="sub">· BO${s.bo} · first to ${wins} wins${s.date ? ' · ' + niceDate(s.date) : ''}</span></div>
-      <div class="cg-lh" style="margin-bottom:8px"><span class="stn">2</span>Check the sides</div><div class="cg-vs">${sideCard(blue, 'blue')}<button class="cg-swap" id="sSwap" title="Swap sides" aria-label="Swap sides">⇄<small>Swap</small></button>${sideCard(red, 'red')}</div>
-      <div class="cg-row" style="flex-direction:column;gap:10px">
-        <div class="row" style="justify-content:space-between;width:100%;flex-wrap:wrap;gap:6px 12px"><span class="cg-rl" style="width:auto"><span class="stn">3</span>Scenes${st.all.length ? ` <span style="font-weight:600;text-transform:none;letter-spacing:0">· ${st.scenes.length} of ${st.all.length} selected</span>` : ''}</span>
-          ${st.all.length ? `<span class="ovlink" title="Scenes come from this Overlay Studio project and update when you open this page">Overlay project <b>${esc(S.tour.ovFrom)}</b><button class="btn txt" id="sImport">Change</button><button class="xbtn" id="sRefresh" title="Get the latest scenes" aria-label="Get the latest scenes">↻</button></span>` : '<button class="btn pri sm" id="sImport">Import from Overlay Studio</button>'}</div>
-        ${st.all.length ? `<div class="scards">${st.all.map(nm => { const on = st.scenes.includes(nm); return `<button class="scard ${on ? 'on' : ''}" data-sc="${esc(nm)}" aria-pressed="${on}"><span class="scard-t"><iframe src="${frameSrc(nm)}" title="${esc(nm)}" tabindex="-1" loading="lazy"></iframe><i>${on ? '✓' : ''}</i></span><b>${esc(nm)}</b></button>`; }).join('')}</div>
-          <p class="sub" style="margin:0;font-size:12px">Click a scene to turn it on or off for this game.</p>`
-        : `<div class="sc-empty"><b>No scenes yet</b><span class="sub">1 Design and save scenes in Overlay Studio  ·  2 Import them here  ·  3 Pick the ones for this game</span></div>`}
-      </div>
-      <button class="btn pri lg cg-go" id="sStart" ${st.scenes.length ? '' : 'disabled'}>Create game ${n}</button>
-    </div>` : '<div class="box cg empty"><p class="sub">Choose a match on the left.</p></div>'}
-  </div>` : `<div class="box empty" style="max-width:520px"><b>No matches waiting</b><p class="sub">Every match is finished. Create a match to set up its first game.</p><button class="btn pri" onclick="go('newmatch')">+ New match</button></div>`}`;
-  $$('[data-sid]').forEach(b => b.onclick = () => { st.sid = b.dataset.sid; st.swap = false; render(); });
-  if (!s) return;
-  $('#sSwap').onclick = () => { st.swap = !st.swap; render(); };
-  $$('[data-sc]').forEach(c => c.onclick = () => { const nm = c.dataset.sc, on = st.scenes.includes(nm); st.scenes = on ? st.scenes.filter(x => x !== nm) : st.all.filter(x => x === nm || st.scenes.includes(x)); render(); });
-  $('#sImport').onclick = openImportScenes;
-  const rf = $('#sRefresh'); if (rf) rf.onclick = () => refreshScenes(true);
-  fitMonitors();
-  $('#sStart').onclick = () => startGame(false);
-  const r = $('#sRestore'); if (r) { r.onclick = () => startGame(true); $('#sFresh').onclick = () => { delete S.autosaves[s.id + '#' + n]; render(); }; }
-}
+  const st = S.setup, list = openSeries(); if (st.sid && !list.some(x => x.id === st.sid)) st.sid = list[0]?.id || null; }
 /* End & save stays locked until detection has seen the Summary screen (skipped if the profile has no Summary scene) */
 const endReady = L => !DET_SCENE_IDS.includes('summary') || !!L.sawSummary;
 function markScene(L, i){ L.detScene = i; if (DET_SCENE_IDS[i] === 'summary' && !L.sawSummary) { L.sawSummary = true; toast('Summary detected – End & save is unlocked'); } }
-PAGES.live = () => {
-  const L = S.live; if (!L) return setupView();
-  const s = ser(L.sid), ago = (L.tick || 0) - L.saved;
-  const ovMismatch = S.ovOpen !== S.tour.ovProfile, detMismatch = S.detOpen !== S.tour.detProfile;
-  $('#page').innerHTML = `
-  <div class="ctl-top">
-    <div><div class="ttl"><span class="tblue">${esc(L.blue)}</span> <span class="sub">vs</span> <span class="tred">${esc(L.red)}</span></div>
-      <div class="ctl-st">Game ${L.n} · BO${s.bo} · ${niceDate(s.date)}<i>·</i><b id="gClock" style="font-variant-numeric:tabular-nums">${mmss(L.sec)}</b><i>·</i>${L.detect && S.sim.detectLost ? '<span class="dot lost"></span><b style="color:#ff8f8f">No data for 14 s</b>' : `<span class="dot ${L.detect ? 'on' : ''}"></span>${L.detect ? 'Detecting' : 'Detect off'}`}<i>·</i><span id="asChip" title="A copy is saved every 10 s">Autosaved ${L.tick ? ago + 's ago' : '–'}</span></div></div>
-    <div class="sp"></div>
-    <span class="airst ${L.stream && L.program ? 'on' : ''}" role="status"><i></i>${L.stream && L.program ? `On air · <b>${esc(L.program)}</b>` : 'Nothing on air'}</span>
-    <button class="btn ghost" id="endSave" ${endReady(L) ? '' : 'aria-disabled="true" title="Unlocks when detection sees the Summary screen"'}>End &amp; save</button>
-  </div>
-  ${detMismatch || ovMismatch ? `<div class="banner warnb">${detMismatch ? `Detection has <b>${esc(S.detOpen)}</b> open, this tournament uses <b>${esc(S.tour.detProfile)}</b>.<button class="btn pri sm" id="swDet">Switch</button>` : ''}${ovMismatch ? `Overlay Studio has <b>${esc(S.ovOpen)}</b> open, this tournament uses <b>${esc(S.tour.ovProfile)}</b>.<button class="btn pri sm" id="swOv">Switch</button>` : ''}</div>` : ''}
-  <div class="tabs"><button class="tab ${L.tab==='ctl'?'on':''}" data-tab="ctl">Controller</button><button class="tab ${L.tab==='data'?'on':''}" data-tab="data">Live data</button></div>
-  <div id="ctlBody">${L.tab === 'ctl' ? ctlView(L) : dataView(L)}</div>`;
-  $$('[data-tab]').forEach(b => b.onclick = () => { L.tab = b.dataset.tab; render(); });
-  $('#endSave').onclick = () => endReady(L) ? openEnd() : toast('End & save unlocks when detection sees the Summary screen');
-  const sd = $('#swDet'); if (sd) sd.onclick = () => { S.detOpen = S.tour.detProfile; render(); toast('Detection switched profile'); };
-  const so = $('#swOv'); if (so) so.onclick = () => { S.ovOpen = S.tour.ovProfile; render(); toast('Overlay Studio switched profile'); };
-  if (L.tab === 'ctl') wireCtl(L);
-  fitMonitors();
-};
-function ctlView(L){
-  const pv = L.preview, pg = L.program, tx = SCENE_TX.find(x => x[0] === L.trans) || SCENE_TX[0];
-  const txText = tx[1] + (['fade','fadeblack','slide'].includes(L.trans) ? ` · ${L.ms} ms` : L.trans === 'stinger' ? ` · cut ${L.stingCut} ms` : '');
-  return `<div class="ctl">
-    <div class="ctl-l"><div class="box detbar">
-      <div class="dhead"><h3>Detection</h3><span class="row" style="gap:8px;font-size:12px;font-weight:700" title="Follow the game screen by itself">AUTO <button class="toggle ${L.auto?'on':''}" id="tAuto" aria-label="Auto follow"></button></span></div>
-      <div class="dsteps">${DET_SCENES.map((d,i) => { const cur = L.detect && L.detScene === i, done = L.detect && i < L.detScene;
-        return `<button class="dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}" data-det="${i}"><span class="dn">${done ? '✓' : i + 1}</span><span class="dl">${esc(d)}${cur ? `<small>${S.sim.detectLost ? 'Waiting for data' : L.auto ? 'Detecting now' : 'Held here'}</small>` : ''}</span></button>`; }).join('')}</div>
-      <div class="dact"><button class="btn ${L.detect?'ghost':'line'}" id="tDet">${L.detect?'Stop detect':'Start detect'}</button><button class="btn ghost" id="tRef" title="Refresh detection" ${L.detect?'':'disabled'}>↻</button></div>
-      ${L.detect && S.sim.detectLost ? `<div class="errbox"><span class="eic">!</span><span><b>No data for 14 s.</b> Detection Studio stopped sending. Check that it's open and the game is on screen. Scenes stay as they are until data comes back.</span><span class="eact"><button class="btn pri sm" id="tRestart">Restart detection</button></span></div>` : ''}
-    </div>
-    </div>
-    <div class="box">
-      <div class="scn-h"><h3>Scenes</h3><span class="sp"></span>${coChip()}</div>
-      <div class="mon">
-        <div class="scr pv"><span class="ml">PREVIEW</span>${L.pvTx && L.pvTx.from ? `<div class="lay old"><iframe src="${frameSrc(L.pvTx.from)}" title="Leaving"></iframe></div>` : ''}${pv ? `<div class="lay new" ${L.pvTx && !L.pvTx.started ? 'style="opacity:0"' : ''}><iframe src="${frameSrc(pv)}" title="Preview"></iframe></div><span class="name">${esc(pv)}</span>` : '<div class="none">Pick a scene</div>'}<div class="blk"></div></div>
-        <span class="monarrow" aria-hidden="true">→</span>
-        <div class="scr pgm ${L.stream&&pg?'air':''}"><span class="ml">${L.stream && pg ? 'OUTPUT · ON AIR' : 'OUTPUT'}</span>${L.tx && L.tx.from ? `<div class="lay old"><iframe src="${frameSrc(L.tx.from)}" title="Leaving"></iframe></div>` : ''}${pg ? `<div class="lay new" ${L.tx && !L.tx.started ? 'style="opacity:0"' : ''}><iframe src="${frameSrc(pg)}" title="Output"></iframe></div><span class="name">${esc(pg)}</span>` : '<div class="none">Nothing on air</div>'}<div class="blk"></div>${L.stinging ? '<div class="stinger"></div>' : ''}</div>
-      </div>
-        <div class="pages">${L.scenes.map((p, i) => `<button class="pg ${p===pg&&L.stream?'pg-air':p===pv?'pv':''}" data-pg="${esc(p)}" title="${esc(p)}${i < 9 ? ' · key ' + (i + 1) : ''}"><span class="pg-t"><iframe src="${frameSrc(p)}" title="${esc(p)}" tabindex="-1" loading="lazy"></iframe>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${p===pg&&L.stream ? '<em class="air">On air</em>' : p===pv ? '<em>Preview</em>' : ''}</span><span class="pg-n">${esc(p)}</span></button>`).join('')}</div>
-      <div class="txbar txbot"><span class="tlab">Transition</span>
-        <span class="txwrap"><button class="btn ghost sm" id="txOpen" aria-expanded="${!!L.txOpen}" aria-haspopup="dialog">${esc(txText)} ▾</button>
-        ${L.txOpen ? `<div class="txpop" role="dialog" aria-label="Transition">
-          <div class="txr"><span class="txl">Style</span><div class="seg">${SCENE_TX.map(([k,l,t]) => `<button data-tr="${k}" class="${L.trans===k?'on':''}" title="${t}">${l}</button>`).join('')}</div></div>
-          ${L.trans==='slide' ? `<div class="txr"><span class="txl">From</span><span class="dir4">${[['left','←'],['up','↑'],['down','↓'],['right','→']].map(([d, a]) => `<button data-dir="${d}" class="${L.dir===d?'on':''}" title="Slide in from the ${d}" aria-label="From the ${d}">${a}</button>`).join('')}</span></div>` : ''}
-          ${['fade','fadeblack','slide'].includes(L.trans) ? `<div class="txr"><span class="txl">Length</span><input class="field ms" id="ms" value="${L.ms}" aria-label="Transition length in ms"> <span class="sub">ms</span></div>` : ''}
-          ${L.trans==='stinger' ? `<div class="txr"><span class="txl">Video</span><button class="btn txt" id="stFile" title="Choose the stinger video">📁 ${esc(S.stingerFile)}</button></div><div class="txr"><span class="txl">Cut at</span><input class="field ms" id="stCut" value="${L.stingCut}"> <span class="sub">ms</span></div>` : ''}
-        </div>` : ''}</span>
-        <span class="sp"></span>
-        ${(() => { const live = L.stream && pv === pg; return `<button class="outbtn ${live ? 'live' : ''}" id="outBtn" data-act="${live ? 'clear' : 'out'}" ${!pv ? 'disabled' : ''} title="${live ? 'Take the scene off air' : 'Put the preview on air'}">${live
-      ? `<span class="ob-k"><i></i>On air</span><span class="ob-n">${esc(pg)}</span><span class="ob-clr">Clear <kbd>Esc</kbd></span>`
-      : `<span class="ob-k">Output ▶</span><span class="ob-n">${esc(pv || 'Pick a scene')}</span><kbd>Space</kbd>`}</button>`; })()}
-      </div>
-    </div>
-  </div>`;
-}
 const DISPLAYS = ['Display 1 · 1920 × 1080 · this screen', 'Display 2 · 1920 × 1080'];
 const CO_BG = [['black','Black','Plain black. Fine for full-screen graphics, or with a Luma Key filter in OBS.'],['magenta','Magenta','Pure magenta behind the overlay. Add a Color Key filter in OBS.'],['transparent','Transparent','See-through. In OBS, turn on "Allow transparency" in the window capture.']];
 const coWhere = () => S.cout.mode === 'full' ? 'Display ' + (S.cout.display + 1) : 'Window';
-function coChip(){ const c = S.cout;
-  return `<span class="cowrap"><button class="cochip ${c.on ? 'on' : 'off'}" id="coOpen" aria-expanded="${!!S.live?.coOpen}" aria-haspopup="dialog"><i></i>${c.on ? `Clean output · ${coWhere()}` : 'Clean output off'} ▾</button>
-  ${S.live?.coOpen ? `<div class="copop" role="dialog" aria-label="Clean output">
-    <div class="co-h"><b>Clean output</b><span class="co-st ${c.on ? 'on' : ''}">${c.on ? 'Running' : 'Not running'}</span></div>
-    <p class="sub co-p">The window with only the scene, for OBS to capture (Window Capture).</p>
-    <div class="txr"><span class="txl">Show as</span><div class="seg"><button data-com="window" class="${c.mode==='window'?'on':''}">In a window</button><button data-com="full" class="${c.mode==='full'?'on':''}">Full screen</button></div></div>
-    ${c.mode === 'full' ? `<div class="txr"><span class="txl">Monitor</span><select class="field" id="coDisp">${DISPLAYS.map((d, i) => `<option value="${i}" ${i===c.display?'selected':''}>${esc(d)}</option>`).join('')}</select></div>` : ''}
-    <div class="co-f"><span class="sub">${esc(c.w + ' × ' + c.h)} · ${esc(CO_BG.find(b => b[0]===c.bg)[1])} background · <button class="btn txt" id="coSet">Change</button></span>
-      <button class="btn ${c.on ? 'ghost' : 'pri'} sm" id="coRun">${c.on ? 'Stop' : 'Start clean output'}</button></div>
-  </div>` : ''}</span>`; }
-function wireCo(){ const L = S.live; if (!L) return;
-  const o = $('#coOpen'); if (o) o.onclick = () => { L.coOpen = !L.coOpen; L.txOpen = false; render(); };
-  $$('[data-com]').forEach(b => b.onclick = () => { S.cout.mode = b.dataset.com; render(); });
-  const d = $('#coDisp'); if (d) d.onchange = e => { S.cout.display = +e.target.value; render(); };
-  const r = $('#coRun'); if (r) r.onclick = () => { if (coLive()) { closeCleanOutput(); toast('Clean output stopped – OBS gets nothing'); } else if (openCleanOutput()) toast(`Clean output started · ${coWhere()}`); render(); };
-  const st = $('#coSet'); if (st) st.onclick = () => { L.coOpen = false; go('settings'); }; }
 function clearAir(L){ if (!L.program) return; L.tx = null; L.stream = false; L.program = null; L.clockOn = false; coSend({ type:'clear' }); render(); toast('Output cleared'); }
 // the clean output: a real window (output.html) that shows only the on-air scene, for OBS to capture
 let coWin = null;
@@ -1051,9 +952,8 @@ async function runTx(L, w = 'pg'){
   if (oldL && w === 'pg') post(oldL, { type:'hide' });
   post(newL, { type:'show', page: tx.to, animate: w !== 'pv' });
   const ms = Math.max(120, +tx.ms || 400), smooth = 'cubic-bezier(.4,0,.2,1)';
-  const finish = () => { if (L[key] !== tx) return; L[key] = null;
-    const of = oldL?.querySelector('iframe'), pk = framePark(); if (of && pk.moveBefore) { of.dataset.k = frameKey(of); try { pk.moveBefore(of, null); } catch {} }
-    oldL?.remove(); newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); if (blk) blk.style.opacity = 0; };
+  const finish = () => { if (L[key] !== tx) return; L[key] = null;   // React then drops the old layer and parks its frame
+    newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); if (blk) blk.style.opacity = 0; bump(); };
   const show = () => { newL.style.opacity = 1; };
   if (tx.kind === 'cut' || !oldL && tx.kind !== 'fade' && tx.kind !== 'fadeblack' && tx.kind !== 'slide' && tx.kind !== 'stinger') { show(); finish(); return; }
   if (tx.kind === 'fade') { newL.animate([{ opacity:0 }, { opacity:1 }], { duration: ms, easing: smooth, fill:'forwards' }); setTimeout(finish, ms + 20); return; }
@@ -1076,26 +976,6 @@ function goAir(L, p){ if (!p || (p === L.program && !L.tx)) return;
   L.tx = { kind: L.trans, dir: L.dir, ms: L.ms, cut: L.stingCut, from: L.program, to: p }; L.program = p;
   if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), kind:L.trans, ms:L.ms, dir:L.dir, cut:L.stingCut }); }
   render(); requestAnimationFrame(() => runTx(L)); }
-function wireCtl(L){
-  $('#tAuto').onclick = () => { L.auto = !L.auto; render(); };
-  $('#tDet').onclick = () => { if (!L.detect && !S.paths.det) return needDetect(() => $('#tDet').click()); L.detect = !L.detect; toast(L.detect ? 'Detection started – team names and players sent' : 'Detection stopped'); render(); };
-  $('#tRef').onclick = refreshDetection;
-  const trs = $('#tRestart'); if (trs) trs.onclick = () => toast('Restarting detection – team names and players are sent again');
-  $$('[data-det]').forEach(b => b.onclick = () => { markScene(L, +b.dataset.det); L.auto = false; render(); });
-  $('#txOpen').onclick = () => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }; wireCo();
-  $$('[data-pg]').forEach(b => b.onclick = () => { const p = b.dataset.pg;
-    if (p === L.preview && !L.pvTx) return;
-    L.pvTx = { kind: L.trans, dir: L.dir, ms: L.ms, cut: L.stingCut, from: L.preview, to: p }; L.preview = p;
-    render(); requestAnimationFrame(() => runTx(L, 'pv')); });
-  $('#outBtn').onclick = e => { if (e.currentTarget.dataset.act === 'clear') return clearAir(L); if (!L.preview) return;
-    if (!coLive()) { S.cout.mode = 'full'; if (openCleanOutput()) toast(`Clean output opened full screen · Display ${S.cout.display + 1}`); }
-    L.stream = true; goAir(L, L.preview); render(); };
-  $$('[data-tr]').forEach(b => b.onclick = () => { L.trans = b.dataset.tr; render(); });
-  $$('[data-dir]').forEach(b => b.onclick = () => { L.dir = b.dataset.dir; render(); });
-  const ms = $('#ms'); if (ms) ms.onchange = () => { L.ms = +ms.value || 0; render(); };
-  const sc = $('#stCut'); if (sc) sc.onchange = () => { L.stingCut = +sc.value || 0; render(); };
-  const sf = $('#stFile'); if (sf) sf.onclick = () => { S.stingerFile = S.stingerFile === 'stinger_nrel.webm' ? 'stinger_logo.mp4' : 'stinger_nrel.webm'; render(); toast('Stinger chosen – remembered for next time'); };
-}
 const sideOf = sd => (S.live.snap?.players || []).filter(p => p.team === sd || String(p.slot || '').startsWith(sd)).sort((a, b) => String(a.slot).localeCompare(String(b.slot)));
 function snapBans(snap, sd){
   const b = snap?.bans || [];
@@ -1126,35 +1006,6 @@ function mockSnap(L){
   return { mock: true, scene: 'gameplay', phase: 'In game', duration_seconds: t, draft: {}, players, bans,
     team_summary: { blue: sum('blue'), red: sum('red') }, match_id: `${L.blue}-${L.red}-G${L.n}`, timestamp: new Date().toISOString().replace(/\.\d+Z$/, '') };
 }
-function dataView(L){
-  if (!L.snap) L.snap = mockSnap(L);
-  const s = L.snap, ts = s?.team_summary || {};
-  const sceneName = DET_SCENES[DET_SCENE_IDS.indexOf(s.scene)] || s.scene || '–';
-  const acting = (s.draft?.active_players || []).map(x => slotName(x, L)).join(', ') || '–';
-  const dur = s.duration_seconds != null ? mmss(Math.round(s.duration_seconds)) : '–';
-  const pl = sd => { const t = team(L[sd]), arr = sideOf(sd); return ROLES.map((r, i) => { const p = arr[i] || {}, k = p.kda || {}, its = (p.items || []).filter(Boolean).map(x => x.name || x);
-    return `<tr><td class="sub">${roleL(r)}</td><td><b>${esc(t?.members[i]?.ign || p.name || '–')}</b></td>
-      <td>${p.hero ? `<span class="row" style="gap:6px;flex-wrap:nowrap">${hc(p.hero,'sm')}${esc(p.hero)}</span>` : p.is_active ? '<span class="tag live">picking</span>' : `<span class="sub">${esc(p.pick_state && p.pick_state !== 'empty' ? p.pick_state : '—')}</span>`}</td>
-      <td class="n">${k.kills ?? 0}/${k.deaths ?? 0}/${k.assists ?? 0}</td><td class="n">${((p.gold || 0)/1000).toFixed(1)}k</td>
-      <td>${p.alive === false ? `<span class="dead">${p.respawn_timer ? p.respawn_timer + 's' : 'dead'}</span>` : p.hero ? 'alive' : '<span class="sub">—</span>'}</td><td><span class="chips">${its.map(itm).join('')}</span></td></tr>`; }).join(''); };
-  return `<div class="strip">
-    <div class="stat"><small>Scene</small><b style="font-size:15px">${esc(sceneName)}</b></div>
-    <div class="stat"><small>Phase</small><b style="font-size:15px">${esc(s.phase || '–')}</b></div>
-    <div class="stat"><small>Game clock</small><b>${dur}</b></div>
-    <div class="stat"><small>Draft action</small><b style="font-size:15px">${esc(s.draft?.action && s.draft.action !== 'unknown' ? s.draft.action : '–')}</b></div>
-    <div class="stat"><small>Draft timer</small><b>${s.draft?.seconds_remaining != null ? s.draft.seconds_remaining + 's' : '–'}</b></div>
-    <div class="stat"><small>Acting</small><b style="font-size:15px">${esc(acting)}</b></div>
-    <div class="stat"><small>Winner (MVP badge)</small><b style="font-size:15px">${esc(snapWinner(s, L) || '–')}</b></div>
-  </div>
-  <div class="vsbar"><div><div class="tblue" style="font-weight:800">${esc(L.blue)}</div><span class="sub">gold ${((ts.blue?.gold || 0)/1000).toFixed(1)}k</span></div>
-    <div class="row" style="gap:16px"><span class="k tblue">${ts.blue?.kills ?? 0}</span><span class="sub">kills</span><span class="k tred">${ts.red?.kills ?? 0}</span></div>
-    <div style="text-align:right"><div class="tred" style="font-weight:800">${esc(L.red)}</div><span class="sub">gold ${((ts.red?.gold || 0)/1000).toFixed(1)}k</span></div></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(480px,1fr))">
-    ${['blue','red'].map(sd => { const bans = snapBans(s, sd); return `<div class="box"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 class="${sd==='blue'?'tblue':'tred'}" style="margin:0">${sd} · ${esc(L[sd])}</h3><span class="row" style="gap:4px"><span class="sub">Bans</span>${[0,1,2,3].map(i => hc(bans[i] || '', 'sm ban')).join('')}</span></div>
-      <table><tr><th></th><th>Player</th><th>Hero</th><th class="n">K/D/A</th><th class="n">Gold</th><th>Status</th><th>Items</th></tr>${pl(sd)}</table></div>`; }).join('')}
-  </div>
-  <p class="sub" style="margin-top:10px">Read from Detection Studio · ${esc(s.match_id || '')} · updated ${esc((s.timestamp || '').slice(11,19))}</p>`;
-}
 function preloadOutput(){ const L = S.live, pk = framePark(); if (!L || !pk.moveBefore || !L.preview || L.preview === L.program || S.page !== 'live') return;
   const tmp = document.createElement('div'); tmp.innerHTML = `<iframe src="${frameSrc(L.preview)}" title="Output" tabindex="-1"></iframe>`; const f = tmp.firstElementChild;
   const k = 'pg|' + f.getAttribute('src'); if ([...pk.children].some(x => x.dataset.k === k)) return; f.dataset.k = k; hookFrame(f); pk.appendChild(f); }
@@ -1182,7 +1033,7 @@ setInterval(async () => {
     const id = L.snap.match_id; if (id && !L.matchIds.some(m => m.id === id)) L.matchIds.push({ id, at: L.sec });
     if (L.auto) { const i = DET_SCENE_IDS.indexOf(L.snap.scene); if (i >= 0 && i !== L.detScene) { const was = endReady(L); markScene(L, i); if (S.page === 'live' && (L.tab === 'ctl' || was !== endReady(L))) render(); } } } } catch {}
   tickClock();
-  if (S.page === 'live' && L.tab === 'data') { const y = $('#view').scrollTop; $('#ctlBody').innerHTML = dataView(L); $('#view').scrollTop = y; }
+  if (S.page === 'live' && L.tab === 'data') bump();   // the Live data tab follows the snapshot
 
 }, 1000);
 function tickClock(){ const L = S.live; if (!L) return; const c = $('#gClock'); if (c) c.textContent = mmss(L.sec); $('#lbClk').textContent = mmss(L.sec); const a = $('#asChip'); if (a && L.tick) a.textContent = `Autosaved ${L.tick - L.saved}s ago`; }
@@ -1332,7 +1183,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
 export { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
-  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
+  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, refreshDetection, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */
 export function initLegacy(){ loadReal(); render(); }

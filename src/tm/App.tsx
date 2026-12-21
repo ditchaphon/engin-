@@ -21,8 +21,8 @@ export function App() {
 
   const home = !S.tour, L = S.live;
   const on = PARENT[S.page] || S.page;
-  const page = home ? 'tours' : S.page, rp = isReactPage(page) ? REACT_PAGES[page] : null;
-  const pageKey = rp ? 'react:' + page : 'legacy';   // a React page and a legacy page never share the #page element
+  const want = home ? 'tours' : S.page, page = isReactPage(want) ? want : 'match', rp = REACT_PAGES[page]!;   // an unknown page shows Match, as before
+  const pageKey = 'react:' + page;   // each page gets fresh #page and #hdAct elements
   const sideClick = (e: MouseEvent) => { if ((e.target as Element).closest('.nav, .logo')) setNavOpen(false); };
 
   return <>

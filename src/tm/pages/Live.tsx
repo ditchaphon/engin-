@@ -1,0 +1,190 @@
+// Match Controller (SYSTEM-DOC 4.5): "Create game" until a game is live, then the controller with its
+// Preview / Output monitors, scene buttons, transition and clean output settings, and the Live data tab.
+// It was setupView, PAGES.live, ctlView, coChip and dataView. Transitions, the clean output window, the
+// keyboard keys and the once-a-second clock stay in legacy.js (runTx, goAir, clearAir, openCleanOutput …).
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { S, lib, useS, type Live as LiveState } from '../store';
+import {
+  go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
+  endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput,
+  clearAir, goAir, runTx, refreshDetection, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
+} from '../legacy.js';
+import { niceDate } from '../util';
+import { Hc, Ini, Itm, SyncInput } from '../ui';
+
+type L = LiveState & Record<string, any>;
+
+/** An element whose first child is the scene's preview iframe. legacy.js owns the iframe (takeFrame / parkFrame),
+ *  so it is reused, still loaded, when the same scene shows up again in the same kind of place. */
+function FrameHost({ tag: Tag = 'div', page, title, thumb, className, style, children }: { tag?: 'div' | 'span'; page: string; title: string; thumb?: boolean; className: string; style?: CSSProperties; children?: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { const f = takeFrame(ref.current!, page, title, thumb); return () => parkFrame(f); }, [page]);
+  return <Tag ref={ref as never} className={className} style={style}>{children}</Tag>;
+}
+
+/* ------------------------------------------------------------------ Create game */
+function SetupView() {
+  const st = S.setup as { sid: string | null; swap: boolean; all: string[]; scenes: string[] }, list = openSeries();
+  const s = st.sid ? ser(st.sid) : undefined;
+  const n = s ? nextN(s.id) : 1; let aBlue = n % 2 === 1; if (st.swap) aBlue = !aBlue;
+  const blue = s ? (aBlue ? s.a : s.b) : '', red = s ? (aBlue ? s.b : s.a) : '', auto = s && (S.autosaves as Record<string, L>)[s.id + '#' + n];
+  const [sa, sb] = s ? score(s) : [0, 0], wins = s ? Math.ceil(s.bo / 2) : 0;
+  const sideCard = (tag: string, sd: 'blue' | 'red') => { const w = tag === s!.a ? sa : sb;
+    return <div className={`cg-side ${sd}`}><Ini tag={tag} size={52} /><span className="cg-sn"><span className="cg-lab">{sd === 'blue' ? 'Blue side' : 'Red side'}</span><b>{tag}</b><span className="sub">{team(tag)?.name || tag}</span></span><span className="cg-w" title="Wins in this match">{w}<small>{w === 1 ? 'win' : 'wins'}</small></span></div>; };
+  const toggleScene = (nm: string) => { const on = st.scenes.includes(nm); st.scenes = on ? st.scenes.filter(x => x !== nm) : st.all.filter(x => x === nm || st.scenes.includes(x)); render(); };
+  return <>
+    <h2>Create game</h2>
+    {list.length ? <div className="cg-wrap">
+      <div className="cg-list"><div className="cg-lh"><span className="stn">1</span>Choose the match</div>
+        {list.map(x => { const [a, b] = score(x); return <button key={x.id} className={`cg-m ${x.id === st.sid ? 'on' : ''}`} data-sid={x.id} onClick={() => { st.sid = x.id; st.swap = false; render(); }}><span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}><Ini tag={x.a} size={26} /><b>{x.a}</b><span className="sub">vs</span><b>{x.b}</b><Ini tag={x.b} size={26} /></span><span className="sub">{`${a || b ? `${a}–${b} · ` : ''}Game ${nextN(x.id)} · BO${x.bo}`}</span></button>; })}
+        <button className="btn txt" style={{ marginTop: 6 }} onClick={() => go('newmatch')}>+ New match</button></div>
+      {s ? <div className="box cg">
+        {auto ? <div className="banner" style={{ margin: '0 0 18px' }}>{`This game has an autosave at ${mmss(auto.sec)}.`}<span className="sp" /><button className="btn pri sm" id="sRestore" onClick={() => startGame(true)}>Restore</button><button className="btn ghost sm" id="sFresh" onClick={() => { delete (S.autosaves as Record<string, L>)[s.id + '#' + n]; render(); }}>Start fresh</button></div> : null}
+        <div className="cg-k">{`Game ${n} `}<span className="sub">{`· BO${s.bo} · first to ${wins} wins${s.date ? ' · ' + niceDate(s.date) : ''}`}</span></div>
+        <div className="cg-lh" style={{ marginBottom: 8 }}><span className="stn">2</span>Check the sides</div><div className="cg-vs">{sideCard(blue, 'blue')}<button className="cg-swap" id="sSwap" title="Swap sides" aria-label="Swap sides" onClick={() => { st.swap = !st.swap; render(); }}>⇄<small>Swap</small></button>{sideCard(red, 'red')}</div>
+        <div className="cg-row" style={{ flexDirection: 'column', gap: 10 }}>
+          <div className="row" style={{ justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: '6px 12px' }}><span className="cg-rl" style={{ width: 'auto' }}><span className="stn">3</span>{st.all.length ? <>{'Scenes '}<span style={{ fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>{`· ${st.scenes.length} of ${st.all.length} selected`}</span></> : 'Scenes'}</span>
+            {st.all.length ? <span className="ovlink" title="Scenes come from this Overlay Studio project and update when you open this page">Overlay project <b>{S.tour!.ovFrom as string}</b><button className="btn txt" id="sImport" onClick={openImportScenes}>Change</button><button className="xbtn" id="sRefresh" title="Get the latest scenes" aria-label="Get the latest scenes" onClick={() => refreshScenes(true)}>↻</button></span>
+              : <button className="btn pri sm" id="sImport" onClick={openImportScenes}>Import from Overlay Studio</button>}</div>
+          {st.all.length ? <><div className="scards">{st.all.map(nm => { const on = st.scenes.includes(nm); return <button key={nm} className={`scard ${on ? 'on' : ''}`} data-sc={nm} aria-pressed={on} onClick={() => toggleScene(nm)}><FrameHost tag="span" className="scard-t" page={nm} title={nm} thumb><i>{on ? '✓' : ''}</i></FrameHost><b>{nm}</b></button>; })}</div>
+            <p className="sub" style={{ margin: 0, fontSize: 12 }}>Click a scene to turn it on or off for this game.</p></>
+            : <div className="sc-empty"><b>No scenes yet</b><span className="sub">1 Design and save scenes in Overlay Studio  ·  2 Import them here  ·  3 Pick the ones for this game</span></div>}
+        </div>
+        <button className="btn pri lg cg-go" id="sStart" disabled={!st.scenes.length} onClick={() => startGame(false)}>{`Create game ${n}`}</button>
+      </div> : <div className="box cg empty"><p className="sub">Choose a match on the left.</p></div>}
+    </div> : <div className="box empty" style={{ maxWidth: 520 }}><b>No matches waiting</b><p className="sub">Every match is finished. Create a match to set up its first game.</p><button className="btn pri" onClick={() => go('newmatch')}>+ New match</button></div>}
+  </>;
+}
+
+/* ------------------------------------------------------------------ Controller tab */
+function CleanOutputChip({ L }: { L: L }) {
+  const c = S.cout;
+  const run = () => { if (coLive()) { closeCleanOutput(); toast('Clean output stopped – OBS gets nothing'); } else if (openCleanOutput()) toast(`Clean output started · ${coWhere()}`); render(); };
+  return <span className="cowrap"><button className={`cochip ${c.on ? 'on' : 'off'}`} id="coOpen" aria-expanded={!!L.coOpen} aria-haspopup="dialog" onClick={() => { L.coOpen = !L.coOpen; L.txOpen = false; render(); }}><i />{`${c.on ? `Clean output · ${coWhere()}` : 'Clean output off'} ▾`}</button>
+    {L.coOpen ? <div className="copop" role="dialog" aria-label="Clean output">
+      <div className="co-h"><b>Clean output</b><span className={`co-st ${c.on ? 'on' : ''}`}>{c.on ? 'Running' : 'Not running'}</span></div>
+      <p className="sub co-p">The window with only the scene, for OBS to capture (Window Capture).</p>
+      <div className="txr"><span className="txl">Show as</span><div className="seg"><button data-com="window" className={c.mode === 'window' ? 'on' : ''} onClick={() => { c.mode = 'window'; render(); }}>In a window</button><button data-com="full" className={c.mode === 'full' ? 'on' : ''} onClick={() => { c.mode = 'full'; render(); }}>Full screen</button></div></div>
+      {c.mode === 'full' ? <div className="txr"><span className="txl">Monitor</span><select className="field" id="coDisp" value={c.display} onChange={e => { c.display = +e.target.value; render(); }}>{(DISPLAYS as string[]).map((d, i) => <option key={i} value={i}>{d}</option>)}</select></div> : null}
+      <div className="co-f"><span className="sub">{`${c.w + ' × ' + c.h} · ${(CO_BG as string[][]).find(b => b[0] === c.bg)![1]} background · `}<button className="btn txt" id="coSet" onClick={() => { L.coOpen = false; go('settings'); }}>Change</button></span>
+        <button className={`btn ${c.on ? 'ghost' : 'pri'} sm`} id="coRun" onClick={run}>{c.on ? 'Stop' : 'Start clean output'}</button></div>
+    </div> : null}</span>;
+}
+
+/** one monitor: the scene leaving (during a transition) under the scene coming in */
+function Monitor({ L, which }: { L: L; which: 'pv' | 'pgm' }) {
+  const pv = which === 'pv', page: string | null = pv ? L.preview : L.program, tx = pv ? L.pvTx : L.tx, air = !pv && L.stream && page;
+  const oldKey = tx && tx.from ? (tx.from === page ? 'old:' : 'lay:') + tx.from : null;
+  return <div className={pv ? 'scr pv' : `scr pgm ${air ? 'air' : ''}`}><span key="ml" className="ml">{pv ? 'PREVIEW' : air ? 'OUTPUT · ON AIR' : 'OUTPUT'}</span>
+    {oldKey ? <FrameHost key={oldKey} className="lay old" page={tx.from} title="Leaving" /> : null}
+    {page ? <FrameHost key={'lay:' + page} className="lay new" page={page} title={pv ? 'Preview' : 'Output'} style={tx && !tx.started ? { opacity: 0 } : undefined} /> : null}
+    {page ? <span key="name" className="name">{page}</span> : <div key="none" className="none">{pv ? 'Pick a scene' : 'Nothing on air'}</div>}
+    <div key="blk" className="blk" />{!pv && L.stinging ? <div key="stinger" className="stinger" /> : null}</div>;
+}
+
+function CtlView({ L }: { L: L }) {
+  const pv: string | null = L.preview, pg: string | null = L.program, tx = (SCENE_TX as string[][]).find(x => x[0] === L.trans) || SCENE_TX[0];
+  const txText = tx[1] + (['fade', 'fadeblack', 'slide'].includes(L.trans) ? ` · ${L.ms} ms` : L.trans === 'stinger' ? ` · cut ${L.stingCut} ms` : '');
+  const lost = L.detect && S.sim.detectLost, live = L.stream && pv === pg;
+  const detect = () => { if (!L.detect && !S.paths.det) return lib.needDetect(() => document.querySelector<HTMLButtonElement>('#tDet')!.click()); L.detect = !L.detect; toast(L.detect ? 'Detection started – team names and players sent' : 'Detection stopped'); render(); };
+  const pick = (p: string) => { if (p === L.preview && !L.pvTx) return;
+    L.pvTx = { kind: L.trans, dir: L.dir, ms: L.ms, cut: L.stingCut, from: L.preview, to: p }; L.preview = p;
+    render(); requestAnimationFrame(() => runTx(L, 'pv')); };
+  const out = (act: string) => { if (act === 'clear') return clearAir(L); if (!L.preview) return;
+    if (!coLive()) { S.cout.mode = 'full'; if (openCleanOutput()) toast(`Clean output opened full screen · Display ${S.cout.display + 1}`); }
+    L.stream = true; goAir(L, L.preview); render(); };
+  return <div className="ctl">
+    <div className="ctl-l"><div className="box detbar">
+      <div className="dhead"><h3>Detection</h3><span className="row" style={{ gap: 8, fontSize: 12, fontWeight: 700 }} title="Follow the game screen by itself">AUTO <button className={`toggle ${L.auto ? 'on' : ''}`} id="tAuto" aria-label="Auto follow" onClick={() => { L.auto = !L.auto; render(); }} /></span></div>
+      <div className="dsteps">{(DET_SCENES as string[]).map((d, i) => { const cur = L.detect && L.detScene === i, done = L.detect && i < L.detScene;
+        return <button key={i} className={`dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}`} data-det={i} onClick={() => { markScene(L, i); L.auto = false; render(); }}><span className="dn">{done ? '✓' : i + 1}</span><span className="dl">{d}{cur ? <small>{S.sim.detectLost ? 'Waiting for data' : L.auto ? 'Detecting now' : 'Held here'}</small> : null}</span></button>; })}</div>
+      <div className="dact"><button className={`btn ${L.detect ? 'ghost' : 'line'}`} id="tDet" onClick={detect}>{L.detect ? 'Stop detect' : 'Start detect'}</button><button className="btn ghost" id="tRef" title="Refresh detection" disabled={!L.detect} onClick={refreshDetection}>↻</button></div>
+      {lost ? <div className="errbox"><span className="eic">!</span><span><b>No data for 14 s.</b> Detection Studio stopped sending. Check that it's open and the game is on screen. Scenes stay as they are until data comes back.</span><span className="eact"><button className="btn pri sm" id="tRestart" onClick={() => toast('Restarting detection – team names and players are sent again')}>Restart detection</button></span></div> : null}
+    </div>
+    </div>
+    <div className="box">
+      <div className="scn-h"><h3>Scenes</h3><span className="sp" /><CleanOutputChip L={L} /></div>
+      <div className="mon">
+        <Monitor L={L} which="pv" />
+        <span className="monarrow" aria-hidden="true">→</span>
+        <Monitor L={L} which="pgm" />
+      </div>
+      <div className="pages">{(L.scenes as string[]).map((p, i) => <button key={p} className={`pg ${p === pg && L.stream ? 'pg-air' : p === pv ? 'pv' : ''}`} data-pg={p} title={`${p}${i < 9 ? ' · key ' + (i + 1) : ''}`} onClick={() => pick(p)}><FrameHost tag="span" className="pg-t" page={p} title={p} thumb>{i < 9 ? <kbd>{i + 1}</kbd> : null}{p === pg && L.stream ? <em className="air">On air</em> : p === pv ? <em>Preview</em> : null}</FrameHost><span className="pg-n">{p}</span></button>)}</div>
+      <div className="txbar txbot"><span className="tlab">Transition</span>
+        <span className="txwrap"><button className="btn ghost sm" id="txOpen" aria-expanded={!!L.txOpen} aria-haspopup="dialog" onClick={() => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }}>{`${txText} ▾`}</button>
+          {L.txOpen ? <div className="txpop" role="dialog" aria-label="Transition">
+            <div className="txr"><span className="txl">Style</span><div className="seg">{(SCENE_TX as string[][]).map(([k, l, t]) => <button key={k} data-tr={k} className={L.trans === k ? 'on' : ''} title={t} onClick={() => { L.trans = k; render(); }}>{l}</button>)}</div></div>
+            {L.trans === 'slide' ? <div className="txr"><span className="txl">From</span><span className="dir4">{[['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']].map(([d, a]) => <button key={d} data-dir={d} className={L.dir === d ? 'on' : ''} title={`Slide in from the ${d}`} aria-label={`From the ${d}`} onClick={() => { L.dir = d; render(); }}>{a}</button>)}</span></div> : null}
+            {['fade', 'fadeblack', 'slide'].includes(L.trans) ? <div className="txr"><span className="txl">Length</span><SyncInput className="field ms" id="ms" value={L.ms} aria-label="Transition length in ms" onCommit={e => { L.ms = +e.target.value || 0; render(); }} /> <span className="sub">ms</span></div> : null}
+            {L.trans === 'stinger' ? <><div className="txr"><span className="txl">Video</span><button className="btn txt" id="stFile" title="Choose the stinger video" onClick={() => { S.stingerFile = S.stingerFile === 'stinger_nrel.webm' ? 'stinger_logo.mp4' : 'stinger_nrel.webm'; render(); toast('Stinger chosen – remembered for next time'); }}>{`📁 ${S.stingerFile}`}</button></div>
+              <div className="txr"><span className="txl">Cut at</span><SyncInput className="field ms" id="stCut" value={L.stingCut} onCommit={e => { L.stingCut = +e.target.value || 0; render(); }} /> <span className="sub">ms</span></div></> : null}
+          </div> : null}</span>
+        <span className="sp" />
+        <button className={`outbtn ${live ? 'live' : ''}`} id="outBtn" data-act={live ? 'clear' : 'out'} disabled={!pv} title={live ? 'Take the scene off air' : 'Put the preview on air'} onClick={e => out(e.currentTarget.dataset.act!)}>{live
+          ? <><span className="ob-k"><i />On air</span><span className="ob-n">{pg}</span><span className="ob-clr">Clear <kbd>Esc</kbd></span></>
+          : <><span className="ob-k">Output ▶</span><span className="ob-n">{pv || 'Pick a scene'}</span><kbd>Space</kbd></>}</button>
+      </div>
+    </div>
+  </div>;
+}
+
+/* ------------------------------------------------------------------ Live data tab */
+interface SnapPlayer { hero?: string; name?: string; kda?: { kills?: number; deaths?: number; assists?: number }; gold?: number; alive?: boolean; respawn_timer?: number | null; items?: (string | { name: string })[]; is_active?: boolean; pick_state?: string }
+function DataView({ L }: { L: L }) {
+  if (!L.snap) L.snap = mockSnap(L);
+  const s = L.snap, ts = s?.team_summary || {};
+  const sceneName = (DET_SCENES as string[])[(DET_SCENE_IDS as string[]).indexOf(s.scene)] || s.scene || '–';
+  const acting = (s.draft?.active_players || []).map((x: string) => slotName(x, L)).join(', ') || '–';
+  const dur = s.duration_seconds != null ? mmss(Math.round(s.duration_seconds)) : '–';
+  const rows = (sd: 'blue' | 'red') => { const t = team(L[sd]), arr: SnapPlayer[] = sideOf(sd);
+    return (ROLES as string[]).map((r, i) => { const p = arr[i] || {}, k = p.kda || {}, its = (p.items || []).filter(Boolean).map(x => (x as { name: string }).name || (x as string));
+      return <tr key={r}><td className="sub">{roleL(r)}</td><td><b>{t?.members[i]?.ign || p.name || '–'}</b></td>
+        <td>{p.hero ? <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}><Hc name={p.hero} cls="sm" />{p.hero}</span> : p.is_active ? <span className="tag live">picking</span> : <span className="sub">{p.pick_state && p.pick_state !== 'empty' ? p.pick_state : '—'}</span>}</td>
+        <td className="n">{`${k.kills ?? 0}/${k.deaths ?? 0}/${k.assists ?? 0}`}</td><td className="n">{`${((p.gold || 0) / 1000).toFixed(1)}k`}</td>
+        <td>{p.alive === false ? <span className="dead">{p.respawn_timer ? p.respawn_timer + 's' : 'dead'}</span> : p.hero ? 'alive' : <span className="sub">—</span>}</td><td><span className="chips">{its.map((x, j) => <Itm key={j} n={x} />)}</span></td></tr>; }); };
+  return <>
+    <div className="strip">
+      <div className="stat"><small>Scene</small><b style={{ fontSize: 15 }}>{sceneName}</b></div>
+      <div className="stat"><small>Phase</small><b style={{ fontSize: 15 }}>{s.phase || '–'}</b></div>
+      <div className="stat"><small>Game clock</small><b>{dur}</b></div>
+      <div className="stat"><small>Draft action</small><b style={{ fontSize: 15 }}>{s.draft?.action && s.draft.action !== 'unknown' ? s.draft.action : '–'}</b></div>
+      <div className="stat"><small>Draft timer</small><b>{s.draft?.seconds_remaining != null ? s.draft.seconds_remaining + 's' : '–'}</b></div>
+      <div className="stat"><small>Acting</small><b style={{ fontSize: 15 }}>{acting}</b></div>
+      <div className="stat"><small>Winner (MVP badge)</small><b style={{ fontSize: 15 }}>{snapWinner(s, L) || '–'}</b></div>
+    </div>
+    <div className="vsbar"><div><div className="tblue" style={{ fontWeight: 800 }}>{L.blue}</div><span className="sub">{`gold ${((ts.blue?.gold || 0) / 1000).toFixed(1)}k`}</span></div>
+      <div className="row" style={{ gap: 16 }}><span className="k tblue">{ts.blue?.kills ?? 0}</span><span className="sub">kills</span><span className="k tred">{ts.red?.kills ?? 0}</span></div>
+      <div style={{ textAlign: 'right' }}><div className="tred" style={{ fontWeight: 800 }}>{L.red}</div><span className="sub">{`gold ${((ts.red?.gold || 0) / 1000).toFixed(1)}k`}</span></div></div>
+    <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(480px,1fr))' }}>
+      {(['blue', 'red'] as const).map(sd => { const bans: string[] = snapBans(s, sd); return <div key={sd} className="box"><div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}><h3 className={sd === 'blue' ? 'tblue' : 'tred'} style={{ margin: 0 }}>{`${sd} · ${L[sd]}`}</h3><span className="row" style={{ gap: 4 }}><span className="sub">Bans</span>{[0, 1, 2, 3].map(i => <Hc key={i} name={bans[i] || ''} cls="sm ban" />)}</span></div>
+        <table><tbody><tr><th /><th>Player</th><th>Hero</th><th className="n">K/D/A</th><th className="n">Gold</th><th>Status</th><th>Items</th></tr>{rows(sd)}</tbody></table></div>; })}
+    </div>
+    <p className="sub" style={{ marginTop: 10 }}>{`Read from Detection Studio · ${s.match_id || ''} · updated ${(s.timestamp || '').slice(11, 19)}`}</p>
+  </>;
+}
+
+/* ------------------------------------------------------------------ the page */
+export function LivePage() {
+  useS();
+  const L = S.live as L | null;
+  if (!L) return <SetupView />;
+  const s = ser(L.sid)!, ago = (L.tick || 0) - L.saved, tour = S.tour!;
+  const ovMismatch = S.ovOpen !== tour.ovProfile, detMismatch = S.detOpen !== tour.detProfile, onAir = L.stream && L.program;
+  return <>
+    <div className="ctl-top">
+      <div><div className="ttl"><span className="tblue">{L.blue}</span> <span className="sub">vs</span> <span className="tred">{L.red}</span></div>
+        <div className="ctl-st">{`Game ${L.n} · BO${s.bo} · ${niceDate(s.date)}`}<i>·</i><b id="gClock" style={{ fontVariantNumeric: 'tabular-nums' }}>{mmss(L.sec)}</b><i>·</i>
+          {L.detect && S.sim.detectLost ? <><span className="dot lost" /><b style={{ color: '#ff8f8f' }}>No data for 14 s</b></> : <><span className={`dot ${L.detect ? 'on' : ''}`} />{L.detect ? 'Detecting' : 'Detect off'}</>}<i>·</i>
+          <span id="asChip" title="A copy is saved every 10 s">{`Autosaved ${L.tick ? ago + 's ago' : '–'}`}</span></div></div>
+      <div className="sp" />
+      <span className={`airst ${onAir ? 'on' : ''}`} role="status"><i />{onAir ? <>On air · <b>{L.program}</b></> : 'Nothing on air'}</span>
+      <button className="btn ghost" id="endSave" aria-disabled={endReady(L) ? undefined : 'true'} title={endReady(L) ? undefined : 'Unlocks when detection sees the Summary screen'} onClick={() => endReady(L) ? openEnd() : toast('End & save unlocks when detection sees the Summary screen')}>End &amp; save</button>
+    </div>
+    {detMismatch || ovMismatch ? <div className="banner warnb">
+      {detMismatch ? <>Detection has <b>{S.detOpen}</b> open, this tournament uses <b>{tour.detProfile as string}</b>.<button className="btn pri sm" id="swDet" onClick={() => { S.detOpen = tour.detProfile as string; render(); toast('Detection switched profile'); }}>Switch</button></> : null}
+      {ovMismatch ? <>Overlay Studio has <b>{S.ovOpen}</b> open, this tournament uses <b>{tour.ovProfile as string}</b>.<button className="btn pri sm" id="swOv" onClick={() => { S.ovOpen = tour.ovProfile as string; render(); toast('Overlay Studio switched profile'); }}>Switch</button></> : null}</div> : null}
+    <div className="tabs"><button className={`tab ${L.tab === 'ctl' ? 'on' : ''}`} data-tab="ctl" onClick={() => { L.tab = 'ctl'; render(); }}>Controller</button><button className={`tab ${L.tab === 'data' ? 'on' : ''}`} data-tab="data" onClick={() => { L.tab = 'data'; render(); }}>Live data</button></div>
+    <div id="ctlBody">{L.tab === 'ctl' ? <CtlView L={L} /> : <DataView L={L} />}</div>
+  </>;
+}
+
