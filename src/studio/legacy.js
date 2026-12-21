@@ -1,4 +1,8 @@
-// Overlay Studio: the page code from before the move to React (it was the <script> of studio.html). Not type-checked yet.
+// Overlay Studio editor: state, canvas, tools, menus, dialogs and save / load (it was the <script> of studio.html).
+// The panels (top bar, tools, options bar, scene tabs, Layers, Properties, preview bar) are React components in
+// panels.tsx: render<Panel>() calls redraw('<panel>') and the panel draws itself from the state put in `lib` below.
+// Not type-checked yet.
+import { lib, redraw } from './store';
 {
 const OR=window.OverlayRenderer;
 const {keyOf,evalB,fillMax,resolve,FPS,rt,AP,APD,EZ,EZN,kval,kfs,hasAnim,anyAnim,aval,pdur,animCSS,applyAnim,media,elHTML,pageHTML,flatten,findAsset,hasAssets}=OR;
@@ -31,9 +35,6 @@ const ENUMV={'phase':[['banpick','Ban / Pick'],['gameplay','Gameplay'],['summary
  'draft.action':[['ban','Ban'],['pick','Pick'],['countdown','Countdown']],
  'player.pick_state':[['hovering','Choosing (hovering)'],['locked','Locked in']]};
 const OTHERV='__other__';
-function cmpField(b,i){const L=ENUMV[b.field],id=`b${i}-cmp`;if(!L)return `<label class="f">Value<input class="in" data-b="${i}" data-bk="cmp" id="${id}" value="${esc(b.cmp)}" placeholder="Type a value" spellcheck="false"></label>`;
- const known=L.some(([v])=>v===b.cmp);
- return `<label class="f">Value<select class="in" data-b="${i}" data-bk="cmp" id="${id}">${L.map(([v,l])=>opt(v,b.cmp,l)).join('')}${opt(OTHERV,known?'':OTHERV,'Other…')}</select></label>${known?'':`<label class="f">Other value<input class="in" data-b="${i}" data-bk="cmp" id="${id}-o" value="${esc(b.cmp)}" placeholder="Type a value" spellcheck="false"></label>`}`;}
 const rulesFor=f=>RULES_BY[fkind(f)];
 const MOCK={...D};OR.setData(D);
 // sample match states for previewing without the game (Detect keys)
@@ -233,26 +234,8 @@ function liveText(e,b){const r=evalB(b),R=resolve(e,[b]);
  if(!r.has)return '<span class="lvn">—</span>';if(b.target==='Fill'){const p=Math.round(R.pct*100);return `<span class="lvbar"><i style="width:${p}%"></i></span><b>${esc(r.raw)}</b>`;}const out=b.target==='Visible'?(R.show?'Shown':'Hidden'):b.target==='Opacity'?Math.round(R.op*100)+'%':r.val;return `<b>${esc(out)}</b>`;}
 const opt=(v,cur,lab)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(lab??v)}</option>`;
 const r2=v=>Math.round(v*100)/100;
-const sec=(id,title,body,meta='',act='')=>`<details class="sec" data-sec="${id}"${S.secOff[id]?'':' open'}><summary>${title}${meta?`<em>${meta}</em>`:''}${act}</summary>${body?`<div class="sb">${body}</div>`:''}</details>`;
-/* keySel: see the later definition (the duplicate was removed: modules are strict) */
 const TGL={Text:'Text',Visible:'Show / hide',Fill:'Bar fill',Asset:'Image',Opacity:'Opacity'};
 const RLL={Value:'Has a value',Empty:'Is empty',IsTrue:'Yes',IsFalse:'No',Equals:'Is…',NotEquals:'Is not…',Contains:'Contains…'};
-function bindCard(e,b,i){const isP=b.field.startsWith('player.'),isT=b.field.startsWith('team.'),isC=b.field==='custom.';
- const showRule=b.target!=='Opacity'&&(b.target==='Visible'||b.rule!=='Value');
- const who=isP?' · '+(PLAYERS.find(([v])=>v===b.player)||['',b.player])[1]:isT?' · '+(b.team==='red'?'Red':'Blue'):'';
- const ttl=esc((isC?(b.custom||'JSON key'):fl(b.field))+who+' → '+(TGL[b.target]||b.target));
- return `<div class="bcard"><header><span class="bt" title="${ttl}">${ttl}</span><button class="ib" data-cmd="rmb" data-i="${i}" title="Remove" aria-label="Remove">${ic('trash',14)}</button></header>
- <label class="f">Data${keySel(b,i)}</label>
- ${isC?`<label class="f">JSON key<input class="in" data-b="${i}" data-bk="custom" id="b${i}-custom" value="${esc(b.custom)}" spellcheck="false" placeholder="tournament.name"></label>`:''}
- ${isP?`<label class="f">Player<select class="in" data-b="${i}" data-bk="player" id="b${i}-player">${PLAYERS.map(([v,l])=>opt(v,b.player,l)).join('')}</select></label>`:''}
- ${isT?`<label class="f">Team<select class="in" data-b="${i}" data-bk="team" id="b${i}-team">${opt('blue',b.team,'Blue')}${opt('red',b.team,'Red')}</select></label>`:''}
- <label class="f">Use for<select class="in" data-b="${i}" data-bk="target" id="b${i}-target">${TARGETS.map(t=>opt(t,b.target,TGL[t])).join('')}</select></label>
- ${showRule?`<label class="f">Show when<select class="in" data-b="${i}" data-bk="rule" id="b${i}-rule">${(rulesFor(b.field).includes(b.rule)?rulesFor(b.field):[...rulesFor(b.field),b.rule]).map(r=>opt(r,b.rule,RLL[r])).join('')}</select></label>`:''}
- ${['Equals','NotEquals','Contains'].includes(b.rule)?cmpField(b,i):''}
- ${b.target==='Asset'?`<label class="f">When empty<select class="in" data-b="${i}" data-bk="empty" id="b${i}-empty">${opt('hide',b.empty,'Hide')}${opt('frame',b.empty==='hide'?'':'frame','Keep empty frame')}</select></label>`:''}
- ${b.target==='Text'?`<div class="f2"><label class="f">Show as<input class="in" data-b="${i}" data-bk="fmt" id="b${i}-fmt" value="${esc(b.fmt)}" spellcheck="false" title="{0} = the value"></label><label class="f">When empty<input class="in" data-b="${i}" data-bk="miss" id="b${i}-miss" value="${esc(b.miss)}"></label></div>`:''}
- ${b.target==='Fill'?`<div class="f2"><label class="f"><span class="sc">Full bar (s)</span><input class="in" type="number" data-b="${i}" data-bk="fbMax" value="${esc(b.fbMax)}"></label></div><details class="subd"><summary>Ban / pick</summary><div class="f2"><label class="f"><span class="sc">Ban (s)</span><input class="in" type="number" data-b="${i}" data-bk="banMax" value="${esc(b.banMax)}"></label><label class="f"><span class="sc">Pick (s)</span><input class="in" type="number" data-b="${i}" data-bk="pickMax" value="${esc(b.pickMax)}"></label></div></details>`:''}
- <div class="lv" data-lv="${i}">${liveText(e,b)}</div></div>`;}
 // ================= Layouts workspace: Adobe-style editor (tools · layers · properties) =================
 const ICN={move:'<path d="M5 3l13 8-6 1.5L9 19z"/>',rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',ellipse:'<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',text:'<path d="M5 7V4h14v3M12 4v16M9 20h6"/>',
  image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',bar:'<rect x="3" y="9" width="18" height="6" rx="1"/><path d="M6 12h7"/>',
@@ -273,7 +256,6 @@ const ICN={move:'<path d="M5 3l13 8-6 1.5L9 19z"/>',rect:'<rect x="4" y="6" widt
  pop:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const ic=(k,s=16)=>sv(ICN[k]||'',s);
 const KI={group:'folder',text:'text',image:'image',panel:'rect',ellipse:'ellipse',progress:'bar',video:'video',model:'cube'};
-const kic=k=>`<span class="ki ${k}">${ic(KI[k]||'rect',13)}</span>`;
 // ---------- UI state (per viewer, kept in this browser) ----------
 const UIK='rovStudio.ui3';let UI={pp:56,data:'game',bg:'game',snap:true,auto:'group',grid:false,safe:false,lp:'layers',lw:250,rw:300,ih:30,th:230};
 try{UI={...UI,...JSON.parse(localStorage.getItem(UIK)||'{}')};}catch(_){}
@@ -453,21 +435,16 @@ function commitText(cancel){if(!TE)return;const {e,ta,orig}=TE;TE=null;ta.remove
 // ---------- tools + options bar + status ----------
 const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['ellipse','Ellipse','O'],['text','Text','T'],['image','Image',''],['video','Video',''],['bar','Progress bar',''],['-'],['hand','Hand','H · hold Space'],['zoom','Zoom','Z']];
 const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',video:'video',bar:'bar',hand:'hand',zoom:'zoom'};
-function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l,s])=>k==='-'?'<hr>':`<button class="tool" data-tool="${k}" aria-pressed="${S.tool===k}" title="${l} Tool${s?` (${s.split(' ·')[0]})`:''}" aria-label="${l} Tool">${ic(TIC[k],18)}</button>`).join('')+`<div class="fsw" id="fsw"><button class="fsf" title="Fill" aria-label="Fill" data-fsb="color"></button><button class="fss" title="Stroke" aria-label="Stroke" data-fsb="scol"></button></div>`;renderFS();}
+function renderTools(){redraw('tools');}
 function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','video','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();renderStatus();}
 const HINT={move:'Click selects a group · double-click goes inside · Ctrl+click picks one layer · Alt+drag copies · Shift adds to selection',rect:'Drag to draw a rectangle · Shift = square · click for default size',ellipse:'Drag to draw an ellipse · Shift = circle · click for default size',text:'Click or drag to add text, then type · Enter to finish',
  image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · set Use for: Bar fill in Properties › Data',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
-function renderOpts(){const o=$('#opts');if(!o)return;const zf=o.querySelector('.zm');if(zf&&document.activeElement===zf)return;const n=rootsOf(sels()).length;const A=[['al','l','Align left'],['ac','c','Align horizontal centers'],['ar','r','Align right'],['at','t','Align top'],['am','m','Align vertical centers'],['ab','b','Align bottom'],['dh','dh','Distribute horizontally'],['dv','dv','Distribute vertically']];
- const left=S.tool==='move'?`<span class="lbl">Auto-select</span><div class="seg"><button data-o="auto" data-v="group" aria-pressed="${UI.auto==='group'}" title="Click selects the whole group">Group</button><button data-o="auto" data-v="layer" aria-pressed="${UI.auto==='layer'}" title="Click selects a single layer">Layer</button></div>
-  ${n?`<span class="sep"></span><div class="algn">${A.filter((_,k)=>k<6||n>=3).map(([i,m,t],k)=>`${k===6?'<span class="sep"></span>':''}<button class="ib" data-align="${m}" title="${t}${k<6?(n===1?(rootsOf(sels())[0]?.parent?' (to group)':' (to canvas)'):' (to the biggest layer)'):''}">${ic(i,16)}</button>`).join('')}</div>`:''}
-  <span class="sep"></span><label class="ck" title="Smart guides (Ctrl+U)"><input type="checkbox" data-o="snap"${UI.snap?' checked':''}>Smart guides</label>`:'';
- o.innerHTML=`${left}<span class="sp"></span>
-  <span class="sep"></span><button class="ib" data-o="zout" title="Zoom out (Ctrl+−)">${ic('minus',15)}</button><input class="zm" data-o="zf" value="${Math.round(V.z*100)}%" aria-label="Zoom" title="Zoom" spellcheck="false"><button class="ib" data-o="zin" title="Zoom in (Ctrl++)">${ic('plus',15)}</button><button class="ib" data-o="fit" title="Fit on screen (Ctrl+0)">${ic('fit',15)}</button>`;}
+function renderOpts(){const o=$('#opts');if(!o)return;const zf=o.querySelector('.zm');if(zf&&document.activeElement===zf)return;redraw('opts');}
 let stT=0;function renderStatus(light){const s=$('#status');if(!s)return;if(light){const now=performance.now();if(now-stT<50)return;stT=now;}const c=S.cursor;
  if(!s.querySelector('.sdoc'))s.innerHTML=`<span>Doc: <b class="sdoc"></b></span><span class="sp"></span><span class="sxy"></span>`;
  s.querySelector('.sdoc').textContent=`${S.cw} × ${S.ch} px`;s.querySelector('.sxy').innerHTML=c?`X <b>${Math.round(c.x)}</b>&nbsp; Y <b>${Math.round(c.y)}</b>`:'';}
 // ---------- pages panel ----------
-function renderPages(){$('#pages').innerHTML=S.pages.map(p=>`<button class="pg${p.id===S.cur?' on':''}" role="tab" aria-selected="${p.id===S.cur}" data-page="${p.id}" draggable="true" title="${esc(p.name)}"><b>${esc(p.name)}</b><i>${p.els.length}</i>${S.pages.length>1?`<span class="pgx" role="button" data-close="${p.id}" title="Close scene" aria-label="Close ${esc(p.name)}">${ic('x',12)}</span>`:''}</button>`).join('');$('#delPage').disabled=S.pages.length<2;}
+function renderPages(){redraw('pages');}
 function openPage(id){if(id===S.cur)return;commitText();tlStop(true);S.cur=id;S.sel=null;S.extra=[];T.t=null;T.sel.clear();renderAll();autoSample();}
 // sample data follows the scene: Draft pick -> draft, Summary -> result, everything else -> in game (a live game or a loaded file wins)
 const sceneSample=n=>/draft|ban|pick/i.test(n)?'draft':/summary|result|mvp/i.test(n)?'result':'game';
@@ -478,19 +455,9 @@ function autoSample(){if(dataSrc()!==L.src)applyData(true);renderPill();}
 let layQ='',lastRow=null;
 function layRows(){const p=page(),q=layQ.trim().toLowerCase();if(q)return p.els.slice().reverse().filter(e=>e.name.toLowerCase().includes(q)).map(e=>[e,0]);
  const out=[];const walk=(pid,d)=>p.els.filter(e=>e.parent===pid).slice().reverse().forEach(e=>{out.push([e,d]);if(S.open[e.id]&&p.els.some(c=>c.parent===e.id))walk(e.id,d+1);});walk(null,0);return out;}
-function renderTree(){const p=page(),ss=sels();ss.forEach(id=>chain(byId(id)).slice(0,-1).forEach(c=>S.open[c.id]=true));
- $('#tree').innerHTML=layRows().map(([e,d])=>{const hasK=p.els.some(c=>c.parent===e.id);
-  return `<div class="row${ss.includes(e.id)?' on':''}${e.vis?'':' off'}" data-id="${e.id}" draggable="true" role="treeitem" aria-selected="${ss.includes(e.id)}">
-  <button class="vb" data-vis title="${e.vis?'Hide':'Show'} layer">${e.vis?IC.eye:IC.eyeOff}</button><span style="width:${d*14}px;flex:none"></span>
-  <button class="car" data-tog style="visibility:${hasK?'visible':'hidden'}" aria-label="Expand">${S.open[e.id]?'▼':'▶'}</button>${kic(e.shape==='ellipse'&&e.kind==='panel'?'ellipse':e.kind)}<span class="nm" title="Double-click to rename">${esc(e.name)}</span>
-  ${e.binds.length?`<span class="badge ln" data-jump role="button" title="${esc(e.binds.map(b=>(b.field==='custom.'?(b.custom||'JSON key'):fl(b.field))+' → '+(TGL[b.target]||b.target)).join('\n'))}">${IC.link}</span>`:''}${hasAnim(e)?`<span class="badge anim" title="Animated">${ic('kf',11)}</span>`:''}
-  <button class="lb${e.lock?' on':''}" data-lock title="${e.lock?'Unlock':'Lock'} layer">${e.lock?IC.lock:IC.unlock}</button></div>`;}).join('')||'<p class="empty" style="margin-top:10px">No layers. Pick the Rectangle, Ellipse or Text tool and draw on the canvas.</p>';
- $('#layCount').textContent=p.els.length;}
+function renderTree(){sels().forEach(id=>chain(byId(id)).slice(0,-1).forEach(c=>S.open[c.id]=true));redraw('tree');}
 // ---------- properties panel ----------
-const numi=(k,l,v,o={})=>`<label class="fi"${o.tip?` title="${o.tip}"`:''}><span class="sc">${l}</span><input class="in" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''} aria-label="${o.tip||l}">${o.suf?`<i>${o.suf}</i>`:''}</label>`;
-const num=(k,l,v,o={})=>`<label class="f"><span class="sc" title="Drag to change · Shift = ×10">${l}${o.btn||''}</span><input class="in${o.anim?' anim':''}" type="number" data-k="${k}" value="${v===''||v==null?'':r2(v)}"${o.step?` step="${o.step}"`:''}${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}${o.ph?` placeholder="${o.ph}"`:''}></label>`;
 const ALPHA={color:'ca',scol:'sca',shc:'sha'};
-const colorRow=(e,k,lab)=>{const a=ALPHA[k],h=e[k]||'#FFFFFF',al=e[a]??1;const n=lab||"Shadow";return `<div class="cr">${lab?`<span class="crl">${lab}</span>`:""}<button type="button" class="swb" data-cpick="${k}" style="--c:${rgba(h,al)}" aria-label="${n} color"></button><input class="in" data-hex="${k}" value="${h}" spellcheck="false" aria-label="${n} hex"><label class="fi fa" title="Opacity of this color"><input class="in" type="number" min="0" max="100" data-alpha="${a}" value="${Math.round(al*100)}" aria-label="${n} opacity"><i>%</i></label></div>`;};
 const FAVMAX=40;let FAVE=false,FAVFL=-1;function favs(){return (Array.isArray(UI.fav)?UI.fav:[]).filter(c=>/^#[0-9A-F]{6}$/i.test(c||'')).map(c=>c.toUpperCase()).slice(0,FAVMAX);}
 function favHTML(){const f=favs(),fl=FAVFL;FAVFL=-1;return `<div class="favsw"><div class="favh"><span>My colors</span>${f.length?`<button type="button" data-favedit>${FAVE?'Done':'Edit'}</button>`:''}</div><div class="favl${FAVE?' edit':''}">${f.map((c,i)=>`<button type="button" data-fav="${i}"${i===fl?' class="flash"':''} style="--c:${c}" title="${FAVE?'Click to replace with the current colour':c+' · click to use'}" aria-label="${FAVE?'Replace '+c+' with the current colour':'Use '+c}"><i data-favdel="${i}" title="Remove" aria-label="Remove ${c}">×</i></button>`).join('')}${f.length<FAVMAX?`<button type="button" class="empty" data-favadd title="Save the current colour" aria-label="Save the current colour">+</button>`:''}</div>${FAVE?'<div class="favhint">Click a swatch to replace it with the current colour.</div>':f.length?'':'<div class="favhint">Press + to keep the current colour here.</div>'}</div>`;}
 const favOk=c=>/^#[0-9A-F]{6}$/i.test(c||'');
@@ -511,27 +478,6 @@ const EVFX=[['fade','Fade'],['slide','Slide'],['pop','Pop'],['scale','Scale'],['
 const EVDIRS=[['up-left','↖'],['up','↑'],['up-right','↗'],['left','←'],null,['right','→'],['down-left','↙'],['down','↓'],['down-right','↘']];
 const evOther=ev=>ev.on==='otherChange'||ev.on==='otherEmpty';
 function evTitle(e,ev){const o=evOther(ev)?byId(ev.other):null;const on=OR.EV_ON[ev.on]||ev.on;return (evOther(ev)?on.replace('other',o?'“'+o.name+'”':'another layer'):on);}
-function evCard(e,ev,i){const play=OR.evPlay(ev),others=page().els.filter(x=>x.id!==e.id&&x.kind!=='group');
- const dirs=ev.fx==='slide'||ev.fx==='wipe';
- return `<div class="evc"><header><span class="n">${i+1}</span><span class="bt" title="${esc(evTitle(e,ev))}">${esc(evTitle(e,ev))}</span>
-  <button class="ib" data-cmd="evtest" data-i="${i}" title="Play this event on the canvas" aria-label="Play this event">${ic('play',14)}</button>
-  <button class="ib" data-cmd="evdel" data-i="${i}" title="Remove event" aria-label="Remove event">${ic('trash',14)}</button></header>
-  <label class="f">Event<select class="in" data-ev="${i}" data-evk="on">${Object.entries(OR.EV_ON).map(([k,l])=>opt(k,ev.on,l)).join('')}</select></label>
-  ${evOther(ev)?`<label class="f">Watch layer<select class="in" data-ev="${i}" data-evk="other"><option value="">Choose a layer…</option>${others.map(x=>opt(x.id,ev.other,x.name)).join('')}</select></label>`:''}
-  <div class="f">Play<div class="seg">${Object.entries(OR.EV_PLAY).map(([k,l])=>`<button data-cmd="evset" data-i="${i}" data-evk="play" data-v="${k}" aria-pressed="${play===k}">${l}</button>`).join('')}</div></div>
-  <div class="f">Transition<div class="evfx">${EVFX.map(([k,l])=>`<button data-cmd="evset" data-i="${i}" data-evk="fx" data-v="${k}" aria-pressed="${(ev.fx||'fade')===k}">${l}</button>`).join('')}</div></div>
-  ${dirs?`<div class="evrow"><div class="f">Direction<div class="evdir">${EVDIRS.map(d=>d?`<button data-cmd="evset" data-i="${i}" data-evk="dir" data-v="${d[0]}" aria-pressed="${(ev.dir||'right')===d[0]}" title="${d[0]}"${ev.fx==='wipe'&&d[0].includes('-')?' disabled':''}>${d[1]}</button>`:'<i>●</i>').join('')}</div></div>
-   ${ev.fx==='slide'?`<label class="f">Distance (px)<input class="in" type="number" step="10" min="0" data-ev="${i}" data-evk="dist" value="${+ev.dist||0}"></label>`:''}</div>`:''}
-  <div class="f3"><label class="f">Duration (s)<input class="in" type="number" step=".05" min=".05" data-ev="${i}" data-evk="dur" value="${r2(+ev.dur||.5)}"></label>
-  <label class="f">Delay (s)<input class="in" type="number" step=".05" min="0" data-ev="${i}" data-evk="delay" value="${r2(+ev.delay||0)}"></label>
-  <label class="f">Easing<select class="in" data-ev="${i}" data-evk="ease">${Object.entries(EZN).map(([k,l])=>opt(k,ev.ease||'out',l)).join('')}</select></label></div></div>`;}
-function animSec(n,more=''){
- if(n>1){const R=rootsOf(sels()).map(byId),cnt=R.reduce((a,e)=>a+(e.events||[]).length,0);
-  return sec('an','Animation',`<p class="evnone">Events belong to one layer. Select a single layer to edit its events.${cnt?` The selection has ${cnt} event${cnt>1?'s':''}.`:''}</p>
-   <button class="btn evadd" data-cmd="evaddall">+ Fade in when scene starts (all selected)</button>${cnt?'<button class="btn evadd" data-cmd="unanim">Remove all events</button>':''}`);}
- const e=byId(S.sel),L=e.events||[];
- return sec('an','Animation',(L.length?L.map((ev,i)=>evCard(e,ev,i)).join(''):`<p class="evnone">No events yet. Add one to play a transition when the scene starts or ends, or when this layer's data changes.</p>`)
-  +`<button class="btn evadd" data-cmd="evadd">+ Add event</button>${more?'<div class="loopx">'+more+'</div>':''}`,L.length?String(L.length):'',`<button class="sadd" data-cmd="evadd" title="Add event" aria-label="Add event">+</button>`);}
 // play events on the designer canvas
 let evT=0;
 function evRun(plan,ghosts){const st=$('#stage');clearTimeout(evT);const len=OR.runPlan(st,plan,ghosts||{});
@@ -540,46 +486,9 @@ function evTest(e,i){const ev=(e.events||[])[i];if(!ev)return;tlStop(true);rende
 function evScene(kind){const p=page();const plan=OR.eventPlan(p,null,null,[kind]);if(!plan.length)return 0;renderStage();
  return evRun(kind==='end'?plan.map(x=>({id:x.id,ev:{...x.ev,play:'out'}})):plan);}
 const hasEvents=p=>!!(p&&p.els.some(e=>(e.events||[]).length));
-function renderIns(){renderFS();const box=$('#ins');if(!box)return;const ss=sels(),t=tnow();
- if(!ss.length){const p=page();box.innerHTML=`<div class="docp"><div class="dr"><span class="dl">Scene</span><input class="in" data-pg="name" value="${esc(p.name)}" aria-label="Scene name"></div><div class="dr"><span class="dl">Size</span><button class="btn dsz" data-cmd="canvas" title="Document setup">${S.cw} × ${S.ch}</button></div></div>`;return;}
- if(ss.length>1){const all=ss.map(byId),roots=rootsOf(ss),b=unionBox(roots),same=k=>all.every(x=>x[k]===all[0][k])?all[0][k]:'';
-  box.innerHTML=`<div class="ihd">${kic('group')}<b style="flex:1;font-size:13px">${ss.length} layers selected</b></div>`+
-  sec('tf','Transform',`<div class="f2">${numi('m.X','X',b.x)}${numi('m.Y','Y',b.y)}</div><div class="f2">${numi('m.W','W',b.w,{min:1})}${numi('m.H','H',b.h,{min:1})}</div><div class="f2">${numi('m.R','↻',same('rot'),{ph:'Mixed',suf:'°',tip:'Rotate'})}${numi('m.O','◐',same('op')===''?'':same('op')*100,{min:0,max:100,ph:'Mixed',suf:'%',tip:'Opacity'})}</div>`)+
-  animSec(roots.length);return;}
- const e=byId(S.sel),an=hasAnim(e),pos=an?aval(e,'pos',t):[0,0],X=e.x+pos[0],Y=e.y+pos[1],R=(+e.rot||0)+(an?aval(e,'ro',t):0),SC=(e.sx??1)*(an?aval(e,'sc',t):1)*100,OP=e.op*(an?aval(e,'op',t):1)*100;
- let h=`<div class="ihd">${kic(e.shape==='ellipse'&&e.kind==='panel'?'ellipse':e.kind)}<input class="in nmin" data-k="name" value="${esc(e.name)}" aria-label="Layer name"><button class="itg" data-cmd="vis" aria-pressed="${e.vis}" title="${e.vis?'Hide':'Show'}">${e.vis?IC.eye:IC.eyeOff}</button><button class="itg" data-cmd="lock" aria-pressed="${e.lock}" title="${e.lock?'Unlock':'Lock'}">${e.lock?IC.lock:IC.unlock}</button></div>`;
- h+=sec('tf','Transform',`<div class="f2">${numi('X','X',X)}${numi('Y','Y',Y)}</div>
-  <div class="f2l">${numi('W','W',e.w,{min:1})}${numi('H','H',e.h,{min:1})}<button class="sbtn${S.lockWH?' on':''}" data-cmd="lockwh" title="Keep proportions" aria-pressed="${!!S.lockWH}">${IC.link}</button></div>
-  <div class="f2">${numi('R','↻',R,{suf:'°',tip:'Rotate'})}${numi('S','⤢',SC,{min:1,suf:'%',tip:'Scale'})}</div>`);
- const opF=numi('O','◐',OP,{min:0,max:100,suf:'%',tip:'Opacity'});let ap='';
- if(!['group','model'].includes(e.kind)&&!(e.kind!=='text'&&e.kind!=='progress'&&e.media!=='solid'))ap+=colorRow(e,'color',e.kind==='text'?'Color':'Fill');
- if(!['group','model'].includes(e.kind)){
-  ap=`<div class="f2">${opF}${numi('sw','Stroke',e.sw||0,{min:0,suf:'px'})}</div>`+ap;
-  if(e.sw>0)ap+=colorRow(e,'scol','Stroke');}
- if(!ap.startsWith('<div class="f2">'+opF))ap=`<div class="f2">${opF}<span></span></div>`+ap;
- ap+=`<label class="ck"><input type="checkbox" data-k="sh"${e.sh?' checked':''}>Drop shadow</label>`;
- if(e.sh)ap+=`<div class="subx">${colorRow(e,'shc','')}<div class="f2">${numi('shb','Blur',e.shb??12,{min:0,suf:'px'})}${numi('shy','Y',e.shy??4,{suf:'px',tip:'Distance Y'})}</div></div>`;
- if(ap.includes('data-cpick='))ap+='<div class="cpin"></div>';
- h+=sec('ap','Appearance',ap);
- if(e.kind==='text'){const hasT=e.binds.some(b=>b.target==='Text');
-  h+=sec('tx','Character',`<label class="f">Text<textarea class="in" data-k="text">${esc(e.text)}</textarea></label>
-  <div class="f2"><label class="f">Font<select class="in" data-k="font">${FONTS2.map(f=>opt(f,e.font||'(Default)',f==='(Default)'?'Barlow Condensed (default)':f)).join('')}</select></label><label class="f">Weight<select class="in" data-k="fw">${WEIGHTS.map(([v,l])=>opt(String(v),String(e.fw??700),l)).join('')}</select></label></div>
-  <div class="f2">${num('size','Size',e.size,{min:1})}${num('ls','Tracking',e.ls||0,{step:.5})}</div>
-  <div class="seg">${[['left','Left'],['center','Center'],['right','Right']].map(([k,l])=>`<button data-cmd="talign" data-v="${k}" aria-pressed="${(e.align||'center')===k}">${l}</button>`).join('')}</div>
-  <label class="ck"><input type="checkbox" data-k="up"${e.up?' checked':''}>All caps</label>
-  <label class="f">Installed font<input class="in" data-k="fontCustom" value="${esc(e.fontCustom||'')}" placeholder="Font name" spellcheck="false"></label>
-  ${e.fontFile?`<p class="lv">Font file: <b>${esc(e.fontFile)}</b>${e.fontOk===false?' (could not be read)':''}</p><button class="btn" data-cmd="rmfont">Remove font file</button>`:`<button class="btn" data-cmd="upfont">Load font file…</button>`}`);}
- if(['panel','image','video'].includes(e.kind)&&e.media!=='solid'){const fit=e.fit||(e.keep?'contain':'fill');
-  h+=sec('md',e.media==='video'?'Video':'Image',`
-  ${e.media!=='solid'?`<button class="btn" data-cmd="upload">${e.src?'Replace':'Choose'} ${e.media==='video'?'video':'image'}…</button>
-  <label class="f">File<input class="in" data-k="asset" value="${esc(e.asset)}" placeholder="${e.binds.some(b=>b.target==='Asset')?'From data':'No file'}" spellcheck="false"></label>
-  <div class="f">Scaling<div class="seg">${[['contain','Fit'],['cover','Fill']].map(([k,l])=>`<button data-cmd="fit" data-v="${k}" aria-pressed="${fit===k}">${l}</button>`).join('')}</div></div>
-  ${e.media==='video'?`<label class="ck"><input type="checkbox" data-k="loop"${e.loop?' checked':''}>Loop (muted)</label>`:''}`:''}`);}
- if(e.kind==='progress')h+=sec('pb','Bar',`<label class="f">Fill when no data: ${Math.round(e.ufill*100)}%<input type="range" min="0" max="100" data-k="ufill" data-pct value="${Math.round(e.ufill*100)}"></label>`);
- h+=sec('db','Data',e.binds.map((b,i)=>bindCard(e,b,i)).join(''),'',`<button class="sadd" data-cmd="addb" title="Add data" aria-label="Add data">+</button>`);
- h+=animSec(1,`<div class="f2"><label class="ck"><input type="checkbox" data-k="pulse"${e.pulse?' checked':''}>Pulse</label>${e.pulse?num('pc','Cycle (s)',e.pc,{step:.05,min:.05}):'<span></span>'}</div>`);
- const st=box.parentElement.scrollTop;box.innerHTML=h;box.parentElement.scrollTop=st;
- if(e.fontFile&&e.fontUrl&&e.fontOk===undefined){const fam='up'+e.id;new FontFace(fam,`url(${e.fontUrl})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();}).catch(()=>{e.fontOk=false;});}}
+function renderIns(){renderFS();const box=$('#ins');if(!box)return;const st=box.parentElement.scrollTop;redraw('ins');box.parentElement.scrollTop=st;
+ const ss=sels(),e=ss.length===1&&byId(S.sel);
+ if(e&&e.fontFile&&e.fontUrl&&e.fontOk===undefined){const fam='up'+e.id;new FontFace(fam,`url(${e.fontUrl})`).load().then(ff=>{document.fonts.add(ff);e.fontOk=true;renderStage();}).catch(()=>{e.fontOk=false;});}}
 // property edits from the panel
 // edits always change the layout; animation comes from presets
 const keying=()=>false;
@@ -678,8 +587,7 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'rmb':mutate(()=>e.binds.splice(+el.dataset.i,1),'Binding removed');break;}}
 function setClean(on){S.clean=on;document.body.classList.toggle('clean',on);commitText();tlStop(true);T.t=null;V.fit=true;layoutStage();renderStage();if(on){renderPvBar();renderDataSel();setTimeout(pvReplay,80);}}
 // ---------- top bar ----------
-function renderTop(){const dd=S.dirty||S.setDirty;const sb=$('#saveBtn');sb.className='btn'+(dd?' pri dirty':' done');sb.textContent=dd?'Save':'Saved';sb.title=dd?'Save (Ctrl+S) · unsaved changes':'All changes saved';renderPill();
- $('#docTxt').innerHTML=S.tab==='layouts'?`<b>${esc(page().name)}</b> · ${S.cw}×${S.ch}`:'';}
+function renderTop(){redraw('top');renderPill();}
 function renderAll(){if(S.tab!=='layouts'){renderTop();return;}renderTools();renderOpts();renderPages();renderTree();layoutStage();renderStage();renderIns();renderTop();}
 // ---------- events: top bar, menus, tools, options ----------
 document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();openMenu(b);});
@@ -694,7 +602,6 @@ $('#opts').addEventListener('focusin',ev=>{if(ev.target.matches('.zm'))setTimeou
 $('#opts').addEventListener('focusout',ev=>{if(ev.target.matches('.zm'))setTimeout(renderOpts,0);});
 $('#opts').addEventListener('change',ev=>{const t=ev.target;if(t.matches('.zm')){const v=parseFloat(t.value);if(v>0)zoomTo(Math.max(2,Math.min(800,v))/100);t.blur();return;}if(t.dataset.o==='snap'){UI.snap=t.checked;keepUI();}else if(t.dataset.o==='grid'||t.dataset.o==='safe'){UI[t.dataset.o]=t.checked;keepUI();renderOverlay();}else if(t.dataset.o==='bg'){UI.bg=t.value;keepUI();layoutStage();}});
 // pages
-['addPage','copyPage','delPage'].forEach((id,i)=>$('#'+id).innerHTML=ic(['plus','copy','trash'][i],15));
 $('#pages').onclick=e=>{const x=e.target.closest('[data-close]');if(x){e.stopPropagation();closePage(x.dataset.close);return;}const pg=e.target.closest('[data-page]');if(pg)openPage(pg.dataset.page);};
 // drag a scene tab to change the scene order
 {let dragPg=null;const clr=()=>document.querySelectorAll('#pages .pg').forEach(t=>t.classList.remove('dropL','dropR','drag'));
@@ -712,7 +619,6 @@ const addBlank=()=>mutate(()=>{const p={id:'p'+Date.now(),name:'Scene '+(S.pages
 $('#copyPage').onclick=()=>{const p=page();mutate(()=>{const c=JSON.parse(JSON.stringify(p));c.id='p'+Date.now();c.name=p.name+' copy';const map={};c.els.forEach(x=>{const n='e'+(++uid);map[x.id]=n;x.id=n;});c.els.forEach(x=>{if(x.parent)x.parent=map[x.parent];});S.pages.splice(S.pages.indexOf(p)+1,0,c);S.cur=c.id;S.sel=null;S.extra=[];},`Duplicated “${p.name}”`);};
 $('#delPage').onclick=()=>{if(S.pages.length<2){toast('A project needs at least one scene.');return;}const p=page();mutate(()=>{const i=S.pages.indexOf(p);S.pages.splice(i,1);S.cur=S.pages[Math.max(0,i-1)].id;if(S.program===p.id)S.program=S.cur;S.sel=null;S.extra=[];T.t=null;},`Deleted scene “${p.name}”`);};
 // layers
-['lGroup','lDup','lDel'].forEach((id,i)=>$('#'+id).innerHTML=ic(['folder','copy','trash'][i],15));
 $('#lGroup').onclick=groupSel;$('#lDup').onclick=()=>dupSel();$('#lDel').onclick=delSel;
 $('#laySearch').oninput=ev=>{layQ=ev.target.value;renderTree();};
 $('#tree').addEventListener('click',ev=>{const r=ev.target.closest('[data-id]');if(!r)return;const e=byId(r.dataset.id);S.focusTL=false;
@@ -927,7 +833,6 @@ const FLN={'player.name':'Player name','player.hero':'Hero','player.hero_display
  'match.time':'Match time','match.duration_seconds':'Match time (s)','scene':'Scene','phase':'Phase','match_id':'Match ID','tournament.name':'Tournament name','match.title':'Match title','custom.':'Other (JSON key)'};
 const fl=k=>FLN[k]||(/^player\.items\[(\d)\]$/.test(k)?'Item '+(+k.match(/\d/)[0]+1):/^banned_heroes\[(\d)\]$/.test(k)?'Ban '+(+k.match(/\d/)[0]+1):k);
 // friendlier binding picker (plain names; the raw key stays in the tooltip)
-function keySel(b,i){return `<select class="in" data-b="${i}" data-bk="field" id="b${i}-field" title="${esc(b.field)}">${Object.entries(FIELDS).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>opt(k,b.field,fl(k))).join('')}</optgroup>`).join('')}</select>`;}
 function setLP(k){UI.lp=k;keepUI();renderLP();}
 function renderLP(){UI.lp='layers';const lay=$('#leftCol .lay');if(!lay)return;const d=UI.lp!=='layers';lay.classList.toggle('dmode',d);document.querySelectorAll('[data-lp]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lp===UI.lp));}
 function viewCenter(){const r=$('#cv').getBoundingClientRect();const p=toW({clientX:r.left+r.width/2,clientY:r.top+r.height/2});return {x:Math.max(0,Math.min(S.cw,p.x)),y:Math.max(0,Math.min(S.ch,p.y))};}
@@ -1027,16 +932,14 @@ async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR
  L.dsig=null;applyData(true);renderAll();renderPill();poll();if(!o)browseTemplates(true);}
 setInterval(autoSample,500);
 setInterval(()=>{if(!OUT)checkBridge();},5000);
-function renderPill(){const src=L.src||dataSrc(),live=src==='live';
- const txt=src==='file'?'File · '+(L.fileName||'snapshot'):live?'Live data':'Sample data',tip=live?'Receiving the game':src==='file'?'Previewing a snapshot file':'No game data · showing a sample for this scene';
- [['#dataDot','#dataTxt'],['#pvDot','#pvTxt']].forEach(([a,b])=>{const d=$(a),t=$(b);if(d)d.className='dot'+(live?'':' idle');if(t)t.textContent=txt;});const p=$('#dataPill');if(p){p.title=tip;p.classList.toggle('file',src==='file');}}
+function renderPill(){redraw('pill');}
 function renderDataSel(){renderPill();}
 function stopFile(){L.pasteJson=null;L.fileName='';applyData(true);renderPill();}
 async function loadSnapFile(){const [f]=await pickFiles('.json,application/json');if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('Top level must be an object.');L.pasteJson=j;L.fileName=f.name;applyData(true);renderPill();toast('Previewing '+f.name);}catch(e){toast('Cannot read the snapshot: '+e.message);}}
 $('#dataPill').addEventListener('click',ev=>{if(!L.pasteJson)return;const r=ev.currentTarget.getBoundingClientRect();popAt([['Stop using file','dfile']],r.left,r.bottom+4);});
 // ---------- preview (how the page looks on air) ----------
 function pvReplay(){if(anyAnim(page())){tlStop(true);tlPlay(0);}else evScene('start');}
-function renderPvBar(){$('#pvPage').innerHTML=S.pages.map(p=>opt(p.id,S.cur,p.name)).join('');}
+function renderPvBar(){redraw('pv');}
 $('#pvPage').addEventListener('change',ev=>{openPage(ev.target.value);setTimeout(pvReplay,50);});
 $('#pvPlay').onclick=()=>{if(T.play)tlStop();else pvReplay();};
 // ---------- export for the main system ----------
@@ -1084,8 +987,7 @@ function drawRulers(){if(!UI.rulers||S.clean)return;const dpr=devicePixelRatio||
   const cpos=S.cursor?(ax==='h'?off+S.cursor.x*V.z:off+S.cursor.y*V.z):null;if(cpos!=null){x.strokeStyle='#4aa8ff';x.beginPath();if(ax==='h'){x.moveTo(cpos+.5,0);x.lineTo(cpos+.5,H);}else{x.moveTo(0,cpos+.5);x.lineTo(W,cpos+.5);}x.stroke();}});}
 // ---------- fill / stroke chips in the toolbar ----------
 let fsSnap=false;
-function renderFS(){const w=$('#fsw');if(!w)return;const e=S.sel&&byId(S.sel),f=w.querySelector('.fsf'),k=w.querySelector('.fss');const fill=e&&e.kind!=='group'?e.color||'#FFFFFF':'#FFFFFF',st=e&&e.sw>0?e.scol||'#FFFFFF':null;
- f.style.background=fill;k.style.setProperty('--c',st||'#fff');k.classList.toggle('none',!st);}
+function renderFS(){redraw('fs');}
 $('#tools').addEventListener('click',ev=>{const b=ev.target.closest('[data-fsb]');if(!b)return;const ss=sels().map(byId).filter(x=>x&&x.kind!=='group');if(!ss.length){toast('Select a layer first');return;}
  const k=b.dataset.fsb,a=ALPHA[k],e0=ss[0];let sn=false;
  openColor(b,(k==='scol'&&!(e0.sw>0))?'#FFFFFF':e0[k]||'#FFFFFF',e0[a]??1,{change:(hx,al)=>{if(!sn){snap();sn=true;}ss.forEach(e=>{e[k]=hx;e[a]=al;if(k==='scol'&&!(e.sw>0))e.sw=2;});renderStage();renderFS();},done:()=>{if(sn)changed();}});});
@@ -1161,7 +1063,11 @@ function browseTemplates(start){const cats=['All',...new Set(TEMPLATES.map(t=>t.
 
 
 
-function syncPlay(){const b=$('#pvPlay');if(!b)return;b.innerHTML=ic(T.play?'pause':'play',15);b.title=T.play?'Stop (Space)':'Play animation (Space)';b.setAttribute('aria-pressed',T.play);}
+function syncPlay(){redraw('play');}
+// what the React panels read (panels.tsx)
+Object.assign(lib,{S,UI,V,T,L,OR,page,byId,sels,rootsOf,unionBox,tnow,hasAnim,aval,ic,IC,KI,TOOLS,TIC,PLAYERS,fl,TGL,RLL,TARGETS,rulesFor,ENUMV,OTHERV,FIELDS,
+ liveText,FONTS2,WEIGHTS,EVFX,EVDIRS,EZN,evOther,evTitle,ALPHA,rgba,r2,layRows,dataSrc});
+redraw('ready');
 syncPlay();
 
 boot();

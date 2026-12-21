@@ -20,13 +20,13 @@ A **clickable design prototype** of NREL Engine, a toolkit for running ROV (Aren
 
 ## Files
 
-The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The move is staged: every Tournament Manager page is React (Match Controller included); the Overlay Studio editor still runs as the previous page code (`src/studio/legacy.js`), unchanged.
+The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The move is staged: every Tournament Manager page is React (Match Controller included), and so are the Overlay Studio panels; the Studio canvas, selection handles, rulers, colour picker, menus and dialogs still run as the previous code (`src/studio/legacy.js`), unchanged.
 
 | File | What it is |
 | --- | --- |
 | `index.html`, `studio.html`, `player.html`, `output.html` | Vite entry pages (head + `<div id="root">`). Same URLs as before |
 | `src/tm/` | Tournament Manager + Match Controller. `main.tsx` (entry), `App.tsx` (sidebar, header, live bar, modal layer, toast), `store.ts` (state `S`, `bump()`, `lib`), `util.ts` (pure helpers), `pages/` (the pages, React components), `ui.tsx` (shared bits: team logo, hero/item chips, option lists, inputs that save on change), `legacy.js` (no pages: data loading, modals, import flows, the Match Controller's transitions, keys, clean output window and clock; ~1,190 lines), `styles.css` |
-| `src/studio/` | Overlay Studio. `App.tsx` (the frame), `legacy.js` (the editor, ~1,170 lines, not converted yet), `styles.css` |
+| `src/studio/` | Overlay Studio. `App.tsx` (the frame), `panels.tsx` (top bar, tools, options bar, scene tabs, Layers, Properties, preview bar), `store.ts` (`lib`, `redraw()`), `legacy.js` (state, canvas, pointer tools, menus, dialogs, colour picker, save / load; ~1,080 lines), `styles.css` |
 | `src/player/main.tsx`, `src/output/main.tsx` | Clean on-air output for OBS (Browser Source / Window Capture). React components |
 | `src/shared/renderer.js` | Overlay renderer shared by Studio, output and player (ES module, typed by `renderer.d.ts`). The build also makes `dist/renderer.js`, a plain script that sets `window.OverlayRenderer` for other systems |
 | `server.js` | Local Node server (no dependencies), port 5600: serves the built pages from `dist/`, `asset/` and `project/` from the repo folder, and the `api/...` routes in SYSTEM-DOC section 8 |
@@ -53,7 +53,8 @@ The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The m
 
 **Overlay Studio (`src/studio/legacy.js`)** (sections start with `// ----------` comments)
 - State: `const S={pages:` ; templates: `const TEMPLATES=` ; first-open dialog: `function startWith(`
-- Panels: `function renderStage(`, `function renderIns(` (Properties), `// ---------- layers panel`, `// ---------- element transitions with events` (`EVFX`)
+- Panels are React (`panels.tsx`: `Properties`/`InsBody`, `LayerTree`, `SceneTabs`, `Tools`, `OptsBar`, `BindCard`, `EvCard`). legacy.js changes the state, then calls `renderIns()`, `renderTree()`, ... which call `redraw('<panel>')`; the panel is built fresh from the state (like innerHTML was), and legacy.js still handles its clicks and typing with listeners on the panel element (`$('#ins').addEventListener(`). What the panels read is in `Object.assign(lib,{` near the end of legacy.js
+- Canvas: `function renderStage(`, `function renderOverlay(` (selection handles), `function onCvDown(`; transitions with events: `EVFX`
 - Colour picker: `// ---------- colour picker`, `function mountInlineCP(`
 - Save / load: `async function save(`, `async function boot(`
 

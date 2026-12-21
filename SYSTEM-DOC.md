@@ -5,7 +5,7 @@ Read it alongside the prototype: every screen and behavior described here is tak
 
 - Prototype on the web: https://ditchaphon.github.io/engin-/
 - Run locally: `npm install`, `npm run build`, then `node server.js` and open http://127.0.0.1:5600/ (or double-click `start-studio.bat`, which builds on first start)
-- Built with React + TypeScript (Vite). The move is staged: every Tournament Manager page, the Match Controller included, is React; the Overlay Studio editor still runs as the previous page code inside React, with the same screens and behaviour
+- Built with React + TypeScript (Vite). The move is staged: every Tournament Manager page, the Match Controller included, is React, and so are the Overlay Studio panels (tools, options bar, scene tabs, Layers, Properties, preview bar); the Studio canvas, selection handles, rulers, colour picker, menus and dialogs still run as the previous code inside React, with the same screens and behaviour
 - Related documents: [INTEGRATION.md](docs/INTEGRATION.md) (how Overlay Studio connects to the main system), [UX-REVIEW.md](docs/UX-REVIEW.md) (UX review results and design rationale), [CHANGELOG.md](docs/CHANGELOG.md) (what changed, newest first)
 - Last updated: 21 Dec 2026
 - Thai version: [SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md)

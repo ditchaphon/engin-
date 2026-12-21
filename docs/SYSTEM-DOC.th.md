@@ -7,7 +7,7 @@ English version: [SYSTEM-DOC.md](../SYSTEM-DOC.md)
 
 - Prototype บนเว็บ: https://ditchaphon.github.io/engin-/
 - รันในเครื่อง: `npm install`, `npm run build` แล้ว `node server.js` และเปิด http://127.0.0.1:5600/ (หรือดับเบิลคลิก `start-studio.bat` ซึ่ง build ให้เองตอนเปิดครั้งแรก)
-- สร้างด้วย React + TypeScript (Vite) แบบย้ายทีละขั้น: ทุกหน้าของ Tournament Manager รวมถึง Match Controller เป็น React แล้ว ส่วนตัวแก้ไขของ Overlay Studio ยังรันด้วยโค้ดหน้าเดิมอยู่ใน React หน้าจอและพฤติกรรมเหมือนเดิม
+- สร้างด้วย React + TypeScript (Vite) แบบย้ายทีละขั้น: ทุกหน้าของ Tournament Manager รวมถึง Match Controller เป็น React แล้ว รวมทั้งแผงต่าง ๆ ของ Overlay Studio (เครื่องมือ, แถบตัวเลือก, แท็บฉาก, Layers, Properties, แถบพรีวิว) ส่วนแคนวาส, จุดจับปรับขนาด, ไม้บรรทัด, ตัวเลือกสี, เมนูและหน้าต่างโต้ตอบของ Studio ยังรันด้วยโค้ดเดิมอยู่ใน React หน้าจอและพฤติกรรมเหมือนเดิม
 - เอกสารที่เกี่ยวข้อง: [INTEGRATION.md](INTEGRATION.md) (การเชื่อม Overlay Studio กับระบบหลัก), [UX-REVIEW.md](UX-REVIEW.md) (ผลรีวิว UX และเหตุผลของการออกแบบ), [CHANGELOG.md](CHANGELOG.md) (รายการสิ่งที่เปลี่ยน ใหม่สุดอยู่บน)
 - อัปเดตล่าสุด: 21 Dec 2026
 
