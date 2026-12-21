@@ -5,6 +5,8 @@ import { NewMatchPage } from './NewMatch';
 import { MatchDetailPage } from './MatchDetail';
 import { GamePage } from './Game';
 import { SettingsPage } from './Settings';
+import { DashboardPage } from './Dashboard';
+import { MatchPage } from './Match';
 
 export interface ReactPage { Body: ComponentType; Actions?: ComponentType }
 export const REACT_PAGES: Record<string, ReactPage> = {
@@ -13,5 +15,7 @@ export const REACT_PAGES: Record<string, ReactPage> = {
   matchdetail: { Body: MatchDetailPage },
   game: { Body: GamePage },
   settings: { Body: SettingsPage },
+  dashboard: { Body: DashboardPage },
+  match: { Body: MatchPage },
 };
 export const isReactPage = (p: string) => Object.prototype.hasOwnProperty.call(REACT_PAGES, p);

@@ -572,40 +572,6 @@ function heroStats(){ const m = {}, G = D().games.length; const H = h => m[h] ||
   D().games.forEach(g => { ['blue','red'].forEach(side => { g.players[side].forEach(p => { if (!p.hero) return; const r = H(p.hero); r.p++; const won = g.win === g[side]; if (won) r.w++; if (side === 'blue') { r.bp++; if (won) r.bw++; } else { r.rp++; if (won) r.rw++; } }); g.bans[side].forEach(b => { if (!b) return; const r = H(b); r.bans++; side === 'blue' ? r.bb++ : r.rb++; }); }); });
   return Object.values(m).map(r => ({ ...r, l: r.p - r.w, wr: r.p ? r.w/r.p : 0, pt: G ? r.p/G : 0, bwr: r.bp ? r.bw/r.bp : 0, rwr: r.rp ? r.rw/r.rp : 0, pb: G ? (r.p + r.bans)/G : 0 })); }
 const pct = v => Math.round(v * 100) + '%';
-PAGES.dashboard = () => {
-  const tab = S.ui.dashTab, q = S.ui.q.toLowerCase(), G = D().games.length;
-  let body = '';
-  if (!G) body = `<div class="box empty">No saved games yet. Rankings fill in after the first game is saved.<br><br><button class="btn pri" onclick="go('live')">Create a game</button></div>`;
-  else if (tab === 'team') { const rows = teamStats().filter(r => r.tag.toLowerCase().includes(q)).sort((a,b) => b.wr - a.wr || b.w - a.w);
-    body = `<div class="box"><table><tr><th>#</th><th>Team</th><th class="n">Games</th><th class="n">W</th><th class="n">L</th><th class="n">WR</th><th class="n">Kills/g</th><th class="n">Deaths/g</th><th class="n">Gold/g</th></tr>
-      ${rows.map((r,i) => `<tr><td>${i+1}</td><td><span class="row" style="gap:8px">${ini(r.tag,24)}<b>${esc(r.tag)}</b></span></td><td class="n">${r.n}</td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${r.n ? pct(r.wr) : '–'}</td><td class="n">${r.kpg.toFixed(1)}</td><td class="n">${r.dpg.toFixed(1)}</td><td class="n">${(r.gpg/1000).toFixed(1)}k</td></tr>`).join('')}</table></div>`; }
-  else if (tab === 'player') { const rows = playerStats().filter(r => (r.name + r.tag).toLowerCase().includes(q)).sort((a,b) => b.avgScore - a.avgScore);
-    body = `<div class="box"><table><tr><th>#</th><th>Player</th><th>Team</th><th>Role</th><th class="n">Games</th><th class="n">WR</th><th class="n">K/D/A</th><th class="n">KDA</th><th class="n">Score</th><th>Most played</th></tr>
-      ${rows.map((r,i) => `<tr><td>${i+1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.tag)}</td><td class="sub">${r.role}</td><td class="n">${r.n}</td><td class="n">${pct(r.wr)}</td><td class="n">${r.k}/${r.d}/${r.a}</td><td class="n">${r.kda.toFixed(1)}</td><td class="n">${r.avgScore.toFixed(1)}</td><td><span class="row" style="gap:6px">${hc(r.top,'sm')}${esc(r.top)}</span></td></tr>`).join('')}</table></div>`; }
-  else if (tab === 'hero' && !heroStats().length) body = `<div class="box empty">No heroes recorded in the saved games yet.</div>`;
-  else if (S.ui.heroFull) body = heroFullTable(q);
-  else { const rows = heroStats().filter(r => r.hero.toLowerCase().includes(q)).sort((a,b) => b.p - a.p || b.bans - a.bans).slice(0, 15);
-    body = `<div class="box"><table><tr><th>#</th><th>Hero</th><th class="n">Picks</th><th class="n">Win rate</th><th class="n">Bans</th></tr>
-      ${rows.map((r,i) => `<tr><td>${i+1}</td><td><span class="row" style="gap:8px">${hc(r.hero,'sm')}<b>${esc(r.hero)}</b></span></td><td class="n">${r.p}</td><td class="n">${r.p ? pct(r.wr) : '–'}</td><td class="n">${r.bans}</td></tr>`).join('')}</table>`;
-    body += `</div>`; }
-  const L = S.live, nx = nextMatch(S.tour), allS = D().series.filter(x => !x.removed), doneS = allS.filter(finished).length, tms = D().teams.filter(x => !x.removed).length;
-  const sum = `<div class="dsum">
-    ${L ? `<div class="dnext live"><div><small>● Live now</small><b>${esc(L.blue)}<i>vs</i>${esc(L.red)}</b><span class="sub">Game ${L.n}</span></div><button class="btn live sm" onclick="go('live')">Open controller</button></div>`
-      : nx ? `<div class="dnext"><div><small>Next match</small><b>${esc(nx.a.tag)}<i>vs</i>${esc(nx.b.tag)}</b><span class="sub">${esc(nx.when)}</span></div><button class="btn pri sm" onclick="go('live')">Set up game</button></div>`
-      : `<div class="dnext"><div><small>Next match</small><b style="font-size:15px;color:var(--mute)">Every match is finished</b></div><button class="btn ghost sm" onclick="go('newmatch')">+ New match</button></div>`}
-    <div><small>Matches</small><b>${doneS}<em> / ${allS.length}</em></b><span class="sub">finished</span></div>
-    <div><small>Games</small><b>${G}</b><span class="sub">saved</span></div>
-    <div><small>Teams</small><b>${tms}</b><span class="sub">in this tournament</span></div>
-  </div>`;
-  $('#page').innerHTML = `<h2>Dashboard<span class="sp"></span><button class="btn ghost sm" id="exp" ${G ? '' : 'disabled'}>Export data</button></h2>${sum}
-  <div class="row" style="justify-content:space-between;align-items:flex-end"><div class="tabs" style="margin-bottom:12px">${[['team','Team ranking'],['player','Player ranking'],['hero','Hero ranking']].map(([k,l]) => `<button class="tab ${tab===k?'on':''}" data-dt="${k}">${l}</button>`).join('')}</div>
-  <span class="row" style="gap:8px;margin-bottom:12px;flex-wrap:nowrap">${tab === 'hero' && G ? `<label class="switch"><button class="toggle ${S.ui.heroFull ? 'on' : ''}" id="hFull" role="switch" aria-checked="${!!S.ui.heroFull}"></button> Full table</label>` : ''}<input class="search" id="dq" placeholder="Search" value="${esc(S.ui.q)}"></span></div>${body}`;
-  $$('[data-dt]').forEach(b => b.onclick = () => { S.ui.dashTab = b.dataset.dt; S.ui.q = ''; render(); });
-  $('#dq').oninput = e => { S.ui.q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#dq'); n.focus(); n.setSelectionRange(pos, pos); };
-  $('#exp').onclick = exportDashboard;
-  if ($('#hFull')) $('#hFull').onclick = () => { S.ui.heroFull = !S.ui.heroFull; render(); };
-  $$('[data-sk]').forEach(th => th.onclick = () => { const k = th.dataset.sk, { key, dir } = S.ui.heroSort; S.ui.heroSort = { key:k, dir: key === k ? -dir : (k === 'hero' ? 1 : -1) }; render(); });
-};
 const toSec = s => { const [m, x] = String(s).split(':').map(Number); return (m || 0) * 60 + (x || 0); };
 function exportDashboard(){
   const P = v => ({ v, f:'pct' }), N1 = v => ({ v: Math.round(v * 10) / 10, f:'dec' });
@@ -658,25 +624,8 @@ function zipStore(files){
   return new Blob([...parts, ...dir, e]);
 }
 const HERO_COLS = [['hero','Hero'],['p','Σ'],['w','W'],['l','L'],['wr','WR'],['pt','%T'],['bp','Blue picks'],['bwr','Blue WR'],['rp','Red picks'],['rwr','Red WR'],['bans','Bans'],['bb','Blue bans'],['rb','Red bans']];
-function heroFullTable(q){
-  const { key, dir } = S.ui.heroSort;
-  const rows = heroStats().filter(r => r.hero.toLowerCase().includes(q)).sort((a,b) => (typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : a[key] - b[key]) * dir);
-  const fmt = (k, v) => ['wr','pt','bwr','rwr'].includes(k) ? pct(v) : v;
-  const sum = k => rows.reduce((s, r) => s + r[k], 0);
-  return `<div class="box hfull"><table><tr><th>#</th>${HERO_COLS.map(([k,l]) => `<th class="sort ${k==='hero'?'':'n'} ${k.startsWith('b')&&k!=='bans'?'cb':k.startsWith('r')?'cr':''} ${k===key?'sorted':''}" data-sk="${k}">${l}${k===key ? (dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr>
-    ${rows.map((r,i) => `<tr><td>${i+1}</td><td><span class="row" style="gap:8px;flex-wrap:nowrap">${hc(r.hero,'sm')}<b>${esc(r.hero)}</b></span></td>${HERO_COLS.slice(1).map(([k]) => `<td class="n ${k.startsWith('b')&&k!=='bans'?'cb':k.startsWith('r')?'cr':''}">${fmt(k, r[k])}</td>`).join('')}</tr>`).join('')}
-    <tr class="tot"><td></td><td>Side totals</td><td class="n">${sum('p')}</td><td></td><td></td><td></td><td></td><td class="n cb">${sum('bp')}</td><td class="n cb">${pct(sum('bw')/Math.max(1,sum('bp')))}</td><td class="n cr">${sum('rp')}</td><td class="n cr">${pct(sum('rw')/Math.max(1,sum('rp')))}</td><td class="n">${sum('bans')}</td><td class="n cb">${sum('bb')}</td><td class="n cr">${sum('rb')}</td></tr>
-  </table>
-  </div>`;
-}
 
 /* =================================================================== match */
-PAGES.match = () => {
-  $('#page').innerHTML = `<h2>Match<span class="sp"></span><button class="btn ghost sm" id="manualBtn">Add result manually</button><button class="btn pri sm" onclick="go('newmatch')">+ New match</button></h2>
-  <div id="mpool"></div>`;
-  $('#manualBtn').onclick = () => openManual(null);
-  matchPool();
-};
 function filteredGames(){
   const f = S.ui.gf;
   const g = D().games.filter(x => {
@@ -685,97 +634,6 @@ function filteredGames(){
     if (f.ban) { const sides = f.banSide ? [f.banSide] : ['blue','red']; if (!sides.some(sd => x.bans[sd].includes(f.ban))) return false; }
     if (f.from && x.date < f.from) return false; if (f.to && x.date > f.to) return false; return true; });
   return g.sort((a,b) => (a.date + a.sid + String(a.n).padStart(2)).localeCompare(b.date + b.sid + String(b.n).padStart(2)) * (f.order === 'new' ? -1 : 1));
-}
-// Match pool: every saved game, filtered as you change the filters
-function matchPool(){
-  const f = S.ui.gf, all = filteredGames(), per = 10, pages = Math.max(1, Math.ceil(all.length / per)); if (f.page >= pages) f.page = 0;
-  const shown = all.slice(f.page * per, f.page * per + per), gs = D().games;
-  const tags = D().teams.filter(t => !t.removed).map(t => t.tag);
-  const picked = [...new Set(gs.flatMap(g => [...g.players.blue, ...g.players.red].map(p => p.hero)).filter(Boolean))].sort();
-  const banned = [...new Set(gs.flatMap(g => [...g.bans.blue, ...g.bans.red]).filter(Boolean))].sort();
-  const seg = (k, hero) => `<span class="seg" title="Side">${[['','Any'],['blue','Blue'],['red','Red']].map(([v,l]) => `<button type="button" class="${f[k]===v?'on':''} ${v ? v[0] : ''}" data-side="${k}" data-v="${v}">${l}</button>`).join('')}</span>`;
-  const sideTxt = v => v ? ` (${v === 'blue' ? 'Blue' : 'Red'})` : '';
-  const shortD = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${y}`; };
-  const chips = [
-    f.team && ['team', f.team],
-    f.pick && ['pick', 'Picked: ' + f.pick + sideTxt(f.pickSide)],
-    f.ban && ['ban', 'Banned: ' + f.ban + sideTxt(f.banSide)],
-    (f.from || f.to) && ['date', f.dateMode === '7' ? 'Last 7 days' : f.dateMode === '30' ? 'Last 30 days' : f.from && f.to ? `${shortD(f.from)} – ${shortD(f.to)}` : f.from ? 'From ' + shortD(f.from) : 'Until ' + shortD(f.to)]
-  ].filter(Boolean);
-  const draft = (g, sd) => { const pk = g.players[sd].map(p => p.hero).filter(Boolean), bn = g.bans[sd].filter(Boolean);
-    return `<span class="draft ${sd[0]}">${pk.length || bn.length ? pk.map(h => hc(h, 'sm')).join('') + (bn.length ? '<i></i>' + bn.map(h => hc(h, 'sm ban')).join('') : '') : '<span class="no">No draft</span>'}</span>`; };
-  const n = all.length, games = x => `${x} game${x === 1 ? '' : 's'}`, nPlayed = all.filter(g => g.win).length;
-  const custom = f.dateMode === 'custom' || ((f.from || f.to) && !f.dateMode);
-  // one row per match; filters on heroes keep only matches with a matching game
-  const heroF = !!(f.pick || f.ban), byMatch = {};
-  all.forEach(g => (byMatch[g.sid] = byMatch[g.sid] || []).push(g));
-  const removedN = D().series.filter(x => x.removed).length;
-  let ms = D().series.filter(x => S.ui.showRemoved || !x.removed).filter(x => {
-    if (byMatch[x.id]) return true; if (heroF) return false;
-    if (f.team && x.a !== f.team && x.b !== f.team) return false;
-    const d = x.date || ''; if (f.from && d < f.from) return false; if (f.to && d > f.to) return false; return true; });
-  ms.sort((a, b) => ((a.date || '') + a.id).localeCompare((b.date || '') + b.id) * (f.order === 'new' ? -1 : 1));
-  const mPer = 10, mPages = Math.max(1, Math.ceil(ms.length / mPer)); if (f.page >= mPages) f.page = 0;
-  const mShown = ms.slice(f.page * mPer, f.page * mPer + mPer), openM = S.ui.openM || (S.ui.openM = {});
-  const plural2 = (x, w) => `${x} ${w}${x === 1 ? '' : w === 'match' ? 'es' : 's'}`;
-  const status = x => S.live?.sid === x.id ? `<span class="mst live">● Live · G${S.live.n}</span>` : finished(x) ? '<span class="mst done">Finished</span>' : gamesOf(x.id).length ? '<span class="mst prog">In progress</span>' : '<span class="mst wait">Not started</span>';
-  const rowsFor = x => {
-    const [sa, sb] = score(x), gl = (byMatch[x.id] || []).slice().sort((a, b) => (!a.win - !b.win) || a.n - b.n), open = chips.length ? true : !!openM[x.id], live = S.live?.sid === x.id;
-    return `<tr class="mr ${open ? 'open' : ''} ${x.removed ? 'removed' : ''}" data-mx="${x.id}">
-      <td><span class="mx">▶</span></td>
-      <td><span class="mteams"><span class="${sa < sb ? 'lose' : ''}">${ini(x.a, 24)} ${esc(x.a)}</span><span class="sc">${sa} – ${sb}</span><span class="${sb < sa ? 'lose' : ''}">${esc(x.b)} ${ini(x.b, 24)}</span></span></td>
-      <td>BO${x.bo}</td><td>${niceDate(x.date)}</td><td>${status(x)}</td>
-      <td><span class="mact"><button class="btn ${live ? 'live' : 'ghost'} sm" data-enter="${x.id}">${live ? 'Open controller' : 'Open'}</button><button class="btn ghost sm" data-sm="${x.id}" aria-label="More for this match">···</button></span></td></tr>`
-      + (open ? (gl.length ? gl.map(g => `<tr class="gr" data-game="${g.id}"><td>${gameLabel(g)}</td><td colspan="2"><span class="row" style="gap:10px;flex-wrap:nowrap">${draft(g, 'blue')}<span class="dvs">vs</span>${draft(g, 'red')}</span></td>
-          <td>${g.win ? `<b>${esc(g.win)}</b> won` : '<span class="sub">Not counted</span>'}</td><td>${g.dur && g.dur !== '00:00' ? esc(g.dur) : '<span class="sub">—</span>'}</td><td></td></tr>`).join('')
-        : `<tr class="gx"><td colspan="6">No games played yet</td></tr>`) : '');
-  };
-  $('#mpool').innerHTML = `
-  <div class="frow">
-    <select class="field" id="fT" aria-label="Team">${opts(tags, f.team, 'All teams')}</select>
-    <span class="fgrp"><select class="field" id="fP" aria-label="Picked hero">${opts(picked, f.pick, 'Any picked hero')}</select>${f.pick ? seg('pickSide', f.pick) : ''}</span>
-    <span class="fgrp"><select class="field" id="fB" aria-label="Banned hero">${opts(banned, f.ban, 'Any banned hero')}</select>${f.ban ? seg('banSide', f.ban) : ''}</span>
-    <span class="fgrp"><select class="field" id="fD" aria-label="Date"><option value="">Any date</option><option value="7" ${f.dateMode==='7'?'selected':''}>Last 7 days</option><option value="30" ${f.dateMode==='30'?'selected':''}>Last 30 days</option><option value="custom" ${custom?'selected':''}>Custom range…</option></select>
-      ${custom ? `<input type="date" class="field" id="fF" value="${f.from}" aria-label="From"${f.to ? ` max="${f.to}"` : ''}><span class="sub">–</span><input type="date" class="field" id="fTo" value="${f.to}" aria-label="To"${f.from ? ` min="${f.from}"` : ''}>` : ''}</span>
-    ${chips.length ? '<button class="btn txt fclear" id="fClr">Clear all</button>' : ''}
-    <span style="flex:1"></span><button class="btn line sm" id="fExp" ${n ? '' : 'disabled'} title="Save the games in this list as an Excel file">Export</button>
-  </div>
-  ${chips.length ? `<div class="chips2">${chips.map(([k, t]) => `<span class="chip2">${esc(t)}<button data-unf="${k}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('')}</div>` : ''}
-  ${mShown.length ? `<div class="box" style="padding:0;overflow:auto"><table class="ptable"><tr><th style="width:28px"></th><th>${plural2(ms.length, 'match')} · ${games(nPlayed)}</th><th>Format</th><th class="sortable" id="fSort" title="Change order">Date ${f.order === 'new' ? '▼' : '▲'}</th><th>Status</th><th></th></tr>
-    ${mShown.map(rowsFor).join('')}</table></div>`
-    : `<div class="box empty">${D().series.length ? 'No matches match these filters.' : 'No matches yet.<br><br><button class="btn pri" onclick="go(\'newmatch\')">+ New match</button>'}</div>`}
-  <div class="pfoot">${removedN ? `<label class="switch"><button class="toggle ${S.ui.showRemoved ? 'on' : ''}" id="shR"></button> Show removed (${removedN})</label>` : ''}<span style="flex:1"></span>
-  ${mPages > 1 ? `<div class="pager" style="margin:0"><button id="pgPrev" ${f.page ? '' : 'disabled'} style="padding:0 10px">Previous</button>${Array.from({ length: mPages }, (_, i) => `<button class="${i===f.page?'on':''}" data-pgn="${i}">${i+1}</button>`).join('')}<button id="pgNext" ${f.page < mPages - 1 ? '' : 'disabled'} style="padding:0 10px">Next</button></div>` : ''}</div>`;
-  $$('#mpool tr.mr').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; const id = r.dataset.mx; openM[id] = !openM[id]; matchPool(); });
-  $$('#mpool [data-enter]').forEach(b => b.onclick = () => S.live?.sid === b.dataset.enter ? go('live') : go('matchdetail', b.dataset.enter));
-  $$('#mpool [data-sm]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = ser(b.dataset.sm); pop(b, x.removed
-    ? [{ label:'Restore match', run: () => { x.removed = false; render(); toast('Match restored'); } }]
-    : [{ label:'Remove match', danger:true, run: () => confirmBox('Remove this match?', `It is hidden from the list. Its ${gamesOf(x.id).length} games stay in the rankings.`, 'Remove', () => { x.removed = true; render(); toast('Match removed – games kept'); }) }], { right:true }); });
-  const shR = $('#shR'); if (shR) shR.onclick = () => { S.ui.showRemoved = !S.ui.showRemoved; matchPool(); };
-  const redo = () => { f.page = 0; matchPool(); };
-  const bind = (id, k, also) => $(id).onchange = e => { f[k] = e.target.value; if (also && !f[k]) f[also] = ''; redo(); };
-  bind('#fT','team'); bind('#fP','pick','pickSide'); bind('#fB','ban','banSide');
-  if ($('#fF')) { $('#fF').onchange = e => { f.from = e.target.value; f.dateMode = 'custom'; redo(); }; $('#fTo').onchange = e => { f.to = e.target.value; f.dateMode = 'custom'; redo(); }; }
-  $('#fD').onchange = e => { const v = e.target.value; f.dateMode = v;
-    if (v === '7' || v === '30') { const d = new Date(); f.to = d.toISOString().slice(0, 10); d.setDate(d.getDate() - (+v - 1)); f.from = d.toISOString().slice(0, 10); }
-    else if (v === '') { f.from = f.to = ''; }
-    redo(); };
-  $$('#mpool [data-side]').forEach(b => b.onclick = () => { f[b.dataset.side] = b.dataset.v; redo(); });
-  $$('#mpool [data-unf]').forEach(b => b.onclick = () => { const k = b.dataset.unf;
-    if (k === 'team') f.team = ''; if (k === 'pick') f.pick = f.pickSide = ''; if (k === 'ban') f.ban = f.banSide = ''; if (k === 'date') { f.from = f.to = ''; f.dateMode = ''; } redo(); });
-  if ($('#fClr')) $('#fClr').onclick = () => { S.ui.gf = { team:'', pick:'', pickSide:'', ban:'', banSide:'', from:'', to:'', dateMode:'', order:f.order, page:0 }; matchPool(); };
-  if ($('#fSort')) $('#fSort').onclick = () => { f.order = f.order === 'new' ? 'old' : 'new'; redo(); };
-  $$('[data-pgn]').forEach(b => b.onclick = () => { f.page = +b.dataset.pgn; matchPool(); });
-  if ($('#pgPrev')) { $('#pgPrev').onclick = () => { f.page--; matchPool(); }; $('#pgNext').onclick = () => { f.page++; matchPool(); }; }
-  $$('#mpool [data-game]').forEach(r => r.onclick = () => { S.ui.backTo = 'match'; go('game', r.dataset.game); });
-  $('#fExp').onclick = () => {
-    const rows = [['Date','Match','Game','Blue side','Blue picks','Blue bans','Red side','Red picks','Red bans','Winner','Duration'],
-      ...all.map(g => { const s = ser(g.sid); return [dmy(g.date), s ? `${s.a} vs ${s.b} (BO${s.bo})` : '', g.n, g.blue, g.players.blue.map(p => p.hero).filter(Boolean).join(', '), g.bans.blue.filter(Boolean).join(', '),
-        g.red, g.players.red.map(p => p.hero).filter(Boolean).join(', '), g.bans.red.filter(Boolean).join(', '), g.win || '', g.dur || '']; })];
-    const name = (S.tour?.name || 'tournament').replace(/[\\/:*?"<>|]+/g, '_') + ' - match pool.xlsx';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(xlsx([['Match pool', rows]])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('Saved ' + name);
-  };
 }
 // format can change only before the first game is played; the date can always change
 function editMatch(s){
@@ -1723,7 +1581,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
 export { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
-  ser, score, finished, nextN, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
+  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */
 export function initLegacy(){ loadReal(); render(); }
