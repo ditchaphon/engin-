@@ -12,6 +12,7 @@ const { spawn } = require('child_process');
 const PORT = +(process.env.ROV_STUDIO_PORT || 5600);
 const ROOT = __dirname;                                  // Studio UI prototype/engin-
 const PACK = path.resolve(process.env.ROV_PACK || path.join(ROOT, '..', '..')); // 2 program pack
+const DIST = path.join(ROOT, 'dist');                    // the pages, built by npm run build (React + Vite)
 const PROJECT = path.join(ROOT, 'project');              // default project (no tour)
 // One project folder per tournament: <TOURS>/<tour id>/project.json + assets/. Tournament Manager opens ?tour=<id>.
 const TOURS = path.resolve(process.env.ROV_TOURS || path.join(ROOT, 'tours'));
@@ -270,7 +271,10 @@ function serveStatic(req, res, url) {
   if (rel === '/output' || rel === '/player') rel = '/player.html';
   let file;
   if (/^\/tours\//.test(rel)) { file = path.resolve(TOURS, '.' + rel.slice(6)); if (!inside(TOURS, file)) return send(res, 403, 'Forbidden', 'text/plain'); }
-  else { file = path.resolve(ROOT, '.' + rel); if (!(file === ROOT || inside(ROOT, file))) return send(res, 403, 'Forbidden', 'text/plain'); }
+  else if (/^\/(asset|project)\//.test(rel)) { file = path.resolve(ROOT, '.' + rel); if (!inside(ROOT, file)) return send(res, 403, 'Forbidden', 'text/plain'); }
+  else { // the built pages; the source .html files in the repo folder need npm run build first
+    if (!fs.existsSync(path.join(DIST, 'index.html'))) return send(res, 503, 'The pages are not built yet. Run: npm install && npm run build', 'text/plain; charset=utf-8');
+    file = path.resolve(DIST, '.' + rel); if (!inside(DIST, file)) return send(res, 403, 'Forbidden', 'text/plain'); }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Not found', 'text/plain');
     const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';

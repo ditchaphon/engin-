@@ -1,0 +1,13 @@
+  html, body { margin:0; height:100%; overflow:hidden; background:#000; cursor:none; }
+  body.magenta { background:#f0f; } body.transparent { background:transparent; }
+  #stage { position:absolute; left:50%; top:50%; transform-origin:0 0; overflow:hidden; }
+  .lay { position:absolute; inset:0; }
+  .lay iframe { width:100%; height:100%; border:0; display:block; background:transparent; }
+  .blk { position:absolute; inset:0; background:#000; opacity:0; z-index:5; pointer-events:none; }
+  .stg { position:absolute; inset:0; z-index:6; overflow:hidden; pointer-events:none; }
+  .stg i { position:absolute; top:-10%; bottom:-10%; left:-15%; width:130%; transform:translateX(-130%) skewX(-18deg); }
+  .stg i:nth-child(1) { background:#d7ff6a; } .stg i:nth-child(2) { background:#111; left:-8%; } .stg i:nth-child(3) { background:#1d2a12; left:-1%; }
+  #hint { position:fixed; left:50%; bottom:40px; transform:translateX(-50%); z-index:10; padding:12px 20px; border-radius:10px; background:#000c; color:#fff;
+          font:600 15px system-ui, sans-serif; transition:opacity .4s; cursor:default; }
+  #hint.off { opacity:0; pointer-events:none; }
+  #hint b { color:#d7ff6a; }

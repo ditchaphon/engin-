@@ -20,48 +20,63 @@ A **clickable design prototype** of NREL Engine, a toolkit for running ROV (Aren
 
 ## Files
 
+The pages are **React + TypeScript, built with Vite** (since 21 Dec 2026). The move is staged: React draws each app's frame, and pages are converted one at a time; the rest still run as the previous page code (`legacy.js`), unchanged.
+
 | File | What it is |
 | --- | --- |
-| `index.html` | Tournament Manager + Match Controller. One file (~2,800 lines, ~310 KB): CSS, HTML, then one `<script>` |
-| `studio.html` | Overlay Studio editor (~1,800 lines, ~220 KB). Same single-file layout |
-| `renderer.js` | Overlay renderer shared by Studio, `output.html` and `player.html` (exposed as `window.OverlayRenderer`) |
-| `output.html`, `player.html` | Clean on-air output for OBS (Browser Source) |
-| `server.js` | Local Node server (no dependencies), port 5600: serves files and the `api/...` routes in SYSTEM-DOC section 8 |
-| `sw.js`, `web.js` | Web version (GitHub Pages): `sw.js` is a service worker that answers the same `api/...` calls inside the browser (IndexedDB); `web.js` registers it only when the page is not served by `server.js` |
-| `pick.ps1`, `start-studio.bat` | Windows-only helpers: native file picker, double-click launcher |
+| `index.html`, `studio.html`, `player.html`, `output.html` | Vite entry pages (head + `<div id="root">`). Same URLs as before |
+| `src/tm/` | Tournament Manager + Match Controller. `main.tsx` (entry), `App.tsx` (sidebar, header, live bar, modal layer, toast), `store.ts` (state `S`, `bump()`, `lib`), `util.ts` (pure helpers), `pages/` (pages that are React components), `legacy.js` (every page not converted yet, ~1,800 lines), `styles.css` |
+| `src/studio/` | Overlay Studio. `App.tsx` (the frame), `legacy.js` (the editor, ~1,170 lines, not converted yet), `styles.css` |
+| `src/player/main.tsx`, `src/output/main.tsx` | Clean on-air output for OBS (Browser Source / Window Capture). React components |
+| `src/shared/renderer.js` | Overlay renderer shared by Studio, output and player (ES module, typed by `renderer.d.ts`). The build also makes `dist/renderer.js`, a plain script that sets `window.OverlayRenderer` for other systems |
+| `server.js` | Local Node server (no dependencies), port 5600: serves the built pages from `dist/`, `asset/` and `project/` from the repo folder, and the `api/...` routes in SYSTEM-DOC section 8 |
+| `public/sw.js`, `public/web.js` | Web version (GitHub Pages): `sw.js` is a service worker that answers the same `api/...` calls inside the browser (IndexedDB); `web.js` registers it only when the page is not served by `server.js`. Copied as they are into `dist/` |
+| `.github/workflows/pages.yml` | Builds and deploys the web version to GitHub Pages (with `asset/` and `project/program.json`) |
+| `pick.ps1`, `start-studio.bat` | Windows-only helpers: native file picker, double-click launcher (builds the pages on first start) |
 | `asset/` | Hero, item, ban and card pictures (`asset/heroes.json` lists them) |
 | `project/program.json` | Sample on-air state used by the player |
 
-The big HTML files are not split into modules. **Find code by searching for these names, not by line number** (line numbers change):
+**Find code by searching for these names, not by line number** (line numbers change):
 
-**`index.html`**
-- State and navigation: `const S = {`, `const D = ()` (current tournament), `function go(`, `function render(`, `const PAGES = {}`
-- One function per page: `PAGES.tours`, `PAGES.dashboard`, `PAGES.match`, `PAGES.newmatch`, `PAGES.matchdetail`, `PAGES.game`, `PAGES.manual`, `PAGES.teams`, `PAGES.teamdetail`, `PAGES.detasset`, `PAGES.ovasset`, `PAGES.settings`, `PAGES.live` (Match Controller)
-- UI helpers: `function modal(`, `function closeModal(`, `function toast(`
+**Tournament Manager (`src/tm/`)**
+- State: `export const S` in `store.ts`. Change `S`, then call `render()` (legacy.js), which calls `bump()`; React then redraws the shell and the React pages from `S`
+- Navigation: `function go(`, `function render(`, `function goBack(`, `function allTours(` (legacy.js); `const D = ()` (current tournament); `PARENT` (util.ts)
+- React pages: `REACT_PAGES` in `pages/index.ts` (now: `tours` → `pages/Tours.tsx`). A React page has a `Body` and optional header `Actions`
+- Pages not converted yet: `const PAGES = {}` in legacy.js: `PAGES.dashboard`, `PAGES.match`, `PAGES.newmatch`, `PAGES.matchdetail`, `PAGES.game`, `PAGES.manual`, `PAGES.teams`, `PAGES.teamdetail`, `PAGES.detasset`, `PAGES.ovasset`, `PAGES.settings`, `PAGES.live` (Match Controller). They write `#page` with innerHTML
+- Legacy functions that React calls: the `Lib` interface in `store.ts`, filled at the end of legacy.js (`Object.assign(lib, …)`)
+- UI helpers: `function modal(`, `function closeModal(`, `function toast(`, `function pop(` (legacy.js)
 - Name matching: `const normName` (heroes, items, clips), `const ignKey` (players), `function nearEntry(`, `CLIP_SUFFIX`
 - Team / player import: `function openTeamImport(`, `async function teamImportReview(`, `async function readXlsx(`, `function photoSet(`, `function xlsx(` (writes the template), `TEAM_SAMPLE`
 - Player photos: `function cropPhoto(` (frame + save 600 × 600), `PHOTO_HINT`
 - Mock data (never on air in the real app): `function mockSnap(`, `function sampleTour(`
 
-**`studio.html`** (sections start with `// ----------` comments)
+**Overlay Studio (`src/studio/legacy.js`)** (sections start with `// ----------` comments)
 - State: `const S={pages:` ; templates: `const TEMPLATES=` ; first-open dialog: `function startWith(`
 - Panels: `function renderStage(`, `function renderIns(` (Properties), `// ---------- layers panel`, `// ---------- element transitions with events` (`EVFX`)
 - Colour picker: `// ---------- colour picker`, `function mountInlineCP(`
 - Save / load: `async function save(`, `async function boot(`
 
-**`renderer.js`**: `function fxFrames(` (event transitions), `applyAnim`, `resolve` (data binding), exported object at the end of the file.
+**`src/shared/renderer.js`**: `function fxFrames(` (event transitions), `applyAnim`, `resolve` (data binding), `export const OverlayRenderer` at the end of the file.
+
+### Converting a page to React
+
+1. Write `src/tm/pages/<Name>.tsx` with the same markup (classes, ids, `data-*`, wording) as the `PAGES.<name>` function; read state from `S` with `useS()`, call legacy functions through `lib`.
+2. Add it to `REACT_PAGES` and delete `PAGES.<name>` (and helpers only it used) from legacy.js.
+3. Check the page against the old one: same DOM, same behaviour, no console errors.
 
 ## Run and check
 
 ```
-node server.js            # then open http://127.0.0.1:5600/  (Overlay Studio: /studio.html)
+npm install               # once
+npm run build             # type-check, then build the pages into dist/
+ROV_PACK="$PWD" node server.js   # then open http://127.0.0.1:5600/  (Overlay Studio: /studio.html)
 ```
 
-- Node.js only; there is no `npm install`, no build step and no test suite.
+- `npm run dev`: Vite dev server with hot reload at http://localhost:5173/; it sends `api/` and `tours/` to `server.js` (start that too, port 5600 or `ROV_STUDIO_PORT`).
+- `server.js` serves `dist/`; without a build it answers "The pages are not built yet". Rebuild after every change you want to see on port 5600.
 - Hero pictures come from `asset/`. Start with `ROV_PACK="$PWD" node server.js` so the server finds them from the repo folder.
 - Other settings: `ROV_STUDIO_PORT` (port), `ROV_TOURS` (tournament folders, default `./tours`, git-ignored).
-- Quick syntax check after editing a page script:
-  `node -e "const s=require('fs').readFileSync('index.html','utf8');new Function(s.match(/<script>([\s\S]*)<\/script>\s*<\/body>/)[1]);console.log('ok')"`
+- `npm run typecheck` checks the TypeScript files. `legacy.js` files are not type-checked yet, and they are ES modules (strict mode): no implicit globals, no duplicate function names.
 - Then check in a browser at 1440 × 900 (and 1280 × 800): no console errors, nothing overflows, the flow you changed works end to end. SYSTEM-DOC section 11 is the acceptance checklist.
 - On GitHub Pages the app runs through `sw.js`. Test locally with `server.js`.
 
@@ -73,4 +88,5 @@ node server.js            # then open http://127.0.0.1:5600/  (Overlay Studio: /
 - **Design principles** (SYSTEM-DOC section 1): every button is always visible (nothing appears only on hover, except videos playing); no persistent "not connected" banners; problems are shown where they happen with a way to fix them; review steps change no data until the user confirms; nothing mock ever shows on the real output.
 - **On-screen text is English**; dates on screen are written `18 Dec 2026` (exports may use `dd/mm/yyyy`).
 - Use the colours, type and components in SYSTEM-DOC section 9 (CSS variables); do not add new colours ad hoc.
-- Keep it dependency-free plain HTML/CSS/JS unless the team decides otherwise.
+- **React + TypeScript + Vite** (team decision, 21 Dec 2026). New UI is React components in `.tsx`; do not add new innerHTML pages to `legacy.js`. Keep runtime dependencies to `react` and `react-dom` unless the team decides otherwise; `server.js` stays dependency-free.
+- `player.html`, `output.html` and `dist/renderer.js` are used by OBS and other systems: keep their URLs, query parameters and `postMessage` messages unchanged (docs/INTEGRATION.md).

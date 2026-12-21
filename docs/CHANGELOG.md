@@ -3,6 +3,15 @@
 What changed in the prototype, newest first. Each entry says what to build differently in the real app.
 Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are in [UX-REVIEW.md](UX-REVIEW.md) (item numbers in brackets).
 
+## 2026-12-21
+
+### Repo: React + TypeScript (Vite)
+- **The prototype is now built with React + TypeScript and Vite.** Screens, wording, CSS and behaviour are unchanged; page URLs (`/`, `studio.html`, `player.html`, `output.html`, `renderer.js`), query parameters, `postMessage` messages and `api/...` calls are the same.
+- **Staged move**: React draws the Tournament Manager shell (sidebar, header, live bar, ☰ drawer, modal layer, toast), the Tournament list page, the Overlay Studio frame, the player and the clean output window. The other pages and the Studio editor still run as the previous page code (`src/tm/legacy.js`, `src/studio/legacy.js`) inside React, to be converted page by page.
+- **Run**: `npm install`, `npm run build`, then `node server.js` (serves `dist/`). `npm run dev` gives hot reload and sends `api/` to `server.js`. `start-studio.bat` builds on first start.
+- **Web version**: GitHub Pages is now built and deployed by `.github/workflows/pages.yml`; set Pages › Source to GitHub Actions once. `sw.js` and `web.js` moved to `public/`.
+- **Other systems** that load `renderer.js` with a `<script>` tag get the same `window.OverlayRenderer` from the build.
+
 ## 2026-12-18
 
 ### Match Controller (SYSTEM-DOC 4.5)

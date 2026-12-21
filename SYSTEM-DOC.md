@@ -4,9 +4,10 @@ This document describes the system as designed in the finished prototype (this r
 Read it alongside the prototype: every screen and behavior described here is taken from it.
 
 - Prototype on the web: https://ditchaphon.github.io/engin-/
-- Run locally: `node server.js`, then open http://127.0.0.1:5600/ (or double-click `start-studio.bat`)
+- Run locally: `npm install`, `npm run build`, then `node server.js` and open http://127.0.0.1:5600/ (or double-click `start-studio.bat`, which builds on first start)
+- Built with React + TypeScript (Vite). The move is staged: React draws each app's frame and the Tournament list; the other pages still run as the previous page code inside it, with the same screens and behaviour
 - Related documents: [INTEGRATION.md](docs/INTEGRATION.md) (how Overlay Studio connects to the main system), [UX-REVIEW.md](docs/UX-REVIEW.md) (UX review results and design rationale), [CHANGELOG.md](docs/CHANGELOG.md) (what changed, newest first)
-- Last updated: 14 Dec 2026
+- Last updated: 21 Dec 2026
 - Thai version: [SYSTEM-DOC.th.md](docs/SYSTEM-DOC.th.md)
 
 ---
@@ -40,12 +41,12 @@ Many data sources, however, are mock data. Developers must replace them with the
 
 | App | Prototype file | Role |
 | --- | --- | --- |
-| **Tournament Manager (TM)** | `index.html` | Data hub: tournaments, teams, matches, game results, asset library, and the **Match Controller** used to run live games |
-| **Overlay Studio** | `studio.html` | Opens in its own window. Designs overlay graphics scene by scene and binds them to Detect data |
+| **Tournament Manager (TM)** | `index.html` (`src/tm/`) | Data hub: tournaments, teams, matches, game results, asset library, and the **Match Controller** used to run live games |
+| **Overlay Studio** | `studio.html` (`src/studio/`) | Opens in its own window. Designs overlay graphics scene by scene and binds them to Detect data |
 | **Detection Studio** | (separate app, not in this repo) | Reads the game screen and sends snapshot JSON to TM and the renderer |
-| **Output / Player** | `output.html`, `player.html`, `renderer.js` | Display pages for OBS: show only the on-air scene, background per Settings |
-| **Local server** | `server.js`, `pick.ps1` | Serves files, reads tournament and asset folders, opens Windows file pickers |
-| **Web version** | `sw.js`, `web.js` | Lets the prototype run on GitHub Pages by emulating the API with a Service Worker + IndexedDB |
+| **Output / Player** | `output.html`, `player.html` (`src/output/`, `src/player/`), `renderer.js` (`src/shared/`) | Display pages for OBS: show only the on-air scene, background per Settings |
+| **Local server** | `server.js`, `pick.ps1` | Serves the built pages (`dist/`) and the `asset/` and `project/` files, reads tournament and asset folders, opens Windows file pickers |
+| **Web version** | `public/sw.js`, `public/web.js` | Lets the prototype run on GitHub Pages by emulating the API with a Service Worker + IndexedDB. Built and deployed by `.github/workflows/pages.yml` |
 
 Relationship: TM owns all data (teams, players, picture and video library). Overlay Studio stores no assets of its own; it receives them from TM through `OverlayRenderer.setAssets(heroes, items)` (see [INTEGRATION.md](docs/INTEGRATION.md)).
 
@@ -530,6 +531,8 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | `/api/tm/reveal` | POST `{path}` | Opens the tournament folder in File Explorer |
 | `/api/tm/detect` | GET | Detection Studio status (scenes, profile) from `NREL/control/detect_status.json` |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | Used by Overlay Studio and the player; see [INTEGRATION.md](docs/INTEGRATION.md) |
+
+Pages: `/`, `/studio.html`, `/player.html` (also `/player`, `/output`), `/output.html` and `/renderer.js` come from the build in `dist/` (`npm run build`); `/asset/…`, `/project/…` and `/tours/…` come from the repo and tournament folders. The URLs did not change with the move to React.
 
 **Needed in the real app**: routes that write tournament data (teams, series, games, tournament) and asset bundles to disk. The prototype has none.
 **Security**: in the prototype, `/api/tm/media` reads any file on the machine by extension. The real app should restrict it to folders the user has chosen.

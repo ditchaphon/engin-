@@ -6,9 +6,10 @@ English version: [SYSTEM-DOC.md](../SYSTEM-DOC.md)
 อ่านคู่กับ prototype ที่รันได้ทันที เพราะหน้าตาและพฤติกรรมในเอกสารนี้อ้างอิงจาก prototype ทั้งหมด
 
 - Prototype บนเว็บ: https://ditchaphon.github.io/engin-/
-- รันในเครื่อง: `node server.js` แล้วเปิด http://127.0.0.1:5600/ (หรือดับเบิลคลิก `start-studio.bat`)
+- รันในเครื่อง: `npm install`, `npm run build` แล้ว `node server.js` และเปิด http://127.0.0.1:5600/ (หรือดับเบิลคลิก `start-studio.bat` ซึ่ง build ให้เองตอนเปิดครั้งแรก)
+- สร้างด้วย React + TypeScript (Vite) แบบย้ายทีละขั้น: React วาดโครงของแต่ละแอปและหน้ารายการทัวร์ หน้าอื่นยังรันด้วยโค้ดหน้าเดิมอยู่ข้างใน หน้าจอและพฤติกรรมเหมือนเดิม
 - เอกสารที่เกี่ยวข้อง: [INTEGRATION.md](INTEGRATION.md) (การเชื่อม Overlay Studio กับระบบหลัก), [UX-REVIEW.md](UX-REVIEW.md) (ผลรีวิว UX และเหตุผลของการออกแบบ), [CHANGELOG.md](CHANGELOG.md) (รายการสิ่งที่เปลี่ยน ใหม่สุดอยู่บน)
-- อัปเดตล่าสุด: 14 Dec 2026
+- อัปเดตล่าสุด: 21 Dec 2026
 
 ---
 
@@ -41,12 +42,12 @@ Prototype นี้เป็น **งานออกแบบ** หน้าต�
 
 | แอป | ไฟล์ใน prototype | หน้าที่ |
 | --- | --- | --- |
-| **Tournament Manager (TM)** | `index.html` | ศูนย์กลางข้อมูล: ทัวร์นาเมนต์ ทีม แมตช์ ผลเกม คลัง asset และ **Match Controller** ที่ใช้คุมเกมสด |
-| **Overlay Studio** | `studio.html` | เปิดเป็นหน้าต่างแยก ออกแบบกราฟิก overlay ทีละ scene ผูกข้อมูลจาก Detect |
+| **Tournament Manager (TM)** | `index.html` (`src/tm/`) | ศูนย์กลางข้อมูล: ทัวร์นาเมนต์ ทีม แมตช์ ผลเกม คลัง asset และ **Match Controller** ที่ใช้คุมเกมสด |
+| **Overlay Studio** | `studio.html` (`src/studio/`) | เปิดเป็นหน้าต่างแยก ออกแบบกราฟิก overlay ทีละ scene ผูกข้อมูลจาก Detect |
 | **Detection Studio** | (แอปแยก ไม่อยู่ใน repo) | อ่านภาพเกมแล้วส่ง snapshot JSON ให้ TM และ renderer |
-| **Output / Player** | `output.html`, `player.html`, `renderer.js` | หน้าแสดงผลสำหรับ OBS: แสดงเฉพาะ scene ที่ขึ้นจอ พื้นหลังตาม Settings |
-| **Local server** | `server.js`, `pick.ps1` | เสิร์ฟไฟล์ อ่านโฟลเดอร์ทัวร์และ asset เปิดหน้าต่างเลือกไฟล์ของ Windows |
-| **Web version** | `sw.js`, `web.js` | ให้ prototype รันบน GitHub Pages ได้ โดยจำลอง API ด้วย Service Worker + IndexedDB |
+| **Output / Player** | `output.html`, `player.html` (`src/output/`, `src/player/`), `renderer.js` (`src/shared/`) | หน้าแสดงผลสำหรับ OBS: แสดงเฉพาะ scene ที่ขึ้นจอ พื้นหลังตาม Settings |
+| **Local server** | `server.js`, `pick.ps1` | เสิร์ฟหน้าที่ build แล้ว (`dist/`) และไฟล์ใน `asset/` กับ `project/` อ่านโฟลเดอร์ทัวร์และ asset เปิดหน้าต่างเลือกไฟล์ของ Windows |
+| **Web version** | `public/sw.js`, `public/web.js` | ให้ prototype รันบน GitHub Pages ได้ โดยจำลอง API ด้วย Service Worker + IndexedDB build และ deploy ด้วย `.github/workflows/pages.yml` |
 
 ความสัมพันธ์: TM เป็นเจ้าของข้อมูลทั้งหมด (ทีม ผู้เล่น คลังรูปและวิดีโอ) Overlay Studio ไม่เก็บ asset เอง แต่ได้รับจาก TM ผ่าน `OverlayRenderer.setAssets(heroes, items)` (ดู INTEGRATION.md)
 
@@ -531,6 +532,8 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | `/api/tm/reveal` | POST `{path}` | เปิดโฟลเดอร์ทัวร์ใน File Explorer |
 | `/api/tm/detect` | GET | สถานะ Detection Studio (scenes, profile) จาก `NREL/control/detect_status.json` |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | ของ Overlay Studio และ player ดู INTEGRATION.md |
+
+หน้า: `/`, `/studio.html`, `/player.html` (หรือ `/player`, `/output`), `/output.html` และ `/renderer.js` มาจากไฟล์ที่ build แล้วใน `dist/` (`npm run build`) ส่วน `/asset/…`, `/project/…` และ `/tours/…` มาจากโฟลเดอร์ repo และโฟลเดอร์ทัวร์ URL ทั้งหมดเหมือนเดิมหลังย้ายไป React
 
 **ที่ต้องเพิ่มในแอปจริง**: route เขียนข้อมูลทัวร์ (teams, series, games, tournament) และ asset bundle ลงดิสก์ ซึ่ง prototype ยังไม่มี
 **ความปลอดภัย**: `/api/tm/media` ใน prototype อ่านไฟล์ได้ทุกที่ตามนามสกุล แอปจริงควรจำกัดเฉพาะโฟลเดอร์ที่ผู้ใช้เลือกไว้

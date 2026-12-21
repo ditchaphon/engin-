@@ -1,5 +1,5 @@
 /* ROV overlay renderer — shared by the designer (studio.html) and any player that shows the graphics on air.
- * Plain script, no build step. Exposes window.OverlayRenderer.
+ * ES module. The build also makes renderer.js (a plain script that sets window.OverlayRenderer) for other systems.
  *
  * Inputs
  *   layout : the project file the designer saves (project/project.json): {width,height,pages:[{id,name,dur,els:[...]}],heroes,items}
@@ -11,8 +11,6 @@
  *   const p = OverlayRenderer.createPlayer(document.getElementById('host'));
  *   p.setLayout(projectJson); p.setSnapshot(detectJson); p.show('Bottom player cards', {animate:true});
  */
-(function (g) {
-'use strict';
 const VERSION = '1.0.0';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rgba = (h, a) => { const n = parseInt(String(h || '#FFFFFF').slice(1, 7), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -291,5 +289,4 @@ function createPlayer(host, opts = {}) {
   return api;
 }
 
-g.OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };
-})(window);
+export const OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };

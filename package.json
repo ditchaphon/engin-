@@ -1,0 +1,24 @@
+{
+  "name": "nrel-engine",
+  "private": true,
+  "version": "0.2.0",
+  "description": "NREL Engine design prototype: Tournament Manager, Match Controller, Overlay Studio and the on-air player (React + Vite + TypeScript)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && vite build --config vite.renderer.config.mts",
+    "typecheck": "tsc --noEmit",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}
