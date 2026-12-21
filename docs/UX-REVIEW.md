@@ -95,6 +95,8 @@
 | 52 | Match Controller › Header, Detection | End & save กลับมาหน้าตาเหมือนเดิม (ไม่จางตอนล็อก กดก่อนเจอ Summary จะขึ้น toast แทน) ชี้ Start detect เป็นสีเขียว ชี้ End & save เป็นสีแดง เพื่อบอกว่าปุ่มไหนเริ่ม ปุ่มไหนจบ |
 | 53 | Detection Asset, Overlays Asset › Profile | เอาป้ายเขียว "… uses this profile" ออก เพราะเป็นสถานะปกติที่ไม่ต้องบอก เหลือแค่ป้ายส้ม + ปุ่ม Use เมื่อแอปที่เปิดอยู่ใช้ profile อื่น |
 | 54 | Detection Asset, Overlays Asset › Layout | รวมกรอบ profile กับรายการ bundle เป็นแถบเดียวด้านบน bundle เป็นแท็บเรียงแถว เนื้อหา bundle ได้ความกว้างเต็มหน้า (เดิมเสียคอลัมน์ซ้าย 250 px ให้รายการ bundle) |
+| 55 | Match Controller › Detection | ชี้ Stop detect เป็นสีแดง (Start detect ยังเป็นสีเขียว) ให้สีบอกว่าปุ่มนี้หยุดการทำงาน |
+| 56 | ทั้งแอป › Responsive | จอแคบ ≤ 900 px Sidebar เป็นเมนูพับ ☰ มือถือ ≤ 640 px จัดเป็นคอลัมน์เดียว จอ Preview / Output เรียงบนล่าง ปุ่ม Output เต็มแถว หน้าจอ desktop ไม่เปลี่ยน |
 
 ## ข้อเสนอที่ยังเหลือ
 

@@ -63,6 +63,10 @@ Relationship: TM owns all data (teams, players, picture and video library). Over
   - Settings at the bottom
 - **Header**: ← button (goes to the parent page, per the `PARENT` table), tournament name in green (`S.tour.name`, truncated with … when long)
 - **Live bar**: while a game is live, every page shows a `Live · …` bar with a clock and an "Open controller" button
+- **Responsive**: designed for 1440 × 900 and 1280 × 800, and also works on tablets and phones
+  - ≤ 1100 px: the Detection steps wrap onto a second line
+  - ≤ 900 px: the sidebar becomes a drawer opened by **☰** in the header (closes on a page pick, a click outside, or Esc); the page uses the full width
+  - ≤ 640 px: one column. Preview sits above Output; Output fills the bottom row under Transition; Settings rows stack; team cards are two per row; the live bar shows only the dot and **Open controller**; wide tables scroll sideways
 
 ### 3.2 Page map
 

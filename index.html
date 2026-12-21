@@ -137,8 +137,9 @@ td.cb{background:#9cc3ff0d}td.cr{background:#ffa3ae0d}th.cb{color:var(--blue);bo
 .tm-act{margin-left:auto;display:flex;gap:10px;align-items:center}
 .btn .bi{width:15px;height:15px;flex:none}
 .btn.line{background:transparent;border:1px solid #4a4a4a;color:var(--ink)}.btn.line:hover{border-color:#777;background:#ffffff08;filter:none}
-/* hover hints: Start detect turns green, End & save turns red */
+/* hover hints: Start detect turns green; Stop detect and End & save turn red */
 #tDet:hover{border-color:var(--acc);color:var(--acc);background:none;filter:none}
+#tDet.ghost:hover{border-color:var(--red);color:var(--red)}
 #endSave:hover{border-color:var(--red);color:var(--red);background:none;filter:none}
 .tm .srch{height:36px;width:240px;background:#1d1d1d;border:1px solid #3a3a3a;border-radius:6px;padding:0 12px 0 34px;color:var(--ink);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239a9a9a' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px 50%;background-size:14px}
@@ -849,6 +850,44 @@ video.pth{display:block}
 .simrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #333}.simrow:first-of-type{border-top:0}
 .simrow .simt{flex:1;min-width:0}.simrow .simt b{display:block;font-size:14px}.simrow .simt span{font-size:12px}
 .simrow .simgo{font-size:12px}
+
+/* ---------- responsive ---------- */
+.menub{display:none;border:0;background:none;color:#fff;font-size:22px;line-height:1;padding:6px;border-radius:6px;flex:none}.menub:hover{background:#262626}
+.sidescrim{display:none}
+@media (max-width:1100px){
+  .detbar .dsteps{min-width:0;flex-wrap:wrap;row-gap:6px}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;left:0;top:0;bottom:0;width:250px;z-index:60;transform:translateX(-102%);transition:transform .2s ease}
+  .app.navopen .side{transform:none;box-shadow:8px 0 24px #000a}
+  .app.navopen .sidescrim{display:block;position:fixed;inset:0;background:#0009;z-index:59}
+  .menub{display:block}.app.home .menub{display:none}
+  .hd{padding:0 14px;gap:10px;height:60px}
+  .view{padding:16px 16px 60px}
+  .ctl-top{margin:-16px -16px 14px;padding:12px 16px;top:-16px}
+}
+@media (max-width:640px){
+  .hd h1{font-size:20px}
+  .livebar #lbTxt,.livebar .clk{display:none}.livebar{padding:0 6px;flex:none;gap:8px}.livebar button{padding:0 8px}
+  .tcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tgrid,.tm-grid{grid-template-columns:minmax(0,1fr)}
+  .row:has(> .tcard){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}.tcard{width:auto;height:170px}
+  .ctl-top{flex-wrap:wrap;row-gap:10px}
+  .ctl-st{flex-wrap:wrap}
+  .detbar .dact{width:100%}.detbar .dact .btn:first-child{flex:1}
+  .detbar .dstep:not(:last-child)::after{display:none}
+  .detbar .dsteps{gap:4px 12px}
+  .mon{grid-template-columns:minmax(0,1fr)}.monarrow{transform:rotate(90deg)}
+  .txbot{flex-wrap:wrap}.txbot .outbtn{min-width:0;flex:1 1 100%}
+  .setrow{grid-template-columns:minmax(0,1fr);gap:8px}
+  .seg{flex-wrap:wrap}
+  .crop{grid-template-columns:minmax(0,1fr)}
+  .folder span em{display:none}
+  .abar-sep{display:none}.abar-p{flex-wrap:wrap}.abar-p .field{width:100%!important}
+  .modal{padding:18px;max-width:calc(100vw - 20px)}
+  h2{font-size:19px}
+  #page table{display:block;max-width:100%;overflow-x:auto}
+}
 </style>
 </head>
 <body>
@@ -873,9 +912,11 @@ video.pth{display:block}
     <div class="sp"></div>
     <div class="tourOnly"><button class="nav" data-go="settings"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M7 0h2l.4 2.1 1.5.6 1.8-1.2 1.4 1.4-1.2 1.8.6 1.5L16 7v2l-2.1.4-.6 1.5 1.2 1.8-1.4 1.4-1.8-1.2-1.5.6L9 16H7l-.4-2.1-1.5-.6-1.8 1.2-1.4-1.4 1.2-1.8-.6-1.5L0 9V7l2.1-.4.6-1.5-1.2-1.8 1.4-1.4 1.8 1.2 1.5-.6zm1 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Settings</span></button></div>
   </aside>
+  <div class="sidescrim" id="sideScrim"></div>
   <main>
     <header class="hd">
       <button class="logo hlogo" id="hLogo" title="NREL Engine" tabindex="-1"><svg class="mk" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="miter" aria-hidden="true"><path d="M2.5 8V37.5H12V24.5L25 37.5"/><path d="M37.5 32V2.5H28V15.5L15 2.5"/><path d="M6.5 2.5 37.5 33.5M2.5 6.5 33.5 37.5"/></svg><span class="lt"><b>NREL</b><b>ENGINE</b></span></button>
+      <button class="menub" id="menuB" aria-label="Menu" aria-expanded="false">☰</button>
       <button class="back" id="back" aria-label="Back">←</button>
       <h1 id="title"></h1>
       <div class="sp"></div>
@@ -1027,6 +1068,12 @@ function go(p, detail){
   if (teamDirty() && !(p === 'teamdetail' && (detail === undefined || detail === S.detail))) return confirmBox('Leave without saving?', `${S.tdraft.isNew ? `The new team <b>${esc(S.tdraft.t.name || '')}</b> is not created yet.` : `Your changes to <b>${esc(S.tdraft.t.name || S.tdraft.t.tag)}</b> are not saved.`}`, S.tdraft.isNew ? 'Discard team' : 'Discard changes', () => { S.tdraft = null; go(p, detail); }, true);
   if (p !== S.page) S.tsaveErr = null; S.page = p; if (detail !== undefined) S.detail = detail; closePop(); render(); $('#view').scrollTop = 0; }
 $$('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go, null); });
+/* small screens: the sidebar is a drawer opened by the menu button */
+const navOpen = on => { $('#app').classList.toggle('navopen', on); $('#menuB').setAttribute('aria-expanded', on); };
+$('#menuB').onclick = () => navOpen(!$('#app').classList.contains('navopen'));
+$('#sideScrim').onclick = () => navOpen(false);
+$('.side').addEventListener('click', e => { if (e.target.closest('.nav, .logo')) navOpen(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#app').classList.contains('navopen')) navOpen(false); });
 $('#logo').onclick = $('#allTours').onclick = () => { if (S.live) return toast('End or close the live game first'); if (teamDirty()) return go('tours'); S.tour = null; go('tours'); };
 $('#lbGo').onclick = () => go('live');
 const PARENT = { matchdetail:'match', newmatch:'match', game:'match', manual:'match', teamdetail:'teams' };
