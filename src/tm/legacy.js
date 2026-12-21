@@ -777,35 +777,6 @@ function matchPool(){
     toast('Saved ' + name);
   };
 }
-PAGES.matchdetail = () => {
-  const s = ser(S.detail) || D().series[0]; if (!s) return go('match'); S.detail = s.id;
-  const [a,b] = score(s), done = finished(s), next = nextN(s.id), live = S.live?.sid === s.id, played = playedOf(s.id).length, need = Math.ceil(s.bo / 2);
-  const st = live ? `<span class="mst live">● Live · Game ${S.live.n}</span>` : done ? '<span class="mst done">Finished</span>' : played ? '<span class="mst prog">In progress</span>' : '<span class="mst wait">Not started</span>';
-  const acts = live ? `<button class="btn live" onclick="go('live')">● Open controller</button>`
-    : done ? '' : `<button class="btn ghost sm" id="addM">Add game by hand</button><button class="btn pri" id="sg" ${S.live ? 'disabled title="Another game is live"' : ''}>Set up game ${next} ›</button>`;
-  const gl = gamesOf(s.id).slice().sort((x, y) => (!x.win - !y.win) || x.n - y.n);
-  $('#page').innerHTML = `<h2>${esc(s.a)} vs ${esc(s.b)} ${st}<span class="sp"></span>${acts}<button class="btn ghost sm" id="mdMore" aria-label="More for this match" aria-haspopup="menu">···</button></h2>
-  <div class="sb">
-    <div class="sb-t ${a < b && done ? 'lose' : ''}">${ini(s.a, 52)}<b>${esc(s.a)}</b></div>
-    <div class="sb-s">${a}<i>–</i>${b}</div>
-    <div class="sb-t r ${b < a && done ? 'lose' : ''}"><b>${esc(s.b)}</b>${ini(s.b, 52)}</div>
-  </div>
-  <div class="sb-meta">BO${s.bo} · First to ${need} win${need === 1 ? '' : 's'} · ${niceDate(s.date) || 'No date'}</div>
-  <h3 style="margin-top:26px">Games</h3>
-  ${gl.length ? `<div class="box" style="padding:0;overflow:auto"><table class="ptable"><tr><th>Game</th><th>Blue</th><th>Red</th><th>Draft</th><th>Winner</th><th>Time</th></tr>
-    ${gl.map(g => `<tr class="pr" data-game="${g.id}"><td>${g.win ? 'Game ' + g.n : '<span class="sub">Unfinished</span>'}</td><td class="tblue"><b>${esc(g.blue)}</b></td><td class="tred"><b>${esc(g.red)}</b></td>
-      <td><span class="chips">${[...g.players.blue, ...g.players.red].map(p => p.hero).filter(Boolean).map(h => hc(h,'sm')).join('') || '<span class="sub">No draft</span>'}</span></td>
-      <td>${g.win ? `<b>${esc(g.win)}</b> won` : '<span class="sub">Not counted</span>'} ${g.edited ? '<span class="tag hand">edited</span>' : ''}</td><td>${g.dur && g.dur !== '00:00' ? esc(g.dur) : '<span class="sub">—</span>'}</td></tr>`).join('')}</table></div>`
-    : '<p class="sub" style="margin:0">No games played yet.</p>'}`;
-  const sg = $('#sg'); if (sg) sg.onclick = () => setupGame(s.id);
-  const am = $('#addM'); if (am) am.onclick = () => openManual(null, s.id);
-  $('#mdMore').onclick = e => { e.stopPropagation(); pop($('#mdMore'), [
-    { label:'Edit match', icon:'edit', run: () => editMatch(s) },
-    { label: s.removed ? 'Restore match' : 'Remove match', danger: !s.removed, run: () => s.removed
-      ? (s.removed = false, render(), toast('Match restored'))
-      : confirmBox('Remove this match?', `It is hidden from the list. Its ${gamesOf(s.id).length} games stay in the rankings.`, 'Remove', () => { s.removed = true; go('match'); toast('Match removed – games kept'); }) }], { right:true }); };
-  $$('[data-game]').forEach(r => r.onclick = () => { S.ui.backTo = 'matchdetail'; go('game', r.dataset.game); });
-};
 // format can change only before the first game is played; the date can always change
 function editMatch(s){
   const played = playedOf(s.id).length;
@@ -819,20 +790,6 @@ function editMatch(s){
 }
 
 /* game detail */
-PAGES.game = () => {
-  const g = D().games.find(x => x.id === S.detail); if (!g) return go('match'); const s = ser(g.sid);
-  const all = [...g.players.blue, ...g.players.red], hasSpell = all.some(p => p.spell), hasEnch = all.some(p => p.ench);
-  const side = sd => `<div class="box gside ${g.win === g[sd] ? 'won' : ''}"><div class="gside-h"><h3 class="${sd==='blue'?'tblue':'tred'}">${sd} · ${esc(g[sd])}</h3>${g.win === g[sd] ? '<span class="tag win">Won</span>' : ''}
-      <span class="sp"></span><span class="sub">Bans</span><span class="row" style="gap:4px;flex-wrap:nowrap">${g.bans[sd].map(b => hc(b,'sm ban')).join('')}</span></div>
-    <table class="ptable"><tr><th></th><th>Player</th><th>Hero</th><th class="n">K/D/A</th><th class="n">Gold</th><th class="n">Score</th>${hasSpell ? '<th>Spell</th>' : ''}${hasEnch ? '<th>Ench.</th>' : ''}<th>Items</th></tr>
-    ${g.players[sd].map(p => `<tr><td class="sub">${roleL(p.role)}</td><td><b>${esc(p.name)}</b></td><td><span class="row" style="gap:6px;flex-wrap:nowrap">${hc(p.hero,'sm')}${esc(p.hero)}</span></td><td class="n">${p.k}/${p.d}/${p.a}</td><td class="n">${(p.gold/1000).toFixed(1)}k</td><td class="n">${p.score}</td>${hasSpell ? `<td>${esc(p.spell)}</td>` : ''}${hasEnch ? `<td>${esc(p.ench)}</td>` : ''}<td><span class="chips">${p.items.map(itm).join('')}</span></td></tr>`).join('')}</table></div>`;
-  $('#page').innerHTML = `<h2>${esc(s.a)} vs ${esc(s.b)} · ${gameLabel(g)} ${g.edited ? '<span class="tag hand">edited by hand</span>' : ''}<span class="sp"></span><button class="btn ghost sm" id="editAll">Edit all fields</button><button class="btn ghost sm" id="gMore" aria-label="More for this game" aria-haspopup="menu">···</button></h2>
-  <p class="gsum">${g.win ? `<b>${esc(g.win)}</b> won` : '<span class="sub">No result</span>'}<i>·</i>${g.dur && g.dur !== '00:00' ? esc(g.dur) : '—'}<i>·</i>${niceDate(g.date) || niceDate(g.date)}<i>·</i>BO${s.bo}</p>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(560px,1fr))">${side('blue')}${side('red')}</div>`;
-  $('#editAll').onclick = () => openManual(g);
-  $('#gMore').onclick = e => { e.stopPropagation(); pop($('#gMore'), [{ label:'Delete game', danger:true, run: () => confirmBox('Delete this game?', `${gameLabel(g)} of ${esc(s.a)} vs ${esc(s.b)} is deleted for good. Rankings change.`, 'Delete', () => { D().games.splice(D().games.indexOf(g), 1); toast('Game deleted'); go('matchdetail', s.id); }) }], { right:true }); };
-};
-
 /* manual data entry */
 function openManual(g, sid){
   if (g) S.form = { ...JSON.parse(JSON.stringify(g)), from:'game', gameId:g.id };
@@ -1241,28 +1198,6 @@ const SIMS = [
   ['detectLost', 'Detection stops sending', 'Match Controller while a game is live and detecting', 'live'],
 ];
 function setSim(k, v){ S.sim[k] = v; try { localStorage.setItem('nrelSim', JSON.stringify(S.sim)); } catch {} }
-PAGES.settings = () => { const c = S.cout, SIZES = [[1920,1080],[1280,720],[2560,1440]]; coSend(coCfg());
-  $('#page').innerHTML = `<h2>Settings</h2>
-  <div class="box setbox"><h3>Output</h3><p class="sub" style="margin:-4px 0 18px">How the clean output looks to OBS. Start and stop it from the Match Controller.</p>
-    <div class="setrow"><div class="setl"><b>Background</b><span class="sub">What OBS sees behind the scene</span></div>
-      <div><div class="seg">${CO_BG.map(([k, l]) => `<button data-cobg="${k}" class="${c.bg===k?'on':''}">${l}</button>`).join('')}</div>
-      <p class="sub sethint">${esc(CO_BG.find(b => b[0]===c.bg)[2])}</p></div></div>
-    <div class="setrow"><div class="setl"><b>Canvas size</b><span class="sub">Match your OBS canvas</span></div>
-      <div><div class="seg">${SIZES.map(([w, h]) => `<button data-cosz="${w}x${h}" class="${c.w===w&&c.h===h&&!S.ui.coCustom?'on':''}">${w} × ${h}</button>`).join('')}<button data-cosz="custom" class="${SIZES.some(([w,h]) => c.w===w&&c.h===h) && !S.ui.coCustom ? '' : 'on'}">Custom</button></div>
-      ${S.ui.coCustom || !SIZES.some(([w,h]) => c.w===w&&c.h===h) ? `<div class="row" style="gap:8px;margin-top:10px"><input class="field ms" id="coW" value="${c.w}" aria-label="Width"> <span class="sub">×</span> <input class="field ms" id="coH" value="${c.h}" aria-label="Height"> <span class="sub">px</span></div>` : ''}
-      ${c.on ? '<p class="sub sethint">The open clean output window updates right away.</p>' : ''}</div></div>
-  </div>
-  <div class="box setbox" style="margin-top:16px"><h3>Problem states <span class="tag" style="vertical-align:2px">Design preview</span></h3>
-    <p class="sub" style="margin:-4px 0 8px">See how each screen looks when something goes wrong. The real app shows these only when the problem happens.</p>
-    ${SIMS.map(([k, t, d, pg]) => `<div class="simrow"><div class="simt"><b>${t}</b><span class="sub">${d}</span></div>${S.sim[k] && pg ? `<button class="btn txt simgo" data-simgo="${pg}">Go to page ›</button>` : ''}<button class="toggle ${S.sim[k] ? 'on' : ''}" data-sim="${k}" role="switch" aria-checked="${!!S.sim[k]}" aria-label="${t}"></button></div>`).join('')}
-  </div>`;
-  $$('[data-cobg]').forEach(b => b.onclick = () => { c.bg = b.dataset.cobg; render(); });
-  $$('[data-cosz]').forEach(b => b.onclick = () => { if (b.dataset.cosz === 'custom') S.ui.coCustom = true; else { S.ui.coCustom = false; [c.w, c.h] = b.dataset.cosz.split('x').map(Number); } render(); });
-  const num = (id, k) => { const f = $(id); if (f) f.onchange = e => { const v = Math.round(+e.target.value); if (v >= 320 && v <= 7680) c[k] = v; render(); }; };
-  num('#coW', 'w'); num('#coH', 'h');
-  $$('[data-sim]').forEach(b => b.onclick = () => { setSim(b.dataset.sim, !S.sim[b.dataset.sim]); render(); });
-  $$('[data-simgo]').forEach(b => b.onclick = () => { const g = b.dataset.simgo; if (g === 'tours') { S.tour = null; return go('tours'); } if (g === 'teamdetail') return go('teamdetail', D().teams[0]?.tag); go(g); });
-};
 PAGES.ovasset = () => {
   const b = OV_BUNDLES[S.ui.ovBundle] || OV_BUNDLES[0], u = S.ui, q = (u.ovQ || '').trim().toLowerCase(), f = u.ovF || '', view = u.ovView || 'list';
   const isCard = b.name === 'Hero cards', noImg = b.entries.filter(e => !e.image).length, noVid = b.entries.filter(e => !e.video).length;
@@ -1787,7 +1722,8 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
   addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
-export { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast };
+export { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
+  ser, score, finished, nextN, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */
 export function initLegacy(){ loadReal(); render(); }

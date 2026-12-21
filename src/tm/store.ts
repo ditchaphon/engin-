@@ -5,7 +5,9 @@ import { useSyncExternalStore } from 'react';
 
 export interface Team { tag: string; name?: string; color?: string; logo?: string; removed?: boolean; [k: string]: unknown }
 export interface Series { id: string; a: string; b: string; bo: number; date?: string; removed?: boolean; [k: string]: unknown }
-export interface Game { id: string; sid: string; win?: string; [k: string]: unknown }
+export interface Player { role: string; name: string; hero: string; k: number; d: number; a: number; gold: number; score: number; spell?: string; ench?: string; items: string[] }
+export type Side = 'blue' | 'red';
+export interface Game { id: string; sid: string; n: number; blue: string; red: string; win?: string; dur?: string; date?: string; edited?: boolean; bans: Record<Side, string[]>; players: Record<Side, Player[]>; [k: string]: unknown }
 export interface TourDb { teams: Team[]; series: Series[]; games: Game[]; gid: number }
 export interface Tour { id: string; name: string; start?: string; end?: string; logo?: string; folder?: string; db: TourDb; real?: boolean; sample?: boolean; [k: string]: unknown }
 export interface Live { blue: string; red: string; n: number; [k: string]: unknown }

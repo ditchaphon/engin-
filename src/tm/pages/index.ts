@@ -2,10 +2,16 @@
 import type { ComponentType } from 'react';
 import { ToursPage, ToursActions } from './Tours';
 import { NewMatchPage } from './NewMatch';
+import { MatchDetailPage } from './MatchDetail';
+import { GamePage } from './Game';
+import { SettingsPage } from './Settings';
 
 export interface ReactPage { Body: ComponentType; Actions?: ComponentType }
 export const REACT_PAGES: Record<string, ReactPage> = {
   tours: { Body: ToursPage, Actions: ToursActions },
   newmatch: { Body: NewMatchPage },
+  matchdetail: { Body: MatchDetailPage },
+  game: { Body: GamePage },
+  settings: { Body: SettingsPage },
 };
 export const isReactPage = (p: string) => Object.prototype.hasOwnProperty.call(REACT_PAGES, p);
