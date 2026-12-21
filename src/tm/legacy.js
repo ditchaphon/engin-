@@ -21,14 +21,11 @@ const SPELLS = ['Flicker','Punish','Execute','Heal','Purify','Sprint','Daze','Ro
 const ENCH = ['Wisdom','Fury','Guardian','Swift','Arcane','Hunter'];
 let DET_PROFILES = ['project.json'];
 const OV_PROFILES = ['Default','ROV ALL STAR 2026','NREL League'];
-const OV_DEFAULT = ['Draft pick','In-game','Summary','Player stat','Player Key'];
 let DET_SCENES = ['Ban / Pick','Gameplay (Battle Stats)','Summary'], DET_SCENE_IDS = ['banpick','gameplay','summary'];
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const pickN = (arr, n) => { const a = arr.slice(), out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); return out; };
 const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 
-function makeTeam(tag, color, names){ return { tag, id: tag, color, logo:'', removed:false, members: names.map((ign, i) => ({ ign, name:'', role: ROLES[i], photo:'' })) }; }
 function newDb(){ return { teams:[], series:[], games:[], gid:0 }; }
 
 /* =================================================================== helpers */
@@ -541,8 +538,6 @@ function needDetect(then){
 async function pickHeroes(){ const pth = await choosePath({ kind:'folder', title:'Choose the hero picture folder', hint:'The folder with the 45x45 hero pictures.' });
   if (pth && window.NREL_WEB?.on) { await NREL_WEB.setKV('heroRoot', pth); await loadHeroes(); render(); toast(HEROES.length ? HEROES.length + ' heroes loaded' : 'No hero pictures found in that folder – choose the ASSET folder or the Pick 45x45 folder'); return; }
   if (pth) { S.paths.heroes = pth; toast('Folder chosen. Loading hero pictures from another folder is not in this prototype yet.'); } }
-function heroBanner(){ return ''; }   // design prototype: no "pictures not found" warnings
-function missingBanner(){ return ''; }   // design prototype: no "Detection Studio / hero pictures not found" warnings
 function wireFind(){
   $$('[data-pkdet]').forEach(b => b.onclick = () => needDetect(() => {}));
   $$('[data-pkhero]').forEach(b => b.onclick = pickHeroes);
@@ -581,7 +576,6 @@ function heroStats(){ const m = {}, G = D().games.length; const H = h => m[h] ||
   D().games.forEach(g => { ['blue','red'].forEach(side => { g.players[side].forEach(p => { if (!p.hero) return; const r = H(p.hero); r.p++; const won = g.win === g[side]; if (won) r.w++; if (side === 'blue') { r.bp++; if (won) r.bw++; } else { r.rp++; if (won) r.rw++; } }); g.bans[side].forEach(b => { if (!b) return; const r = H(b); r.bans++; side === 'blue' ? r.bb++ : r.rb++; }); }); });
   return Object.values(m).map(r => ({ ...r, l: r.p - r.w, wr: r.p ? r.w/r.p : 0, pt: G ? r.p/G : 0, bwr: r.bp ? r.bw/r.bp : 0, rwr: r.rp ? r.rw/r.rp : 0, pb: G ? (r.p + r.bans)/G : 0 })); }
 const pct = v => Math.round(v * 100) + '%';
-const toSec = s => { const [m, x] = String(s).split(':').map(Number); return (m || 0) * 60 + (x || 0); };
 function exportDashboard(){
   const P = v => ({ v, f:'pct' }), N1 = v => ({ v: Math.round(v * 10) / 10, f:'dec' });
   const team = [['#','Team','Games','W','L','WR','Kills/g','Deaths/g','Gold/g'],
@@ -937,7 +931,6 @@ function refreshDetection(){ const L = S.live; if (!L) return;
   confirmBox('Refresh detection?', 'Detection restarts and sends the team names and players again. The game clock keeps running.', 'Refresh', () => { L.detScene = 0; toast('Detection refreshed – names and players sent again'); render(); }); }
 function frameSrc(p){ if (MEM_OV[S.tour.ovFrom]) return 'player.html?layout=none&page=' + encodeURIComponent(p) + '" data-mem="' + esc(p); return 'player.html?tour=' + encodeURIComponent(S.tour.ovFrom || S.tour.id) + '&page=' + encodeURIComponent(p) + '&data=api/snapshot&poll=1000'; }
 const SCENE_TX = [['cut','Cut','Switch instantly'],['fade','Fade','Cross-fade: the new scene fades in over the old one'],['fadeblack','Fade to black','The old scene fades to black, then the new scene fades up'],['slide','Slide','The new scene pushes the old one out'],['stinger','Stinger','Play the stinger video and switch under it']];
-const TX_DIRS = [['up-left','↖'],['up','↑'],['up-right','↗'],['left','←'],null,['right','→'],['down-left','↙'],['down','↓'],['down-right','↘']];
 const TX_V = { left:[-1,0], right:[1,0], up:[0,-1], down:[0,1], 'up-left':[-1,-1], 'up-right':[1,-1], 'down-left':[-1,1], 'down-right':[1,1] };
 // plays the chosen transition on the Output screen; waits until the new scene has loaded so nothing flashes
 async function runTx(L, w = 'pg'){

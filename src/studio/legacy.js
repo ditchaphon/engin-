@@ -23,7 +23,6 @@ let D={'tournament.name':'ROV ALL STAR 2026','match.title':'Grand Final · Game 
 bansH.forEach((h,i)=>D[`banned_heroes[${i}]`]=h);
 for(const t of ['blue','red'])for(let i=0;i<5;i++){const p=`player.${t}${i+1}.`;const [k,d,a]=kda[t][i].split('/');Object.assign(D,{[p+'name']:roster[t][i],[p+'hero']:heroes[t][i],[p+'hero_display']:heroes[t][i],[p+'kda']:kda[t][i],[p+'gold']:gold[t][i],[p+'kills']:k,[p+'deaths']:d,[p+'assists']:a,[p+'alive']:'true',[p+'is_active']:t==='red'&&i===3?'true':'false',[p+'is_next']:t==='red'&&i===4?'true':'false'});}
 const TARGETS=['Text','Visible','Fill','Asset','Opacity'];
-const RULES=['Value','Empty','IsTrue','IsFalse','Equals','NotEquals','Contains'];
 // Show when: only the choices that make sense for the kind of data
 const BOOLF=['player.alive','player.is_active','player.is_next','draft.enabled','draft.timer_estimated'];
 const NUMF=['player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.respawn_timer','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation','team.score','team.kills','team.gold','draft.seconds_remaining','match.duration_seconds'];
@@ -68,7 +67,6 @@ const E=o=>{const e={id:'e'+(++uid),parent:null,rot:0,sx:1,sy:1,op:1,vis:true,lo
  if(e.kind==='image'&&!o.media)e.media='image';if(e.kind==='video'&&!o.media)e.media='video';
  if(o.bind){e.binds=[bindFrom(e.kind,o.bind)];delete e.bind;}
  return e;};
-const kids=(els,g,list)=>list.forEach(c=>{c.parent=g.id;els.push(c);});
 // layouts follow the real Overlay Studio pages (2048x1152 canvas scaled to 1920x1080)
 const P=(o,par)=>{const e=E(o);if(par)e.parent=par.id;return e;};
 function boxed(a,par,name,x,y,w,h,fill='#111827',fa=1){a.push(P({name:name+' border',kind:'panel',x,y,w,h,fill:'#3A4458',fa},par));const b=P({name,kind:'panel',x:x+2,y:y+2,w:w-4,h:h-4,fill,fa},par);a.push(b);return b;}
@@ -201,19 +199,14 @@ const byId=id=>page().els.find(e=>e.id===id);
 const chain=e=>{const c=[];let p=e;while(p){c.unshift(p);p=p.parent?byId(p.parent):null;}return c;};
 const desc=(els,id)=>{const out=[];const walk=pid=>els.forEach(e=>{if(e.parent===pid){out.push(e);walk(e.id);}});walk(id);return out;};
 const sels=()=>[...new Set([S.sel,...S.extra])].filter(id=>id&&byId(id));
-const typ={group:'GRP',panel:'PNL',text:'TXT',image:'IMG',video:'VID',model:'M3D',progress:'BAR'};
 const tname={group:'Group',panel:'Panel',text:'Text',image:'Image',video:'Video',model:'Model',progress:'ProgressBar'};
 // local coordinates like the app: centre relative to parent centre (root = canvas centre), Y up
 const pbox=e=>{const p=e.parent&&byId(e.parent);return p?p:{x:0,y:0,w:S.cw,h:S.ch};};
 const local=e=>{const p=pbox(e);return {x:e.x+e.w/2-(p.x+p.w/2),y:-(e.y+e.h/2-(p.y+p.h/2))};};
 function moveBy(list,dx,dy){const set=new Set();list.forEach(e=>{set.add(e);desc(page().els,e.id).forEach(d=>set.add(d));});set.forEach(g=>{g.x+=dx;g.y+=dy;});}
-function setLocal(e,lx,ly){const L=local(e);moveBy([e],lx-L.x,-(ly-L.y));}
 // order helpers: array order = draw order (last is on top)
 function chMap(p){const m={_:[]};p.els.forEach(e=>{const k=e.parent||'_';(m[k]=m[k]||[]).push(e);});return m;}
 function rebuild(p,m){const out=[];const walk=k=>(m[k]||[]).forEach(e=>{out.push(e);walk(e.id);});walk('_');p.els=out;}
-function reparent(e,np){const p=page();if(np&&(np===e.id||desc(p.els,e.id).some(d=>d.id===np)))return false;const L=local(e);
- const m=chMap(p),ok=e.parent||'_',nk=np||'_';m[ok]=m[ok].filter(x=>x!==e);(m[nk]=m[nk]||[]).push(e);e.parent=np||null;rebuild(p,m);setLocal(e,L.x,L.y);return true;}
-function zMove(e,mode){const p=page(),m=chMap(p),a=m[e.parent||'_'];const i=a.indexOf(e);a.splice(i,1);a.splice(mode==='back'?Math.max(0,i-1):Math.min(a.length,i+1),0,e);rebuild(p,m);}
 // ---------- history ----------
 function snap(){S.hist.push(JSON.stringify({pages:S.pages,cur:S.cur}));if(S.hist.length>80)S.hist.shift();S.fut=[];}
 function restore(str){const o=JSON.parse(str);S.pages=o.pages;S.cur=o.cur;if(S.sel&&!byId(S.sel)){S.sel=null;S.pin=false;}S.extra=S.extra.filter(id=>byId(id));}
@@ -226,8 +219,6 @@ let tt;function toast(msg,act){Object.assign(ui.toast,{msg,act:act||null,on:true
 // ---------- colour helpers ----------
 const rgba=(h,a)=>{const n=parseInt(h.slice(1,7),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;};
 const h2=n=>Math.round(n).toString(16).padStart(2,'0').toUpperCase();
-function hsv(h){const n=parseInt(h.slice(1,7),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let H=0;if(d){H=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;H*=60;if(H<0)H+=360;}return [H,mx?d/mx:0,mx];}
-function fromHsv(H,s,v){const f=k=>{const x=(k+H/60)%6;return v-v*s*Math.max(0,Math.min(x,4-x,1));};return '#'+h2(f(5)*255)+h2(f(3)*255)+h2(f(1)*255);}
 // ---------- bindings ----------
 const opt=(v,cur,lab)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(lab??v)}</option>`;
 const r2=v=>Math.round(v*100)/100;
@@ -264,7 +255,6 @@ let G=null,TE=null,spaceDown=false,spaceUsed=false,pend=false,fileMode='';
 const FONTS2=['(Default)','Barlow Condensed','Inter',...FONTS.slice(1),'Bahnschrift','Impact'];
 const WEIGHTS=[[400,'Regular'],[500,'Medium'],[600,'Semibold'],[700,'Bold'],[800,'Extra bold']];
 // ---------- animation engine (keyframes on Position offset, Scale, Rotation, Opacity) ----------
-const APN={pos:'Position',sc:'Scale',ro:'Rotation',op:'Opacity'};
 const tnow=()=>{const d=pdur(page());return T.t==null?d:Math.max(0,Math.min(T.t,d));};
 function setKey(e,p,t,v){e.kf=e.kf&&typeof e.kf==='object'?e.kf:{};const a=e.kf[p]=Array.isArray(e.kf[p])?e.kf[p]:[];t=rt(t);
  if(Array.isArray(v))v=v.map(x=>r2(x));else v=Math.round(v*1000)/1000;const k=a.find(k=>Math.abs(k.t-t)<1e-4);if(k)k.v=v;else{a.push({t,v,e:'linear'});a.sort((x,y)=>x.t-y.t);}}
@@ -413,8 +403,6 @@ const TOOLS=[['move','Move','V'],['rect','Rectangle','U'],['ellipse','Ellipse','
 const TIC={move:'move',rect:'rect',ellipse:'ellipse',text:'text',image:'image',video:'video',bar:'bar',hand:'hand',zoom:'zoom'};
 function renderTools(){redraw('tools');}
 function setTool(k){S.tool=k;S.hover=null;renderTools();renderOpts();const cv=$('#cv');cv.classList.toggle('draw',['rect','ellipse','text','image','video','bar'].includes(k));cv.classList.toggle('pan',k==='hand');cv.classList.toggle('zoomt',k==='zoom');renderOverlay();}
-const HINT={move:'Click selects a group · double-click goes inside · Ctrl+click picks one layer · Alt+drag copies · Shift adds to selection',rect:'Drag to draw a rectangle · Shift = square · click for default size',ellipse:'Drag to draw an ellipse · Shift = circle · click for default size',text:'Click or drag to add text, then type · Enter to finish',
- image:'Drag to draw an image box, then choose a file · or drop image / video files on the canvas',bar:'Drag to draw a bar · set Use for: Bar fill in Properties › Data',hand:'Drag to move around the canvas',zoom:'Click to zoom in · Alt+click to zoom out'};
 function renderOpts(){const o=$('#opts');if(!o)return;const zf=o.querySelector('.zm');if(zf&&document.activeElement===zf)return;redraw('opts');}
 
 // ---------- pages panel ----------
@@ -449,7 +437,6 @@ function favRemove(i){const f=favs();f.splice(i,1);UI.fav=f;keepUI();}
 function favRemoveAt(i){favRemove(i);if(!favs().length)FAVE=false;}
 // what the My colors row shows (the flash is shown once)
 function favState(){const r={f:favs(),fl:FAVFL,edit:FAVE};FAVFL=-1;return r;}
-function docSwatches(){return [...new Set(page().els.filter(x=>x.kind!=='group'&&/^#[0-9A-F]{6}$/i.test(x.color||'')).map(x=>x.color.toUpperCase()))].slice(0,16);}
 
 const PRESETS=[['fade','fade','Fade in'],['left','sl','From left'],['right','sr','From right'],['top','su','From top'],['bottom','sd','From bottom'],['scale','scl','Scale up'],['pop','pop','Pop']];
 // ---------- element transitions with events ----------
@@ -482,7 +469,6 @@ function setMulti(k,v){const ss=sels().map(byId),roots=rootsOf(sels());if(!isFin
  if(k==='X'||k==='Y')moveBy(roots,k==='X'?Math.round(v-b.x):0,k==='Y'?Math.round(v-b.y):0);
  else if(k==='W'||k==='H')scaleSet(snapItems(roots),b,{x:b.x,y:b.y,w:k==='W'?Math.max(1,v):b.w,h:k==='H'?Math.max(1,v):b.h},true);
  else if(k==='R')ss.forEach(e=>e.rot=v);else if(k==='O')ss.forEach(e=>e.op=Math.max(0,Math.min(100,v))/100);}
-const SLIDES=['left','right','top','bottom'];
 function animEl(e,i,kind,a){const st=rt(Math.max(0,+a.start||0)+i*(+a.stag||0)),du=Math.max(.05,+a.dur||.5),en=rt(st+du),ez=a.ease||'out',d=+a.dist||0;
   const K=(pp,list)=>{dropProp(e,pp);list.forEach(([t,v])=>setKey(e,pp,t,v));const ks=kfs(e,pp);ks.forEach((k,j)=>k.e=j<ks.length-1?ez:'linear');};
   const fade=()=>K('op',[[st,0],[en,1]]);
@@ -499,7 +485,6 @@ function retime(key,v){const roots=rootsOf(sels()),p=page();let end=0;if(!roots.
  roots.forEach((e,i)=>{if(e.an)end=Math.max(end,animEl(e,i,e.an.k,{...e.an,[key]:v}));});return true;}
 function unanim(){const ss=sels().map(byId);if(!ss.some(x=>hasAnim(x)||(x.events||[]).length)){toast('The selection has no animation.');return;}mutate(()=>ss.forEach(e=>{e.kf=null;delete e.an;e.events=[];}),'Animation removed');}
 function frame(){applyAnim($('#stage'),page(),tnow());renderOverlay();}
-function setTime(t){const d=pdur(page());t=Math.max(0,Math.min(d,t));T.t=Math.abs(t-d)<1e-4?null:t;frame();}
 function tlPlay(from){if(T.play){tlStop();return;}const d=pdur(page());if(!anyAnim(page())){if(hasEvents(page())){const n=evScene('start');if(!n)toast('No “scene starts” events in this scene. Use ▶ on an event to test it.');return;}toast('No animation in this scene');return;}if(from==null||from===0)evScene('start');
  let t0=from??tnow();if(t0>=d-1e-3)t0=0;commitText();T.play=true;T.from=t0;T.start=performance.now();syncPlay();
  const tick=now=>{if(!T.play)return;let t=T.from+(now-T.start)/1000;if(t>=d){if(T.loop){T.from=0;T.start=now;t=0;}else{T.t=null;tlStop();return;}}T.t=t;frame();T.raf=requestAnimationFrame(tick);};T.raf=requestAnimationFrame(tick);}
@@ -586,7 +571,6 @@ function closePage(id){const p=S.pages.find(x=>x.id===id);if(!p)return;if(S.page
 $('#pages').ondblclick=e=>{const pg=e.target.closest('[data-page]');if(!pg)return;ui.ren={kind:'page',id:pg.dataset.page,fresh:true};renderPages();};
 function renPage(p,v){if(v!=null&&v.trim()&&v.trim()!==p.name)mutate(()=>p.name=v.trim());else renderPages();}
 $('#addPage').onclick=()=>browseTemplates();
-const addBlank=()=>mutate(()=>{const p={id:'p'+Date.now(),name:'Scene '+(S.pages.length+1),els:[],dur:2};S.pages.push(p);S.cur=p.id;S.sel=null;S.extra=[];T.t=null;},'Scene added');
 $('#copyPage').onclick=()=>{const p=page();mutate(()=>{const c=JSON.parse(JSON.stringify(p));c.id='p'+Date.now();c.name=p.name+' copy';const map={};c.els.forEach(x=>{const n='e'+(++uid);map[x.id]=n;x.id=n;});c.els.forEach(x=>{if(x.parent)x.parent=map[x.parent];});S.pages.splice(S.pages.indexOf(p)+1,0,c);S.cur=c.id;S.sel=null;S.extra=[];},`Duplicated “${p.name}”`);};
 $('#delPage').onclick=()=>{if(S.pages.length<2){toast('A project needs at least one scene.');return;}const p=page();mutate(()=>{const i=S.pages.indexOf(p);S.pages.splice(i,1);S.cur=S.pages[Math.max(0,i-1)].id;if(S.program===p.id)S.program=S.cur;S.sel=null;S.extra=[];T.t=null;},`Deleted scene “${p.name}”`);};
 // layers
@@ -842,7 +826,6 @@ async function uploadFile(f,dest){try{const r=await api('/api/asset?path='+encod
  catch(e){log('Upload '+f.name+' kept in this browser only: '+e.message,'warn');if(f.size<=1.5e6&&!/^video\//.test(f.type)){const d=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ok('');r.readAsDataURL(f);});if(d)return {path:'',src:d};}return {path:'',src:URL.createObjectURL(f),temp:true};}}
 async function convertMov(projPath){toast('Starting MOV conversion...');log('Starting MOV conversion: '+projPath);
  const r=await api('/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({src:projPath,ffmpeg:S.cfg.ffmpeg||''})});const j=await r.json();log('MOV converted with alpha: '+j.path);return {path:j.path,src:assetURL(j.path)};}
-const IMGOK=/\.(png|jpe?g|webp|gif|svg|avif)$/i;
 // ---------- editor boot ----------
 // Static copy shipped with the site (GitHub Pages): used when the local bridge is not running.
 async function siteJSON(name){try{const r=await fetch('project/'+name+'.json',{cache:'no-store'});return r.ok?await r.json():null;}catch(_){return null;}}
@@ -900,7 +883,6 @@ function drawRulers(){if(!UI.rulers||S.clean)return;const dpr=devicePixelRatio||
   x.stroke();
   const cpos=S.cursor?(ax==='h'?off+S.cursor.x*V.z:off+S.cursor.y*V.z):null;if(cpos!=null){x.strokeStyle='#4aa8ff';x.beginPath();if(ax==='h'){x.moveTo(cpos+.5,0);x.lineTo(cpos+.5,H);}else{x.moveTo(0,cpos+.5);x.lineTo(W,cpos+.5);}x.stroke();}});}
 // ---------- fill / stroke chips in the toolbar ----------
-let fsSnap=false;
 function renderFS(){redraw('fs');}
 $('#tools').addEventListener('click',ev=>{const b=ev.target.closest('[data-fsb]');if(!b)return;const ss=sels().map(byId).filter(x=>x&&x.kind!=='group');if(!ss.length){toast('Select a layer first');return;}
  const k=b.dataset.fsb,a=ALPHA[k],e0=ss[0];let sn=false;
