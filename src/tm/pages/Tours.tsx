@@ -85,8 +85,8 @@ function TourGrid() {
 
 /** Import folder · New tournament (header on the list, in the middle when the list is empty) */
 const Acts = () => <>
-  <button className="btn line" data-import="" onClick={() => lib.addExisting()}><IcoImport />Import folder</button>
-  <button className="btn pri" data-newtour="" onClick={() => lib.tourForm(null)}><IcoPlus />New tournament</button>
+  <button className="btn line" data-import="" title="Import folder" aria-label="Import folder" onClick={() => lib.addExisting()}><IcoImport /><span className="btxt">Import folder</span></button>
+  <button className="btn pri" data-newtour="" title="New tournament" aria-label="New tournament" onClick={() => lib.tourForm(null)}><IcoPlus /><span className="btxt">New tournament</span></button>
 </>;
 
 export function ToursActions() {

@@ -67,7 +67,7 @@ Relationship: TM owns all data (teams, players, picture and video library). Over
 - **Responsive**: designed for 1440 × 900 and 1280 × 800, and also works on tablets and phones
   - ≤ 1100 px: the Detection steps wrap onto a second line
   - ≤ 900 px: the sidebar becomes a drawer opened by **☰** in the header (closes on a page pick, a click outside, or Esc); the page uses the full width
-  - ≤ 640 px: one column. Preview sits above Output; Output fills the bottom row under Transition; Settings rows stack; team cards are two per row; the live bar shows only the dot and **Open controller**; wide tables scroll sideways
+  - ≤ 640 px: one column. Preview sits above Output; Output fills the bottom row under Transition; Settings rows stack; team cards are two per row; the live bar shows only the dot and **Open controller**; on the Tournaments header, **Import folder** and **New tournament** show only their icons (name on hover); wide tables scroll sideways
 
 ### 3.2 Page map
 

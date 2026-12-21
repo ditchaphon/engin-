@@ -14,6 +14,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 - **Web version**: GitHub Pages is now built and deployed by `.github/workflows/pages.yml`; set Pages › Source to GitHub Actions once. `sw.js` and `web.js` moved to `public/`.
 - **Other systems** that load `renderer.js` with a `<script>` tag get the same `window.OverlayRenderer` from the build.
 
+### Tournaments header (SYSTEM-DOC 3.1)
+- **Narrow screens**: at 640 px and below, **Import folder** and **New tournament** in the header show only their icons, with the name as a tooltip and accessible label, so they no longer crowd the title. (57)
+
 ## 2026-12-18
 
 ### Match Controller (SYSTEM-DOC 4.5)

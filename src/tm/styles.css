@@ -860,6 +860,9 @@ video.pth{display:block}
 }
 @media (max-width:640px){
   .hd h1{font-size:20px}
+  /* header buttons on the tournament list shrink to their icons so they never run into the title */
+  .hd-act{gap:6px;flex:none}.hd-act .btn .btxt{display:none}.hd-act .btn{padding:0 10px}.hd-act .btn .bi{margin:0}
+  .hd .hlogo{height:44px;padding:0 10px;margin-right:2px}
   .livebar #lbTxt,.livebar .clk{display:none}.livebar{padding:0 6px;flex:none;gap:8px}.livebar button{padding:0 8px}
   .tcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tgrid,.tm-grid{grid-template-columns:minmax(0,1fr)}
   .row:has(> .tcard){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}.tcard{width:auto;height:170px}

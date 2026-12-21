@@ -97,6 +97,7 @@
 | 54 | Detection Asset, Overlays Asset › Layout | รวมกรอบ profile กับรายการ bundle เป็นแถบเดียวด้านบน bundle เป็นแท็บเรียงแถว เนื้อหา bundle ได้ความกว้างเต็มหน้า (เดิมเสียคอลัมน์ซ้าย 250 px ให้รายการ bundle) |
 | 55 | Match Controller › Detection | ชี้ Stop detect เป็นสีแดง (Start detect ยังเป็นสีเขียว) ให้สีบอกว่าปุ่มนี้หยุดการทำงาน |
 | 56 | ทั้งแอป › Responsive | จอแคบ ≤ 900 px Sidebar เป็นเมนูพับ ☰ มือถือ ≤ 640 px จัดเป็นคอลัมน์เดียว จอ Preview / Output เรียงบนล่าง ปุ่ม Output เต็มแถว หน้าจอ desktop ไม่เปลี่ยน |
+| 57 | Tournaments › Header | จอ ≤ 640 px ปุ่ม Import folder กับ New tournament เหลือแค่ไอคอน (มีชื่อเมื่อชี้และสำหรับ screen reader) ไม่เบียดชื่อหน้าอีก |
 
 ## ข้อเสนอที่ยังเหลือ
 
