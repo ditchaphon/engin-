@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Transitions: smoothest by default (SYSTEM-DOC 4.5) (82)
+- New defaults: Scene animation **Instead of it** for In and Out, and Order **Together**. Scenes with their own Overlay Studio animation cross over (the old scene's layers go out while the new scene's come in) without a whole-screen fade; scenes without one cross-fade with the transition. Scenes that already have their own transition keep their settings.
+
 ### Transitions: Scene animation timing (SYSTEM-DOC 4.5) (81)
 - Properties gains **Scene animation** and **Offset** for In and Out: the scene's own Overlay Studio animation plays with the transition, after it (In) / before it (Out), or instead of it, moved by an offset in ms. A line says the timing in words; the preview plays a bar for the scene's animation at that time.
 - player.html: `show` takes `delay` (ms before the scene's animation starts) and `shown` answers `ms` (how long it plays); the renderer's `show()` takes `delay` and sets `inMs`. `take` carries `anim` / `animMs`.

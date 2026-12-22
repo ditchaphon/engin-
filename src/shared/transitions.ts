@@ -48,7 +48,7 @@ export const TX_SHAPES: [string, string, string][] = [
   ['right', '→', 'Edge moves to the right'], ['left', '←', 'Edge moves to the left'], ['down', '↓', 'Edge moves down'], ['up', '↑', 'Edge moves up'],
   ['circle', '◯', 'Circle opens from the centre'], ['iris', '◎', 'Circle closes in from the edges'],
 ];
-export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: true, anim: 'with', animMs: 0 };
+export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: false, anim: 'instead', animMs: 0 };   // smoothest by default: scenes cross over, each with its own animation
 /** In / Out mode: a scene comes in or goes out on its own layer (Swipe is the same as Slide there, so it is left out) */
 export const SIDE_KINDS: [string, string, string][] = [
   ['cut', 'Cut', 'At once'],
@@ -59,7 +59,7 @@ export const SIDE_KINDS: [string, string, string][] = [
   ['luma', 'Luma wipe', 'Shows / hides the scene following a pattern: dark parts first'],
   ['stinger', 'Stinger', 'Plays the stinger video; the scene appears / goes at the cut point'],
 ];
-export const OUT_DEFAULT: Partial<TxOpts> = { kind: 'fade', ms: 400, dir: 'left', cut: 600, color: '#000000', shape: 'right', soft: 20, luma: 'linear-h', invert: false, anim: 'with', animMs: 0 };
+export const OUT_DEFAULT: Partial<TxOpts> = { kind: 'fade', ms: 400, dir: 'left', cut: 600, color: '#000000', shape: 'right', soft: 20, luma: 'linear-h', invert: false, anim: 'instead', animMs: 0 };
 export const sideFill = (o?: Partial<TxOpts>): TxOpts => ({ ...OUT_DEFAULT, ...(o || {}) } as TxOpts);
 /** full settings for a scene override (only kind is needed) */
 export const txFill = (o: Partial<TxOpts>): TxOpts => ({ kind: 'fade', ms: 400, dir: 'left', cut: 600, ...TX_DEFAULTS, ...o, out: sideFill(o.out) });
