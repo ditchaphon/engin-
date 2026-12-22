@@ -939,15 +939,11 @@ addEventListener('keydown', e => { const L = S.live; if (S.page !== 'live' || !L
   else if (e.key === 'Escape' && (L.txOpen || L.coOpen)) { L.txOpen = L.coOpen = false; render(); $('#txOpen, #coOpen')?.focus(); }
   else if (e.key === 'Escape' && !document.querySelector('.pop')) { if (L.program) clearAir(L); } });
 addEventListener('mousedown', e => { const L = S.live; if (L?.txOpen && !e.target.closest('.txwrap')) { L.txOpen = false; render(); } if (L?.coOpen && !e.target.closest('.cowrap')) { L.coOpen = false; render(); } });
-function refreshDetection(){ const L = S.live; if (!L) return;
-  if (detState(L) === 'wait') return toast('Detection Studio is not sending yet');
-  confirmBox('Send names again?', 'Detection Studio gets the team names and players for this game again. The game clock keeps running.', 'Send', () => { toast('Team names and players sent to Detection Studio'); render(); }); }
 /* Detection status comes from Detection Studio itself (it is started there, not here):
    live = its snapshot was written in the last 5 s and shows a game screen · lost = it was live in this game and stopped · wait = not seen yet */
 const DET_FRESH = 5;
 const detState = L => S.sim.detectLost ? 'lost' : L.det || 'wait';
 const detQuiet = L => S.sim.detectLost ? 14 : Math.max(0, Math.round((Date.now() - (L.detAt || Date.now())) / 1000));   // seconds since Detection Studio last wrote
-function openDetStudio(){ needDetect(() => toast('Detection Studio opens in its own window')); }
 function frameSrc(p){ if (MEM_OV[S.tour.ovFrom]) return 'player.html?layout=none&page=' + encodeURIComponent(p) + '" data-mem="' + esc(p); return 'player.html?tour=' + encodeURIComponent(S.tour.ovFrom || S.tour.id) + '&page=' + encodeURIComponent(p) + '&data=api/snapshot&poll=1000'; }
 const SCENE_TX = [['cut','Cut','Switch instantly'],['fade','Fade','Cross-fade: the new scene fades in over the old one'],['fadeblack','Fade to black','The old scene fades to black, then the new scene fades up'],['slide','Slide','The new scene pushes the old one out'],['stinger','Stinger','Play the stinger video and switch under it']];
 const TX_V = { left:[-1,0], right:[1,0], up:[0,-1], down:[0,1], 'up-left':[-1,-1], 'up-right':[1,-1], 'down-left':[-1,1], 'down-right':[1,1] };
@@ -1232,8 +1228,8 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
   addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
-export { OBS_URL, ONAIR_ON, detState, detQuiet, openDetStudio, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
-  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, refreshDetection, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
+export { OBS_URL, ONAIR_ON, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
+  ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */
 export function initLegacy(){ loadReal(); render(); }

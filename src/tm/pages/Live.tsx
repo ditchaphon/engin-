@@ -6,8 +6,8 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'rea
 import { S, useS, type Live as LiveState } from '../store';
 import {
   go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
-  endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet, openDetStudio,
-  clearAir, goAir, runTx, refreshDetection, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
+  endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet,
+  clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
 import { Hc, Ini, Itm, SyncInput } from '../ui';
@@ -104,10 +104,7 @@ function CtlView({ L }: { L: L }) {
       <div className="dsteps">{(DET_SCENES as string[]).map((d, i) => { const cur = L.detScene === i, done = i < L.detScene;
         return <button key={i} className={`dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}`} data-det={i} onClick={() => { markScene(L, i); L.auto = false; render(); }}><span className="dn">{done ? '✓' : i + 1}</span><span className="dl">{d}{cur && stepNote ? <small>{stepNote}</small> : null}</span></button>; })}</div>
       <div className="dact">
-        <span className={`dstat ${ds}`} id="detSt" role="status"><span className={`dot ${ds === 'live' ? 'on' : lost ? 'lost' : ''}`} />{ds === 'live' ? 'Detecting' : lost ? `No data for ${detQuiet(L)} s` : 'Waiting for Detection Studio'}</span>
-        {ds === 'wait' ? <button className="btn line" id="tDetOpen" title="Start detection in Detection Studio; this bar follows it" onClick={openDetStudio}>Open Detection Studio ↗</button> : null}
-        <button className="btn ghost" id="tRef" title="Send team names and players again" disabled={ds === 'wait'} onClick={refreshDetection}>↻</button></div>
-      {lost ? <div className="errbox"><span className="eic">!</span><span><b>{`No data for ${detQuiet(L)} s.`}</b> Detection Studio stopped sending. Check that it's open and the game is on screen. Scenes stay as they are until data comes back.</span><span className="eact"><button className="btn pri sm" id="tRestart" onClick={openDetStudio}>Open Detection Studio ↗</button></span></div> : null}
+        <span className={`dstat ${ds}`} id="detSt" role="status"><span className={`dot ${ds === 'live' ? 'on' : lost ? 'lost' : ''}`} />{ds === 'live' ? 'Detecting' : lost ? `No data for ${detQuiet(L)} s` : 'Waiting for Detection Studio'}</span></div>
     </div>
     </div>
     <div className="box">

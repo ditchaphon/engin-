@@ -127,8 +127,7 @@ td.cb{background:#9cc3ff0d}td.cr{background:#ffa3ae0d}th.cb{color:var(--blue);bo
 .tm-act{margin-left:auto;display:flex;gap:10px;align-items:center}
 .btn .bi{width:15px;height:15px;flex:none}
 .btn.line{background:transparent;border:1px solid #4a4a4a;color:var(--ink)}.btn.line:hover{border-color:#777;background:#ffffff08;filter:none}
-/* hover hints: Open Detection Studio turns green; End & save turns red */
-#tDetOpen:hover{border-color:var(--acc);color:var(--acc);background:none;filter:none}
+/* hover hint: End & save turns red */
 #endSave:hover{border-color:var(--red);color:var(--red);background:none;filter:none}
 .tm .srch{height:36px;width:240px;background:#1d1d1d;border:1px solid #3a3a3a;border-radius:6px;padding:0 12px 0 34px;color:var(--ink);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239a9a9a' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px 50%;background-size:14px}
@@ -770,7 +769,7 @@ video.pth{display:block}
   .row:has(> .tcard){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}.tcard{width:auto;height:170px}
   .ctl-top{flex-wrap:wrap;row-gap:10px}
   .ctl-st{flex-wrap:wrap}
-  .detbar .dact{width:100%}.detbar .dact #tDetOpen{flex:1}
+  .detbar .dact{width:100%}
   .detbar .dstep:not(:last-child)::after{display:none}
   .detbar .dsteps{gap:4px 12px}
   .mon{grid-template-columns:minmax(0,1fr)}.monarrow{transform:rotate(90deg)}

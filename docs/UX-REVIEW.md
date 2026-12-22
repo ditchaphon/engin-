@@ -100,6 +100,7 @@
 | 57 | Tournaments › Header | จอ ≤ 640 px ปุ่ม Import folder กับ New tournament เหลือแค่ไอคอน (มีชื่อเมื่อชี้และสำหรับ screen reader) ไม่เบียดชื่อหน้าอีก |
 | 58 | Match Controller › Clean output | เพิ่ม OBS URL (`output.html?remote=1`) พร้อมปุ่ม Copy ในกล่อง Clean output ใส่ใน OBS เป็น Browser Source ครั้งเดียวแล้วใช้ได้ทุกเกม ไม่ต้องเปิดหน้าต่าง Clean output ทุกครั้งแล้วตั้ง Window Capture ใหม่ แสดงเฉพาะตอนรันผ่าน server.js เพราะเวอร์ชันเว็บส่งคำสั่งข้าม browser ไม่ได้ |
 | 59 | Match Controller › Detection | เอาปุ่ม Start detect / Stop detect ออก แถบ Detection แสดงสถานะที่อ่านจาก Detection Studio แทน (Detecting · Waiting for Detection Studio · No data for N s) เพราะการตรวจจับเริ่มใน Detection Studio อยู่แล้ว ปุ่มเดิมไม่ได้สั่งอะไรจริงและทำให้ขั้นตอนไม่ขึ้นถ้าลืมกด ส่งชื่อทีม/ผู้เล่นเองเมื่อ Detect เริ่มส่งข้อมูล |
+| 60 | Match Controller › Detection | แถบ Detection บอกแค่สถานะ เอาปุ่ม Open Detection Studio, ↻ และกล่องแดงออก เพราะแถบนี้มีไว้ดูสถานะ ปุ่มเปิด Detection Studio มีใน sidebar อยู่แล้ว ทำให้แถบอยู่บรรทัดเดียว |
 
 ## ข้อเสนอที่ยังเหลือ
 

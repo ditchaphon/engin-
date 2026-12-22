@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: Detection bar is status only (SYSTEM-DOC 4) (60)
+- Removed **Open Detection Studio ↗**, **↻** and the red "No data" box from the bar. It shows the steps and one status: **● Detecting** · **Waiting for Detection Studio** · red **No data for N s**. Detection Studio opens from the sidebar.
+
 ### Match Controller: Detection bar shows Detection Studio's status (SYSTEM-DOC 4, problem states)
 - **Start detect / Stop detect removed.** Detection is started in Detection Studio; the bar follows it. Status from its live file: **● Detecting** · **Waiting for Detection Studio** with **Open Detection Studio ↗** · red **No data for N s** (seconds since it last wrote). The steps light up by themselves from its `scene`, even before anyone presses anything. (59)
 - "Detecting" needs the file written in the last 5 s **and** a game screen, so an idle file does not count; Ban / Pick counts before any hero is picked.
