@@ -131,8 +131,12 @@ function TxDialog({ L, F, forSc, put }: { L: L; F: TxOpts; forSc: string | null;
       <div className="txpv" ref={stage}><div className="txpv-l a" ref={a}>A</div><div className="txpv-l b" ref={b}>B</div><div className="txpv-k" ref={blk} /></div>
       <p className="sub txpv-n">{side === 'in' ? 'B comes in with these settings (A goes out with its Out).' : 'A goes out with these settings (B comes in with its In).'}{` ${F.outFirst ? 'Out, then In' : 'Together'}.`}</p>
       <div className="txdlg-b"><div className="txr"><span className="txl">Style</span><select className="field" id="dlgKind" value={D.kind === 'swipe' ? 'slide' : D.kind} onChange={e => set('kind', e.target.value)}>{SIDE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+        <div className="txr"><span className="txl">Duration</span>{txHasLength(D.kind)
+              ? <span className="spin"><SyncInput className="spin-in" id="dlgMs" value={D.ms ?? 400} aria-label={`Length in ms`} onCommit={e => set('ms', Math.max(50, Math.min(10000, +e.target.value || 0)))} /><span className="spin-u">ms</span>
+                  <span className="spin-b"><button id="dlgMsUp" title="50 ms longer" aria-label="50 ms longer" onClick={() => set('ms', Math.min(10000, (D.ms ?? 400) + 50))}>▲</button><button id="dlgMsDn" title="50 ms shorter" aria-label="50 ms shorter" onClick={() => set('ms', Math.max(50, (D.ms ?? 400) - 50))}>▼</button></span></span>
+              : <span className="sub">{D.kind === 'stinger' ? `Video length · cut at ${D.cut} ms` : 'None'}</span>}</div>
         <TxProps C={D} set={set} side={side} /></div>
-      <div className="txdlg-f"><button className="btn ghost" id="dlgDefaults" onClick={() => { dlg.draft = sideFill({ kind: D.kind, ms: D.ms }); render(); }}>Defaults</button>
+      <div className="txdlg-f"><button className="btn ghost" id="dlgDefaults" onClick={() => { dlg.draft = sideFill({ kind: D.kind }); render(); }}>Defaults</button>
         <button className="btn ghost" id="dlgPreview" onClick={preview}>Preview transition</button><span className="sp" />
         <button className="btn ghost" id="dlgCancel" onClick={close}>Cancel</button>
         <button className="btn pri" id="dlgOk" onClick={() => { put(side, D); close(); }}>OK</button></div>
@@ -210,10 +214,6 @@ function CtlView({ L }: { L: L }) {
             <div className="dk-side" role="tablist" aria-label="In or Out">{([['in', 'In', 'How the scene comes in'], ['out', 'Out', 'How the scene goes out when the next one is put on air']] as [string, string, string][]).map(([k, l, t]) => <button key={k} role="tab" aria-selected={side === k} data-side={k} className={side === k ? 'on' : ''} title={t} onClick={() => { L.txSide = k; L.txOpen = false; render(); }}>{`${l} · ${txName(k === 'in' ? F : sideFill(F.out))}`}</button>)}</div>
             <div className="dk-row"><select className="field" id="txKind" value={C.kind === 'swipe' ? 'slide' : C.kind} aria-label={side === 'in' ? 'In transition' : 'Out transition'} onChange={e => set('kind', e.target.value)}>{SIDE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <button className="btn ghost sm" id="txPropsBtn" title={`${side === 'in' ? 'In' : 'Out'} properties`} onClick={openProps}>Properties</button></div>
-            <div className="dk-row"><span className="txl">Duration</span>{txHasLength(C.kind)
-              ? <span className="spin"><SyncInput key={side} className="spin-in" id="ms" value={C.ms ?? 400} aria-label={`${side === 'in' ? 'In' : 'Out'} length in ms`} onCommit={e => set('ms', Math.max(50, Math.min(10000, +e.target.value || 0)))} /><span className="spin-u">ms</span>
-                  <span className="spin-b"><button id="msUp" title="50 ms longer" aria-label="50 ms longer" onClick={() => set('ms', Math.min(10000, (C.ms ?? 400) + 50))}>▲</button><button id="msDn" title="50 ms shorter" aria-label="50 ms shorter" onClick={() => set('ms', Math.max(50, (C.ms ?? 400) - 50))}>▼</button></span></span>
-              : <span className="sub">{C.kind === 'stinger' ? `Video length · cut at ${C.cut} ms` : 'None'}</span>}</div>
           </div>
           <div className="dk-sum sub">{txLabel(F)}</div>
           {forSc ? <button className="btn ghost sm" id="txDefault" title={`${forSc} goes back to the All scenes In and Out`} onClick={() => setTxScene(forSc, null)}>Use All scenes</button> : null}</>}
