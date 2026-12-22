@@ -934,7 +934,7 @@ function closeCleanOutput(){ try { coWin?.close(); } catch {} coWin = null; S.co
 addEventListener('message', e => { if (e.data?.type !== 'clean-output' || e.data.event !== 'ready') return; coWinSend(coCfg()); ovMsgs().forEach(coWinSend);
   const L = S.live; if (L?.stream && L.program) coWinSend({ type:'take', page:L.program, src:coSrc(L.program), kind:'fade', ms:300 }); });
 setInterval(() => { if (S.cout.on && !coLive()) { S.cout.on = false; coWin = null; if (S.page === 'live') render(); } }, 1000);
-addEventListener('keydown', e => { const L = S.live; if (S.page !== 'live' || !L || L.tab !== 'ctl' || $('#scrim').classList.contains('show')) return;
+addEventListener('keydown', e => { const L = S.live; if (S.page !== 'live' || !L || L.tab !== 'ctl' || L.txDlg || $('#scrim').classList.contains('show')) return;
   if (e.target.closest('input,select,textarea,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
   const o = $('#outBtn');
   if (/^[1-9]$/.test(e.key)) { const b = $$('[data-pg]')[+e.key - 1]; if (b) { e.preventDefault(); b.click(); } }

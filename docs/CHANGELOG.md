@@ -5,6 +5,10 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: Scene transitions dock and Properties like OBS (SYSTEM-DOC 4) (68)
+- Dock: style list, **Duration** field with ▲ ▼ (50 ms a step), and a button row **⋮** (In / Out properties…, Reset to defaults) · **Properties**. The ⚙ popover is gone.
+- **Properties** dialog like OBS's "Properties for …": A → B preview of the take with these settings (plays on opening and after each change), the settings, **Defaults**, **Preview transition**, **Cancel**, **OK**. Changes are saved only with OK; controller keys are off while it is open.
+
 ### Match Controller: In and Out per scene (SYSTEM-DOC 4) (67)
 - Each scene (or All scenes) has an **In** and an **Out**, picked with In / Out tabs in the Scene transitions dock (Cut, Fade, Fade to colour, Slide, Wipe, Luma wipe, Stinger; Swipe left out, as it is the same as Slide on one scene). Each plays on that scene's own layer, so a take no longer looks like a whole-screen scene change.
 - **Order** moved into the dock: **Out, then In** (new default: the on-air scene goes out completely, then the new one comes in) or **Together**. A take uses the new scene's In and Order and the on-air scene's Out. Quick Cut / Fade · 300 ms use their style both ways, together.
