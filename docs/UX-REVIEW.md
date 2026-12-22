@@ -99,6 +99,7 @@
 | 56 | ทั้งแอป › Responsive | จอแคบ ≤ 900 px Sidebar เป็นเมนูพับ ☰ มือถือ ≤ 640 px จัดเป็นคอลัมน์เดียว จอ Preview / Output เรียงบนล่าง ปุ่ม Output เต็มแถว หน้าจอ desktop ไม่เปลี่ยน |
 | 57 | Tournaments › Header | จอ ≤ 640 px ปุ่ม Import folder กับ New tournament เหลือแค่ไอคอน (มีชื่อเมื่อชี้และสำหรับ screen reader) ไม่เบียดชื่อหน้าอีก |
 | 58 | Match Controller › Clean output | เพิ่ม OBS URL (`output.html?remote=1`) พร้อมปุ่ม Copy ในกล่อง Clean output ใส่ใน OBS เป็น Browser Source ครั้งเดียวแล้วใช้ได้ทุกเกม ไม่ต้องเปิดหน้าต่าง Clean output ทุกครั้งแล้วตั้ง Window Capture ใหม่ แสดงเฉพาะตอนรันผ่าน server.js เพราะเวอร์ชันเว็บส่งคำสั่งข้าม browser ไม่ได้ |
+| 59 | Match Controller › Detection | เอาปุ่ม Start detect / Stop detect ออก แถบ Detection แสดงสถานะที่อ่านจาก Detection Studio แทน (Detecting · Waiting for Detection Studio · No data for N s) เพราะการตรวจจับเริ่มใน Detection Studio อยู่แล้ว ปุ่มเดิมไม่ได้สั่งอะไรจริงและทำให้ขั้นตอนไม่ขึ้นถ้าลืมกด ส่งชื่อทีม/ผู้เล่นเองเมื่อ Detect เริ่มส่งข้อมูล |
 
 ## ข้อเสนอที่ยังเหลือ
 

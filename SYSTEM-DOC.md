@@ -243,7 +243,7 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 
 **Live: header**
 
-- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (clock) · ● Detecting / Detect off · Autosaved 4s ago` (a copy is saved every 10 s)
+- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (clock) · ● Detecting / Waiting for detection / No data for N s · Autosaved 4s ago` (a copy is saved every 10 s)
 - **Game clock** runs only while a scene is on air: it stays at `00:00` until the first **Output**, pauses on **Clear output**, and carries on from the same time on the next Output. Autosave keeps counting while nothing is on air
 - The header (with On air status and **End & save**) stays at the top while the page scrolls
 - The monitors always fill the width of the Scenes box; the scene buttons sit under them in the same flow and scroll with them. Only the **Transition / Output row is pinned to the bottom of the window**, so Output is always on screen; when the page is taller than the window it covers the lowest scene row until the page is scrolled
@@ -256,7 +256,7 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 
 | Area | Content |
 | --- | --- |
-| Detection | **Placeholder until Detection Studio is designed** (section 10: not part of this design yet). The bar, its steps and its buttons are kept as they are so the Controller layout is settled, but how they talk to Detection Studio (files, start/stop, scene list) is not decided. In the prototype Start detect / ↻ only change what is on screen. A full-width bar above Scenes: title and **AUTO** on the left, the steps in a row joined by a line, **Start detect** (outline button: the green fill is kept for Output) / **Stop detect** and **↻** on the right; the "No data" box with **Restart detection** opens under it. Steps from Detection Studio (default: Ban / Pick → Gameplay (Battle Stats) → Summary), current step "Detecting now", done steps ✓. **AUTO** switch = follow the game screen; clicking a step holds it there ("Held here") and turns AUTO off. **Start detect / Stop detect**, **↻** Refresh detection (confirm: names and players are sent again; the clock keeps running) |
+| Detection | **Shows Detection Studio's status; detection is started and stopped in Detection Studio itself**, not here. A full-width bar above Scenes: title and **AUTO** on the left, the steps in a row joined by a line, the status and **↻** on the right. Status (from Detection Studio's live file, checked every second): **● Detecting** (the file was written in the last 5 s and shows a game screen) · **Waiting for Detection Studio** (not seen in this game yet) with **Open Detection Studio ↗** · red **No data for N s** (it was sending and stopped; N counts up), with the red box under the bar. Steps from Detection Studio (default: Ban / Pick → Gameplay (Battle Stats) → Summary) follow its `scene` by themselves: current step "Detecting now" ("Waiting for data" while no data, nothing before the first data), done steps ✓. **AUTO** switch = follow Detection Studio; clicking a step holds it there ("Held here") and turns AUTO off, e.g. when it reads a screen wrong. When Detection Studio first sends in a game, the team names and players are sent to it (toast "Detection connected – team names and players sent"; "Detection is back" after a gap). **↻** = send the names again (confirm; disabled while waiting). How the names reach Detection Studio is still open (section 10) |
 | Scenes header | `SCENES` title on the left, the **Clean output ▾** chip on the right |
 | Monitors | Always fill the width of the Scenes box (about 544 × 306 each at 1440 wide). Preview shows the scene's finished frame (no intro animation); Output plays the intro. **PREVIEW** → **OUTPUT** (shows "OUTPUT · ON AIR" in red when live), both render the real scene. The labels and scene name are always drawn above the scene |
 | Scene buttons | Thumbnail per selected scene, wrapping onto more rows when they don't fit, keys **1–9**; click = load into Preview (with the chosen transition) |
@@ -363,13 +363,13 @@ To review them in the prototype: **Settings › Problem states (Design preview)*
 | Asset file moved or deleted | Overlays Asset | Picture: red dashed tile with **!** (tooltip "File not found: <path> · click to choose another"). Video chip: red with **!**. Filter **⚠ Missing files N** | Click the picture to choose another · video chip menu › Replace… / Remove video |
 | Videos folder missing | Add / Replace video | Footer `Folder: Hero videos · not found`; list "Can't open <folder>. It may have been moved or renamed."; preview "Folder not found"; Add disabled | **Change…** (another folder) · **Choose a file…** |
 | Import folder has nothing to import | Overlays Asset › Import… › step 2 | Box "No pictures or videos found": which folders, and the supported file types. Next is disabled | **‹ Back** (choose other folders) · Cancel |
-| Detection stops sending (Detection Studio closed or crashed, game not on screen) | Match Controller, live | Header: red dot "No data for 14 s". Detection box: current step "Waiting for data", red box explaining; scenes stay as they are | **Restart detection** (sends team names and players again; clock keeps running) |
+| Detection stops sending (Detection Studio closed or crashed, game not on screen) | Match Controller, live | Header: red dot "No data for N s" (seconds since Detection Studio last wrote). Detection box: status in red, current step "Waiting for data", red box explaining; scenes stay as they are. Back to Detecting by itself when data comes back | **Open Detection Studio ↗** |
 
 Already in the prototype elsewhere:
 
 | Problem | What the user sees |
 | --- | --- |
-| Detection Studio not found when starting detect | Dialog "Can't find Detection Studio" with where it usually is · Not now / **Choose file…** (remembered) |
+| Detection Studio not found (Open Detection Studio, sidebar) | Dialog "Can't find Detection Studio" with where it usually is · Not now / **Choose file…** (remembered) |
 | Browser blocks the Clean output window | Toast "The browser blocked the clean output window – allow pop-ups for this page" |
 | Overlay Studio can't write to disk | Toast "Saved in this browser only. Run start-studio.bat to save to disk, or use Export." |
 | Team ID already used | Toast "That ID is taken"; Save / Create team does nothing |

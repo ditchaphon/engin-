@@ -3,10 +3,10 @@
 // It was setupView, PAGES.live, ctlView, coChip and dataView. Transitions, the clean output window, the
 // keyboard keys and the once-a-second clock stay in legacy.js (runTx, goAir, clearAir, openCleanOutput …).
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { S, lib, useS, type Live as LiveState } from '../store';
+import { S, useS, type Live as LiveState } from '../store';
 import {
   go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
-  endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON,
+  endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet, openDetStudio,
   clearAir, goAir, runTx, refreshDetection, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
@@ -90,8 +90,8 @@ function Monitor({ L, which }: { L: L; which: 'pv' | 'pgm' }) {
 function CtlView({ L }: { L: L }) {
   const pv: string | null = L.preview, pg: string | null = L.program, tx = (SCENE_TX as string[][]).find(x => x[0] === L.trans) || SCENE_TX[0];
   const txText = tx[1] + (['fade', 'fadeblack', 'slide'].includes(L.trans) ? ` · ${L.ms} ms` : L.trans === 'stinger' ? ` · cut ${L.stingCut} ms` : '');
-  const lost = L.detect && S.sim.detectLost, live = L.stream && pv === pg;
-  const detect = () => { if (!L.detect && !S.paths.det) return lib.needDetect(() => document.querySelector<HTMLButtonElement>('#tDet')!.click()); L.detect = !L.detect; toast(L.detect ? 'Detection started – team names and players sent' : 'Detection stopped'); render(); };
+  const ds: string = detState(L), lost = ds === 'lost', live = L.stream && pv === pg;
+  const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : L.auto ? 'Detecting now' : 'Held here';
   const pick = (p: string) => { if (p === L.preview && !L.pvTx) return;
     L.pvTx = { kind: L.trans, dir: L.dir, ms: L.ms, cut: L.stingCut, from: L.preview, to: p }; L.preview = p;
     render(); requestAnimationFrame(() => runTx(L, 'pv')); };
@@ -101,10 +101,13 @@ function CtlView({ L }: { L: L }) {
   return <div className="ctl">
     <div className="ctl-l"><div className="box detbar">
       <div className="dhead"><h3>Detection</h3><span className="row" style={{ gap: 8, fontSize: 12, fontWeight: 700 }} title="Follow the game screen by itself">AUTO <button className={`toggle ${L.auto ? 'on' : ''}`} id="tAuto" aria-label="Auto follow" onClick={() => { L.auto = !L.auto; render(); }} /></span></div>
-      <div className="dsteps">{(DET_SCENES as string[]).map((d, i) => { const cur = L.detect && L.detScene === i, done = L.detect && i < L.detScene;
-        return <button key={i} className={`dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}`} data-det={i} onClick={() => { markScene(L, i); L.auto = false; render(); }}><span className="dn">{done ? '✓' : i + 1}</span><span className="dl">{d}{cur ? <small>{S.sim.detectLost ? 'Waiting for data' : L.auto ? 'Detecting now' : 'Held here'}</small> : null}</span></button>; })}</div>
-      <div className="dact"><button className={`btn ${L.detect ? 'ghost' : 'line'}`} id="tDet" onClick={detect}>{L.detect ? 'Stop detect' : 'Start detect'}</button><button className="btn ghost" id="tRef" title="Refresh detection" disabled={!L.detect} onClick={refreshDetection}>↻</button></div>
-      {lost ? <div className="errbox"><span className="eic">!</span><span><b>No data for 14 s.</b> Detection Studio stopped sending. Check that it's open and the game is on screen. Scenes stay as they are until data comes back.</span><span className="eact"><button className="btn pri sm" id="tRestart" onClick={() => toast('Restarting detection – team names and players are sent again')}>Restart detection</button></span></div> : null}
+      <div className="dsteps">{(DET_SCENES as string[]).map((d, i) => { const cur = L.detScene === i, done = i < L.detScene;
+        return <button key={i} className={`dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}`} data-det={i} onClick={() => { markScene(L, i); L.auto = false; render(); }}><span className="dn">{done ? '✓' : i + 1}</span><span className="dl">{d}{cur && stepNote ? <small>{stepNote}</small> : null}</span></button>; })}</div>
+      <div className="dact">
+        <span className={`dstat ${ds}`} id="detSt" role="status"><span className={`dot ${ds === 'live' ? 'on' : lost ? 'lost' : ''}`} />{ds === 'live' ? 'Detecting' : lost ? `No data for ${detQuiet(L)} s` : 'Waiting for Detection Studio'}</span>
+        {ds === 'wait' ? <button className="btn line" id="tDetOpen" title="Start detection in Detection Studio; this bar follows it" onClick={openDetStudio}>Open Detection Studio ↗</button> : null}
+        <button className="btn ghost" id="tRef" title="Send team names and players again" disabled={ds === 'wait'} onClick={refreshDetection}>↻</button></div>
+      {lost ? <div className="errbox"><span className="eic">!</span><span><b>{`No data for ${detQuiet(L)} s.`}</b> Detection Studio stopped sending. Check that it's open and the game is on screen. Scenes stay as they are until data comes back.</span><span className="eact"><button className="btn pri sm" id="tRestart" onClick={openDetStudio}>Open Detection Studio ↗</button></span></div> : null}
     </div>
     </div>
     <div className="box">
@@ -179,7 +182,7 @@ export function LivePage() {
     <div className="ctl-top">
       <div><div className="ttl"><span className="tblue">{L.blue}</span> <span className="sub">vs</span> <span className="tred">{L.red}</span></div>
         <div className="ctl-st">{`Game ${L.n} · BO${s.bo} · ${niceDate(s.date)}`}<i>·</i><b id="gClock" style={{ fontVariantNumeric: 'tabular-nums' }}>{mmss(L.sec)}</b><i>·</i>
-          {L.detect && S.sim.detectLost ? <><span className="dot lost" /><b style={{ color: '#ff8f8f' }}>No data for 14 s</b></> : <><span className={`dot ${L.detect ? 'on' : ''}`} />{L.detect ? 'Detecting' : 'Detect off'}</>}<i>·</i>
+          {detState(L) === 'lost' ? <><span className="dot lost" /><b style={{ color: '#ff8f8f' }}>{`No data for ${detQuiet(L)} s`}</b></> : <><span className={`dot ${detState(L) === 'live' ? 'on' : ''}`} />{detState(L) === 'live' ? 'Detecting' : 'Waiting for detection'}</>}<i>·</i>
           <span id="asChip" title="A copy is saved every 10 s">{`Autosaved ${L.tick ? ago + 's ago' : '–'}`}</span></div></div>
       <div className="sp" />
       <span className={`airst ${onAir ? 'on' : ''}`} role="status"><i />{onAir ? <>On air · <b>{L.program}</b></> : 'Nothing on air'}</span>

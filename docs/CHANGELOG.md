@@ -5,6 +5,12 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: Detection bar shows Detection Studio's status (SYSTEM-DOC 4, problem states)
+- **Start detect / Stop detect removed.** Detection is started in Detection Studio; the bar follows it. Status from its live file: **● Detecting** · **Waiting for Detection Studio** with **Open Detection Studio ↗** · red **No data for N s** (seconds since it last wrote). The steps light up by themselves from its `scene`, even before anyone presses anything. (59)
+- "Detecting" needs the file written in the last 5 s **and** a game screen, so an idle file does not count; Ban / Pick counts before any hero is picked.
+- Team names and players are sent when Detection Studio first sends in a game (toast); **↻** sends them again. The "No data" box offers **Open Detection Studio ↗** instead of Restart detection. AUTO and holding a step stay.
+- Real app: read the same live file (or `detect_status.json`) for the status; the format for sending names to Detection Studio is still open (section 10).
+
 ### OBS Browser Source URL (SYSTEM-DOC 4 Match Controller, 8; docs/INTEGRATION.md)
 - **`output.html?remote=1` can stay in OBS as a Browser Source.** It shows the same scenes as Output (every TAKE, transition and clear) without the Clean output window being open, with a see-through background. The Clean output popover shows the URL with **Copy** when the app runs on `server.js`. (58)
 - **New routes in `server.js`**: `POST /api/onair` (the Match Controller sends the Clean output messages there too), `GET /api/onair` (`{boot, followers, onAir, page}`) and `GET /api/onair/stream` (server-sent events with the current state first). `sw.js` answers 404: the web version has no server to pass messages to OBS.

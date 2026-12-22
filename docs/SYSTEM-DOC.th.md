@@ -244,7 +244,7 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 **Live: ส่วนหัว**
 
-- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (นาฬิกา) · ● Detecting / Detect off · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
+- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (นาฬิกา) · ● Detecting / Waiting for detection / No data for N s · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
 - **นาฬิกาเกม** เดินเฉพาะตอนมีฉากขึ้นจอ: อยู่ที่ `00:00` จนกว่าจะกด **Output** ครั้งแรก หยุดเมื่อกด **Clear output** และเดินต่อจากเวลาเดิมเมื่อกด Output อีกครั้ง ส่วน Autosave ยังนับต่อแม้ไม่มีอะไรขึ้นจอ
 - แถบหัว (รวมสถานะ On air และปุ่ม **End & save**) ค้างอยู่ด้านบนเมื่อเลื่อนหน้า
 - จอ Monitor กว้างเต็มกล่อง Scenes เสมอ ปุ่ม scene อยู่ใต้จอในลำดับเดียวกันและเลื่อนไปพร้อมกัน เฉพาะ **แถว Transition / Output ติดขอบล่างของหน้าต่าง** ปุ่ม Output จึงอยู่บนจอเสมอ ถ้าหน้ายาวกว่าหน้าต่าง แถวนี้จะบังปุ่ม scene แถวล่างสุดจนกว่าจะเลื่อนหน้า
@@ -257,7 +257,7 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 | ส่วน | เนื้อหา |
 | --- | --- |
-| Detection | **เป็นส่วนที่เตรียมไว้ รอออกแบบ Detection Studio** (หัวข้อ 10: ยังไม่อยู่ในการออกแบบนี้) แถบ ขั้นตอน และปุ่มคงไว้ตามนี้เพื่อให้ layout ของ Controller นิ่ง แต่วิธีคุยกับ Detection Studio (ไฟล์ การเริ่ม/หยุด รายชื่อขั้น) ยังไม่ได้กำหนด ใน prototype ปุ่ม Start detect / ↻ เปลี่ยนแค่สิ่งที่แสดงบนจอ แถบเต็มความกว้างเหนือ Scenes: ชื่อและ **AUTO** ทางซ้าย ขั้นตอนเรียงแนวนอนมีเส้นเชื่อม ปุ่ม **Start detect** (ปุ่มขอบ เก็บสีเขียวไว้ให้ Output) / **Stop detect** และ **↻** ทางขวา กล่อง "No data" พร้อมปุ่ม **Restart detection** ขึ้นใต้แถบ ขั้นตอนจาก Detection Studio (ค่าเริ่มต้น: Ban / Pick → Gameplay (Battle Stats) → Summary) ขั้นปัจจุบันขึ้น "Detecting now" ขั้นที่ผ่านแล้วมี ✓ สวิตช์ **AUTO** = ตามหน้าจอเกมเอง, คลิกขั้นไหน = ค้างไว้ที่ขั้นนั้น ("Held here") และปิด AUTO ปุ่ม **Start detect / Stop detect** และ **↻** Refresh detection (ถามยืนยัน: ส่งชื่อทีมและผู้เล่นใหม่ นาฬิกาเดินต่อ) |
+| Detection | **แสดงสถานะของ Detection Studio การเริ่ม/หยุดตรวจจับทำใน Detection Studio เอง** ไม่ใช่ที่นี่ แถบเต็มความกว้างเหนือ Scenes: ชื่อและ **AUTO** ทางซ้าย ขั้นตอนเรียงแนวนอนมีเส้นเชื่อม สถานะและ **↻** ทางขวา สถานะ (อ่านจากไฟล์สดของ Detection Studio ทุกวินาที): **● Detecting** (ไฟล์ถูกเขียนภายใน 5 วินาทีและเป็นหน้าจอเกม) · **Waiting for Detection Studio** (ยังไม่เห็นข้อมูลในเกมนี้) พร้อมปุ่ม **Open Detection Studio ↗** · **No data for N s** สีแดง (เคยส่งแล้วหยุด N นับขึ้น) พร้อมกล่องแดงใต้แถบ ขั้นตอนจาก Detection Studio (ค่าเริ่มต้น: Ban / Pick → Gameplay (Battle Stats) → Summary) เดินตาม `scene` เอง ขั้นปัจจุบันขึ้น "Detecting now" ("Waiting for data" ตอนไม่มีข้อมูล ไม่ขึ้นอะไรก่อนข้อมูลแรก) ขั้นที่ผ่านแล้วมี ✓ สวิตช์ **AUTO** = ตาม Detection Studio, คลิกขั้นไหน = ค้างไว้ที่ขั้นนั้น ("Held here") และปิด AUTO เช่นตอน Detect อ่านหน้าจอผิด เมื่อ Detection Studio ส่งข้อมูลครั้งแรกในเกม ระบบส่งชื่อทีมและผู้เล่นให้ (toast "Detection connected – team names and players sent" และ "Detection is back" เมื่อกลับมาหลังหลุด) **↻** = ส่งชื่อใหม่ (ถามยืนยัน ใช้ไม่ได้ตอนรอ) วิธีส่งชื่อให้ Detection Studio ยังเป็นหัวข้อค้าง (หัวข้อ 10) |
 | หัว Scenes | ชื่อ `SCENES` ทางซ้าย ชิป **Clean output ▾** ทางขวา |
 | จอ Monitor | กว้างเต็มกล่อง Scenes เสมอ (ที่ความกว้าง 1440 จอละประมาณ 544 × 306) Preview แสดงภาพสุดท้ายของ scene ทันที (ไม่เล่น animation เปิด) ส่วน Output เล่น animation เปิด **PREVIEW** → **OUTPUT** (ขึ้น "OUTPUT · ON AIR" สีแดงเมื่อสด) ทั้งสองจอแสดง scene จริง ป้ายและชื่อ scene อยู่เหนือภาพ scene เสมอ |
 | ปุ่ม scene | ภาพย่อของ scene ที่เลือกไว้ ขึ้นแถวใหม่เมื่อไม่พอ ปุ่มลัด **1–9** คลิก = โหลดเข้า Preview (ด้วย transition ที่ตั้งไว้) |
@@ -364,13 +364,13 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 | ไฟล์ asset ถูกย้ายหรือลบ | Overlays Asset | รูป: กรอบประแดงมี **!** (ชี้แล้วขึ้น "File not found: <ที่อยู่> · click to choose another") ชิปวิดีโอเป็นสีแดงมี **!** ตัวกรอง **⚠ Missing files N** | คลิกรูปเพื่อเลือกใหม่ · เมนูชิปวิดีโอ › Replace… / Remove video |
 | โฟลเดอร์วิดีโอหาย | Add / Replace video | ท้ายหน้าต่าง `Folder: Hero videos · not found` รายการขึ้น "Can't open <โฟลเดอร์>. It may have been moved or renamed." พรีวิว "Folder not found" ปุ่ม Add กดไม่ได้ | **Change…** (โฟลเดอร์อื่น) · **Choose a file…** |
 | โฟลเดอร์ที่ Import ไม่มีอะไรนำเข้าได้ | Overlays Asset › Import… › ขั้น 2 | กล่อง "No pictures or videos found": บอกโฟลเดอร์ และชนิดไฟล์ที่รองรับ ปุ่ม Next กดไม่ได้ | **‹ Back** (เลือกโฟลเดอร์อื่น) · Cancel |
-| Detection หยุดส่งข้อมูล (Detection Studio ปิดหรือค้าง เกมไม่อยู่บนจอ) | Match Controller ขณะสด | หัว: จุดแดง "No data for 14 s" กล่อง Detection: ขั้นปัจจุบันขึ้น "Waiting for data" กล่องแดงอธิบาย scene ค้างไว้ตามเดิม | **Restart detection** (ส่งชื่อทีมและผู้เล่นใหม่ นาฬิกาเดินต่อ) |
+| Detection หยุดส่งข้อมูล (Detection Studio ปิดหรือค้าง เกมไม่อยู่บนจอ) | Match Controller ขณะสด | หัว: จุดแดง "No data for N s" (วินาทีนับจากที่ Detection Studio เขียนไฟล์ครั้งล่าสุด) กล่อง Detection: สถานะสีแดง ขั้นปัจจุบันขึ้น "Waiting for data" กล่องแดงอธิบาย scene ค้างไว้ตามเดิม กลับเป็น Detecting เองเมื่อข้อมูลกลับมา | **Open Detection Studio ↗** |
 
 ที่มีอยู่แล้วใน prototype:
 
 | ปัญหา | ผู้ใช้เห็นอะไร |
 | --- | --- |
-| หา Detection Studio ไม่เจอตอนกด Start detect | หน้าต่าง "Can't find Detection Studio" บอกที่อยู่ปกติ · Not now / **Choose file…** (จำไว้) |
+| หา Detection Studio ไม่เจอ (Open Detection Studio, sidebar) | หน้าต่าง "Can't find Detection Studio" บอกที่อยู่ปกติ · Not now / **Choose file…** (จำไว้) |
 | เบราว์เซอร์บล็อกหน้าต่าง Clean output | toast "The browser blocked the clean output window – allow pop-ups for this page" |
 | Overlay Studio เขียนดิสก์ไม่ได้ | toast "Saved in this browser only. Run start-studio.bat to save to disk, or use Export." |
 | ID ทีมซ้ำ | toast "That ID is taken" ปุ่ม Save / Create team ไม่ทำงาน |

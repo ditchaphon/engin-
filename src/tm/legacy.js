@@ -858,7 +858,7 @@ const SIMS = [
   ['saveFail', 'Can\'t save to disk', 'Team page Save and Match Controller End & save fail; the work is kept', 'teamdetail'],
   ['fileMissing', 'Asset files moved or deleted', 'Overlays Asset: missing pictures and videos, and a videos folder that can\'t be opened', 'ovasset'],
   ['emptyFolder', 'Import folder has nothing to import', 'Overlays Asset › Import…: no pictures or videos in the chosen folders', 'ovasset'],
-  ['detectLost', 'Detection stops sending', 'Match Controller while a game is live and detecting', 'live'],
+  ['detectLost', 'Detection stops sending', 'Match Controller while a game is live: Detection Studio was sending and stopped', 'live'],
 ];
 function setSim(k, v){ S.sim[k] = v; try { localStorage.setItem('nrelSim', JSON.stringify(S.sim)); } catch {} }
 // Overlays asset › Import…: choose folders, then check the matches (pages/OvAsset.tsx opens it)
@@ -886,7 +886,7 @@ function startGame(restore){
   delete S.autosaves[key];
   let aBlue = n % 2 === 1; if (st.swap) aBlue = !aBlue;
   S.lastScenes = st.scenes.slice();
-  S.live = { sid:s.id, n, blue: aBlue ? s.a : s.b, red: aBlue ? s.b : s.a, scenes: st.scenes.slice(), detect:false, auto:true, detScene:0, stream:false,
+  S.live = { sid:s.id, n, blue: aBlue ? s.a : s.b, red: aBlue ? s.b : s.a, scenes: st.scenes.slice(), det:'wait', detAt:0, auto:true, detScene:0, stream:false,
     preview: st.scenes[0] || null, program:null, trans:'fade', dir:'left', ms:400, tx:null, stingCut:600, clickAir:false, sec:0, tab:'ctl', saved:0, stinging:false,
     snap:null, matchIds:[], winner:null, stopDetect:true, chosenMatch:0 };
   S.setup = null; toast(`Game ${n} created`); go('live');
@@ -940,8 +940,14 @@ addEventListener('keydown', e => { const L = S.live; if (S.page !== 'live' || !L
   else if (e.key === 'Escape' && !document.querySelector('.pop')) { if (L.program) clearAir(L); } });
 addEventListener('mousedown', e => { const L = S.live; if (L?.txOpen && !e.target.closest('.txwrap')) { L.txOpen = false; render(); } if (L?.coOpen && !e.target.closest('.cowrap')) { L.coOpen = false; render(); } });
 function refreshDetection(){ const L = S.live; if (!L) return;
-  if (!L.detect) return toast('Detection is off');
-  confirmBox('Refresh detection?', 'Detection restarts and sends the team names and players again. The game clock keeps running.', 'Refresh', () => { L.detScene = 0; toast('Detection refreshed – names and players sent again'); render(); }); }
+  if (detState(L) === 'wait') return toast('Detection Studio is not sending yet');
+  confirmBox('Send names again?', 'Detection Studio gets the team names and players for this game again. The game clock keeps running.', 'Send', () => { toast('Team names and players sent to Detection Studio'); render(); }); }
+/* Detection status comes from Detection Studio itself (it is started there, not here):
+   live = its snapshot was written in the last 5 s and shows a game screen · lost = it was live in this game and stopped · wait = not seen yet */
+const DET_FRESH = 5;
+const detState = L => S.sim.detectLost ? 'lost' : L.det || 'wait';
+const detQuiet = L => S.sim.detectLost ? 14 : Math.max(0, Math.round((Date.now() - (L.detAt || Date.now())) / 1000));   // seconds since Detection Studio last wrote
+function openDetStudio(){ needDetect(() => toast('Detection Studio opens in its own window')); }
 function frameSrc(p){ if (MEM_OV[S.tour.ovFrom]) return 'player.html?layout=none&page=' + encodeURIComponent(p) + '" data-mem="' + esc(p); return 'player.html?tour=' + encodeURIComponent(S.tour.ovFrom || S.tour.id) + '&page=' + encodeURIComponent(p) + '&data=api/snapshot&poll=1000'; }
 const SCENE_TX = [['cut','Cut','Switch instantly'],['fade','Fade','Cross-fade: the new scene fades in over the old one'],['fadeblack','Fade to black','The old scene fades to black, then the new scene fades up'],['slide','Slide','The new scene pushes the old one out'],['stinger','Stinger','Play the stinger video and switch under it']];
 const TX_V = { left:[-1,0], right:[1,0], up:[0,-1], down:[0,1], 'up-left':[-1,-1], 'up-right':[1,-1], 'down-left':[-1,1], 'down-right':[1,1] };
@@ -1032,8 +1038,14 @@ setInterval(async () => {
   const L = S.live; if (!L) return;
   if (L.clockOn) L.sec++;   // the game clock runs only while a scene is on air
   L.tick = (L.tick || 0) + 1; if (L.tick - L.saved >= 10) L.saved = L.tick;
-  let real = null; try { const r = await fetch('api/snapshot', { cache:'no-store' }); if (r.ok) real = await r.json(); } catch {}
-  if (real && !(real.players || []).some(p => p && p.hero)) real = null;   // an idle snapshot (detect not started) counts as no data
+  let real = null, mt = 0; try { const r = await fetch('api/snapshot', { cache:'no-store' });
+    if (r.ok) { real = await r.json(); mt = +r.headers.get('X-Mtime') || Date.now(); } } catch {}
+  const screen = real && (DET_SCENE_IDS.includes(real.scene) || (real.players || []).some(p => p && p.hero)), fresh = !!real && Date.now() - mt < DET_FRESH * 1000;
+  const was = detState(L);
+  if (screen && fresh) { L.detAt = mt; L.det = 'live'; } else if (L.det === 'live') L.det = 'lost';   // live → lost as soon as the file is 5 s old
+  if (was !== detState(L)) { if (detState(L) === 'live') toast(was === 'lost' ? 'Detection is back' : 'Detection connected – team names and players sent'); if (S.page === 'live') render(); }
+  else if (detState(L) === 'lost' && S.page === 'live') bump();   // "No data for N s" counts up
+  if (real && !(real.players || []).some(p => p && p.hero)) { if (L.auto && fresh) { const i = DET_SCENE_IDS.indexOf(real.scene); if (i >= 0 && i !== L.detScene) { markScene(L, i); if (S.page === 'live') render(); } } real = null; }   // draft before any pick: follow the step, keep the Live data tab as it is
   if (!real) L.snap = mockSnap(L);   // design prototype: a made-up game keeps the Live data tab filled
   try { if (real) { L.snap = real;
     const id = L.snap.match_id; if (id && !L.matchIds.some(m => m.id === id)) L.matchIds.push({ id, at: L.sec });
@@ -1102,7 +1114,7 @@ function openEnd(){
       const rec = { sid:s.id, n:L.n, blue:L.blue, red:L.red, win:L.winner, dur:$('#dur').value, date:s.date, edited:false, bans:{ blue:bans('blue'), red:bans('red') }, players:{ blue:pl('blue'), red:pl('red') } };
       const open = gamesOf(s.id).find(g => !g.win);
       if (open) Object.assign(open, rec); else D().games.push({ id:'g' + (++D().gid), ...rec });
-      closeModal(); S.live = null; toast(`Game ${L.n} saved – ${L.winner} wins${L.detect ? ' · detection stopped' : ''}`); go('matchdetail', s.id);
+      closeModal(); S.live = null; toast(`Game ${L.n} saved – ${L.winner} wins`); go('matchdetail', s.id);
     };
   });
 }
@@ -1220,7 +1232,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
   addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
-export { OBS_URL, ONAIR_ON, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
+export { OBS_URL, ONAIR_ON, detState, detQuiet, openDetStudio, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
   ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, refreshDetection, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */
