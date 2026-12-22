@@ -5,6 +5,11 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: OBS Studio Mode layout (SYSTEM-DOC 4) (65)
+- Scenes box laid out like OBS Studio Mode: Preview | **Output ▶** column | Output, then three docks: **Scenes** (a list with keys 1–9 instead of thumbnails; double-click puts a scene on air) · **Scene transitions** (For, transition list, **⚙** properties, **Duration**) · **Controls** (**Clear Esc**, Clean output).
+- New **Quick** transitions under Output ▶: **Cut** and **Fade · 300 ms** put Preview on air with that transition, whatever the transition is set to (OBS Quick transitions). `goAir` takes an optional transition for this.
+- The pinned bottom Transition / Output row is gone: the whole controller fits at 1280 × 800.
+
 ### Match Controller: Luma wipe transition (SYSTEM-DOC 4) (64)
 - New style **Luma wipe**, the one OBS transition we did not have (checked against OBS 33): **Pattern** (OBS's 34 pattern names, with a small picture), **Invert** (Dark first / Bright first), **Softness**, **Length**. Same maths as OBS: a grey pattern decides where the new scene shows first.
 - The patterns are drawn from formulas in `src/shared/transitions.ts` (`LUMA_PATTERNS`, `lumaMap`), not copied from OBS's pictures (OBS is GPL). The `take` message gains `luma` and `invert` (added fields only).

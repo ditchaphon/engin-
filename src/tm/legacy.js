@@ -970,9 +970,11 @@ async function runTx(L, w = 'pg'){
     newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); if (blk) blk.style.opacity = 0; bump(); };
   playTx(tx, { stage: scr, oldL, newL, blk, alive: () => L[key] === tx, done: finish });
 }
-function goAir(L, p){ if (!p || (p === L.program && !L.tx)) return;
-  L.tx = { ...txFor(L, p), from: L.program, to: p }; L.program = p;
-  if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), ...txFor(L, p) }); }
+/** quick = an OBS Quick transition (Cut, Fade · 300 ms) used for this take instead of the scene's transition */
+function goAir(L, p, quick){ if (!p || (p === L.program && !L.tx)) return;
+  const tx = quick ? txFill({ ...TX_DEFAULTS, ...quick }) : txFor(L, p);
+  L.tx = { ...tx, from: L.program, to: p }; L.program = p;
+  if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), ...tx }); }
   render(); requestAnimationFrame(() => runTx(L)); }
 const sideOf = sd => (S.live.snap?.players || []).filter(p => p.team === sd || String(p.slot || '').startsWith(sd)).sort((a, b) => String(a.slot).localeCompare(String(b.slot)));
 function snapBans(snap, sd){
