@@ -253,6 +253,7 @@ const CSS = `.el{position:absolute;font-family:"Barlow Condensed","Kanit",sans-s
 function injectCSS(doc) { doc = doc || document; if (doc.getElementById('overlay-renderer-css')) return; const s = doc.createElement('style'); s.id = 'overlay-renderer-css'; s.textContent = CSS; doc.head.appendChild(s); }
 
 // ---------- player: everything a host page needs to show the graphics ----------
+const AUTO_OUT = 1;   // s: longest automatic exit (a scene's intro played backwards)
 function createPlayer(host, opts = {}) {
   injectCSS(host.ownerDocument);
   const stage = host.ownerDocument.createElement('div');
@@ -272,7 +273,7 @@ function createPlayer(host, opts = {}) {
     setSnapshot(j) { withEvents(() => setData(fromSnapshot(j))); return api; },
     setData(flat) { withEvents(() => setData(flat)); return api; },
     pages() { return layout ? layout.pages.map(p => ({ id: p.id, name: p.name })) : []; },
-    show(ref, { animate = true } = {}) { cancelAnimationFrame(raf); const prev = cur, next = findPage(ref);
+    show(ref, { animate = true } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT); const prev = cur, next = findPage(ref);
       // the scene that leaves plays its "when scene ends" events on copies of its layers
       const endPlan = animate && prev && visible && prev !== next ? eventPlan(prev, null, null, ['end']).map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } })) : [];
       const endGhosts = endPlan.length ? makeGhosts(stage, endPlan) : {};
@@ -280,10 +281,22 @@ function createPlayer(host, opts = {}) {
       if (endPlan.length) endPlan.forEach(({ id, ev }) => { const gh = endGhosts[id]; if (!gh) return; stage.appendChild(gh); const a = playFx(gh, ev, 'out'); if (a) a.onfinish = () => gh.remove(); else gh.remove(); });
       if (animate) runPlan(stage, eventPlan(cur, null, null, ['start']));
       if (t < d) { const start = performance.now(); const tick = now => { t = Math.min(d, (now - start) / 1000); applyAnim(stage, cur, t); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } return true; },
-    hide({ animate = true } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT);
-      const plan = animate && cur && visible ? eventPlan(cur, null, null, ['end']) : [];
-      api.outMs = 0; if (!plan.length) { visible = false; stage.style.visibility = 'hidden'; return api; }
-      const len = runPlan(stage, plan.map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } }))); api.outMs = Math.round(len * 1000);   // how long "when scene ends" plays
+    // the scene leaves with its "when scene ends" events; a scene without any leaves the way it came in:
+    // its intro keyframes played backwards (at most AUTO_OUT s) and its "when scene starts" events played out
+    hide({ animate = true, stay = false } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT);
+      const on = animate && cur && visible, plan = on ? eventPlan(cur, null, null, ['end']) : [], outs = x => ({ id: x.id, ev: { ...x.ev, play: 'out' } });
+      let len = 0;
+      if (plan.length) len = runPlan(stage, plan.map(outs));
+      else if (on) {
+        len = runPlan(stage, eventPlan(cur, null, null, ['start']).map(outs));
+        const back = anyAnim(cur) ? Math.min(t, AUTO_OUT) : 0;
+        if (back > 0) { const t0 = t, start = performance.now(), page = cur;
+          const tick = now => { if (cur !== page) return; t = Math.max(0, t0 - (now - start) / 1000 * (t0 / back)); applyAnim(stage, cur, t); if (t > 0) raf = requestAnimationFrame(tick); };
+          raf = requestAnimationFrame(tick); len = Math.max(len, back); }
+      }
+      api.outMs = Math.round(len * 1000);   // how long the scene takes to leave
+      if (stay) return api;   // the host takes the layer away (scene transitions mix the old scene out)
+      if (!len) { visible = false; stage.style.visibility = 'hidden'; return api; }
       hideT = setTimeout(() => { visible = false; stage.style.visibility = 'hidden'; }, len * 1000); return api; },
     fit, element: stage, outMs: 0,
   };

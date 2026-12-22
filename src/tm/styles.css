@@ -507,7 +507,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .mon .none{position:absolute;inset:0;display:grid;place-items:center;color:#8a8a8a;font-weight:700;font-size:13px}
 .stinger{position:absolute;inset:0;z-index:3;background:linear-gradient(110deg,transparent 30%,var(--acc) 30% 45%,#111 45% 70%,transparent 70%);background-size:300% 100%;animation:sting .8s linear forwards}
 @keyframes sting{from{background-position:100% 0}to{background-position:0 0}}
-.mon .lay{position:absolute;inset:0;overflow:hidden;background:#0b0b0b}
+.mon .lay{position:absolute;inset:0;overflow:hidden;background:transparent}
 .stg{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
 .stg i{position:absolute;top:-10%;bottom:-10%;left:-15%;width:130%;transform:translateX(-130%) skewX(-18deg)}
 .stg i:nth-child(1){background:var(--acc)}.stg i:nth-child(2){background:#111;left:-8%}.stg i:nth-child(3){background:#1d2a12;left:-1%}

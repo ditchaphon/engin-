@@ -5,6 +5,12 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Scenes leave as well as come in (SYSTEM-DOC 4, 12) (66)
+- Fix: on a scene change the old scene vanished at once (the player hid it on `hide` when it had no "When scene ends" event), so only the new scene's entrance was seen. Hosts now send `{type:'hide', stay:true}`: the player plays the exit and the transition takes the layer away.
+- Transitions now take the old scene out too, as OBS mixes two scenes: Fade cross-fades, Swipe in and ◯ fade the old scene out, Wipe and Luma wipe give the old scene the other side of the edge. With Cut the old scene plays its exit over the new one, then goes.
+- A scene with no "When scene ends" event leaves the way it came in: intro keyframes backwards (at most 1 s) and "When scene starts" events played Out. Its length is in the player's `out` answer, so Out first waits for it.
+- Match Controller monitors: scene layers are see-through, as on the real output, so both scenes show during a transition.
+
 ### Match Controller: OBS Studio Mode layout (SYSTEM-DOC 4) (65)
 - Scenes box laid out like OBS Studio Mode: Preview | **Output ▶** column | Output, then three docks: **Scenes** (a list with keys 1–9 instead of thumbnails; double-click puts a scene on air) · **Scene transitions** (For, transition list, **⚙** properties, **Duration**) · **Controls** (**Clear Esc**, Clean output).
 - New **Quick** transitions under Output ▶: **Cut** and **Fade · 300 ms** put Preview on air with that transition, whatever the transition is set to (OBS Quick transitions). `goAir` takes an optional transition for this.

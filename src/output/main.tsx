@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './styles.css';
-import { playTx, playOut, type TxOpts } from '../shared/transitions';
+import { playTx, playOut, outLen, type TxOpts } from '../shared/transitions';
 
 type Layer = HTMLDivElement & { ready: Promise<void>; page: string };
 type TakeMsg = TxOpts & { type: 'take'; src: string; page: string };
@@ -46,13 +46,15 @@ function Output() {
       // a take that cut in before the last one ended: go from what is really on screen, and drop the unfinished layer
       const old = shown && shown.isConnected ? shown : null;
       stage.querySelectorAll<Layer>('.lay').forEach(l => { if (l !== old && l !== nl) l.remove(); });
-      const end = () => { if (busy !== my) return; stage.querySelectorAll<Layer>('.lay').forEach(l => { if (l !== nl) l.remove(); }); shown = nl;
-        nl.style.opacity = '1'; nl.getAnimations().forEach(a => a.cancel()); blk.style.opacity = '0'; };
+      let outEnd = Promise.resolve(0);   // Together: the old scene stays until its exit has played
+      const end = async () => { if (busy !== my) return; shown = nl; nl.style.opacity = '1'; nl.getAnimations().forEach(a => a.cancel()); blk.style.opacity = '0';
+        const wait = await outEnd - performance.now(); if (wait > 20) await new Promise(r => setTimeout(r, wait));
+        if (busy === my) stage.querySelectorAll<Layer>('.lay').forEach(l => { if (l !== nl) l.remove(); }); };   // a newer take tidies up by itself
       const post = (l: Layer, msg: unknown) => { try { l.querySelector('iframe')!.contentWindow!.postMessage(msg, '*'); } catch { /* frame gone */ } };
       if (old && m.outFirst) {   // the old scene plays its "when scene ends" events first, then the new one starts from the beginning
-        await playOut(old.querySelector('iframe')?.contentWindow, () => post(old, { type: 'hide' }), () => busy === my);
+        await playOut(old.querySelector('iframe')?.contentWindow, () => post(old, { type: 'hide', stay: true }), () => busy === my);
         if (busy !== my) { nl.remove(); return; } post(nl, { type: 'show', page: m.page, animate: true });
-      } else if (old) post(old, { type: 'hide' });
+      } else if (old) { const t0 = performance.now(); outEnd = outLen(old.querySelector('iframe')?.contentWindow, () => post(old, { type: 'hide', stay: true })).then(ms => t0 + ms); }
       playTx({ ...m, kind: old ? m.kind : (m.kind === 'cut' ? 'cut' : 'fade') }, { stage, oldL: old, newL: nl, blk, alive: () => busy === my, done: end });
     }
 

@@ -3,7 +3,7 @@
 // Not type-checked yet. Every page is a React component in pages/; this file keeps what they call: data, modals,
 // import flows, the Match Controller's transitions and clean output window, and the once-a-second clock.
 import { S, bump, lib } from './store';
-import { TX_KINDS as SCENE_TX, TX_DEFAULTS, playTx, playOut, txFill } from '../shared/transitions';
+import { TX_KINDS as SCENE_TX, TX_DEFAULTS, playTx, playOut, outLen, txFill } from '../shared/transitions';
 import { PARENT, hue, todayISO, niceDate, plural, daysBetween, tourStatus, initials, tourInitials } from './util';
 
 /* =================================================================== data */
@@ -962,11 +962,14 @@ async function runTx(L, w = 'pg'){
   P = parts(); if (!P || !P.newL) { L[key] = null; return; }
   const { scr, oldL, newL, blk } = P; tx.started = true;
   const post = (lay, m) => { try { lay.querySelector('iframe').contentWindow.postMessage(m, '*'); } catch {} };
-  if (oldL && w === 'pg') {
-    if (tx.outFirst) { await playOut(oldL.querySelector('iframe')?.contentWindow, () => post(oldL, { type:'hide' }), () => L[key] === tx); if (L[key] !== tx) return; }
-    else post(oldL, { type:'hide' }); }
+  let outEnd = Promise.resolve(0);   // Together: when the old scene's exit has played (it stays on screen until then)
+  if (oldL && w === 'pg') { const win = oldL.querySelector('iframe')?.contentWindow;
+    if (tx.outFirst) { await playOut(win, () => post(oldL, { type:'hide', stay:true }), () => L[key] === tx); if (L[key] !== tx) return; }
+    else { const t0 = performance.now(); outEnd = outLen(win, () => post(oldL, { type:'hide', stay:true })).then(ms => t0 + ms); } }
   post(newL, { type:'show', page: tx.to, animate: w !== 'pv' });
-  const finish = () => { if (L[key] !== tx) return; L[key] = null;   // React then drops the old layer and parks its frame
+  const finish = async () => { if (L[key] !== tx) return;
+    const wait = await outEnd - performance.now(); if (wait > 20) await new Promise(r => setTimeout(r, wait));
+    if (L[key] !== tx) return; L[key] = null;   // React then drops the old layer and parks its frame
     newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); if (blk) blk.style.opacity = 0; bump(); };
   playTx(tx, { stage: scr, oldL, newL, blk, alive: () => L[key] === tx, done: finish });
 }

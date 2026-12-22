@@ -36,16 +36,20 @@ export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 
 /** full settings for a scene override (only kind is needed) */
 export const txFill = (o: Partial<TxOpts>): TxOpts => ({ kind: 'fade', ms: 400, dir: 'left', cut: 600, ...TX_DEFAULTS, ...o });
 
-/** Out first: tells the old scene's player to hide and waits until its "when scene ends" events have played (at most 5 s) */
-export function playOut(win: Window | null | undefined, post: () => void, alive: () => boolean = () => true): Promise<void> {
+/** tells the old scene's player to hide; resolves with how long its exit plays (ms, at most 5 s; 0 if the player does not answer) */
+export function outLen(win: Window | null | undefined, post: () => void): Promise<number> {
   return new Promise(res => {
-    if (!win) { post(); return res(); }
+    if (!win) { post(); return res(0); }
     let t = 0;
     const on = (e: MessageEvent) => { const d = e.data; if (e.source !== win || !d || d.type !== 'overlay-player' || d.event !== 'out') return;
-      removeEventListener('message', on); clearTimeout(t); const ms = Math.min(5000, Math.max(0, Number(d.ms) || 0)); setTimeout(() => res(), alive() ? ms : 0); };
-    addEventListener('message', on); t = window.setTimeout(() => { removeEventListener('message', on); res(); }, 600);   // an old player that does not answer
+      removeEventListener('message', on); clearTimeout(t); res(Math.min(5000, Math.max(0, Number(d.ms) || 0))); };
+    addEventListener('message', on); t = window.setTimeout(() => { removeEventListener('message', on); res(0); }, 600);   // an old player that does not answer
     post();
   });
+}
+/** Out first: hides the old scene and waits until its exit has played */
+export async function playOut(win: Window | null | undefined, post: () => void, alive: () => boolean = () => true): Promise<void> {
+  const ms = await outLen(win, post); if (alive() && ms) await new Promise(r => setTimeout(r, ms));
 }
 export const txHasLength = (k: string) => ['fade', 'fadeblack', 'slide', 'swipe', 'wipe', 'luma'].includes(k);
 
@@ -137,12 +141,14 @@ export function playTx(o: TxOpts, p: Parts) {
   const hideOld = () => { if (oldL) oldL.style.visibility = 'hidden'; };
   // a take that cuts in before this one ends may reuse these layers: start clean, and only tidy up while still the current take
   unstyle(newL); unstyle(oldL); if (oldL) oldL.getAnimations().forEach(a => a.cancel());
-  const tidy = () => { if (alive()) { unstyle(newL); unstyle(oldL); } };
+  const tidy = () => { if (alive()) { unstyle(newL); if (oldL) { oldL.style.visibility = 'hidden'; unstyle(oldL); } } };   // the transition has taken the old scene out
   const end = (t: number) => setTimeout(() => { tidy(); done(); }, t);
   const at = (t: number, f: () => void) => setTimeout(() => { if (alive()) f(); }, t);
   const k = o.kind;
+  // overlays are see-through, so the old scene has to leave too (as in OBS, where the transition mixes both scenes)
+  const fadeOld = (dur = ms, delay = 0) => { if (oldL) oldL.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, delay, easing: smooth, fill: 'forwards' }); };
 
-  if (k === 'fade') { newL.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: smooth, fill: 'forwards' }); end(ms + 20); return; }
+  if (k === 'fade') { newL.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: smooth, fill: 'forwards' }); fadeOld(); end(ms + 20); return; }
 
   if (k === 'fadeblack' && blk) {   // OBS "Fade to Color": colour + switch point
     const a = ms * clamp(o.point, 10, 90, TX_DEFAULTS.point) / 100, b = ms - a;
@@ -157,7 +163,7 @@ export function playTx(o: TxOpts, p: Parts) {
     end(ms + 20); return; }
 
   if (k === 'swipe') { const [x, y] = TX_V[o.dir || ''] || TX_V.left; show();
-    if (o.swipeIn !== false || !oldL) newL.animate([{ transform: `translate(${-x * 100}%,${-y * 100}%)` }, { transform: 'translate(0,0)' }], { duration: ms, easing: glide });
+    if (o.swipeIn !== false || !oldL) { newL.animate([{ transform: `translate(${-x * 100}%,${-y * 100}%)` }, { transform: 'translate(0,0)' }], { duration: ms, easing: glide }); fadeOld(); }
     else { oldL.style.zIndex = '2'; newL.style.zIndex = '1';   // swipe out: the old scene moves away and uncovers the new one
       oldL.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${x * 100}%,${y * 100}%)` }], { duration: ms, easing: glide, fill: 'forwards' }); }
     end(ms + 20); return; }
@@ -167,26 +173,28 @@ export function playTx(o: TxOpts, p: Parts) {
     const opt: KeyframeAnimationOptions = { duration: ms, easing: smooth, fill: 'forwards' };
     if (shape === 'circle' || shape === 'iris') {
       const img = `radial-gradient(closest-side, #000 ${(1 - Math.max(f, .005)) * 100}%, transparent 100%)`;
-      if (shape === 'circle' || !oldL) { setMask(newL, img, '0% 0%', '50% 50%'); show(); newL.animate(maskFrames('Size', '0% 0%', '300% 300%'), opt); }
-      else { show(); oldL.style.zIndex = '2'; newL.style.zIndex = '1'; setMask(oldL, img, '300% 300%', '50% 50%'); oldL.animate(maskFrames('Size', '300% 300%', '0% 0%'), opt); }
+      if (shape === 'circle' || !oldL) { setMask(newL, img, '0% 0%', '50% 50%'); show(); newL.animate(maskFrames('Size', '0% 0%', '300% 300%'), opt); fadeOld(); }
+      else { show(); oldL.style.zIndex = '2'; newL.style.zIndex = '1'; setMask(oldL, img, '300% 300%', '50% 50%'); oldL.animate(maskFrames('Size', '300% 300%', '0% 0%'), opt); newL.animate([{ opacity: 0 }, { opacity: 1 }], opt); }
     } else {
       const big = (2 + f) * 100, a = 100 / (2 + f), b = (1 + f) * 100 / (2 + f), side = { right: 'to right', left: 'to left', down: 'to bottom', up: 'to top' }[shape] || 'to right';
       const img = `linear-gradient(${side}, #000 ${a}%, transparent ${b}%)`, horiz = shape === 'right' || shape === 'left';
       const from = { right: '100% 0%', left: '0% 0%', down: '0% 100%', up: '0% 0%' }[shape] || '100% 0%', to = { right: '0% 0%', left: '100% 0%', down: '0% 0%', up: '0% 100%' }[shape] || '0% 0%';
       setMask(newL, img, horiz ? `${big}% 100%` : `100% ${big}%`, from); show(); newL.animate(maskFrames('Position', from, to), opt);
+      if (oldL) { setMask(oldL, `linear-gradient(${side}, transparent ${a}%, #000 ${b}%)`, horiz ? `${big}% 100%` : `100% ${big}%`, from); oldL.animate(maskFrames('Position', from, to), opt); }   // the old scene keeps the other side
     }
     end(ms + 20); return; }
 
   if (k === 'luma') {   // same maths as OBS's luma wipe shader: at time t a point shows once its grey is below t
     const m = lumaMap(o.luma || ''), inv = !!o.invert, soft = Math.max(.005, clamp(o.soft, 0, 100, TX_DEFAULTS.soft) / 100);
-    const cv = document.createElement('canvas'); cv.width = LW; cv.height = LH; const g = cv.getContext('2d'), img = g?.createImageData(LW, LH);
-    if (!g || !img) { show(); hideOld(); end(0); return; }
-    const frame = (p: number) => { const t = p * (1 + soft), d = img.data;
-      for (let i = 0; i < m.length; i++) { const l = inv ? 1 - m[i] : m[i]; d[i * 4 + 3] = l <= t - soft ? 255 : l >= t ? 0 : Math.round((t - l) / soft * 255); }
-      g.putImageData(img, 0, 0); setMask(newL, `url(${cv.toDataURL()})`, '100% 100%', '0 0'); };
+    const cv = document.createElement('canvas'); cv.width = LW; cv.height = LH; const g = cv.getContext('2d'), img = g?.createImageData(LW, LH), oimg = g?.createImageData(LW, LH);
+    if (!g || !img || !oimg) { show(); hideOld(); end(0); return; }
+    const frame = (p: number) => { const t = p * (1 + soft), d = img.data, od = oimg.data;
+      for (let i = 0; i < m.length; i++) { const l = inv ? 1 - m[i] : m[i], a = l <= t - soft ? 255 : l >= t ? 0 : Math.round((t - l) / soft * 255); d[i * 4 + 3] = a; od[i * 4 + 3] = 255 - a; }
+      g.putImageData(img, 0, 0); setMask(newL, `url(${cv.toDataURL()})`, '100% 100%', '0 0');
+      if (oldL) { g.putImageData(oimg, 0, 0); setMask(oldL, `url(${cv.toDataURL()})`, '100% 100%', '0 0'); } };   // the old scene shows where the new one does not yet
     frame(0); show();
     const t0 = performance.now();   // timers, not requestAnimationFrame, so a hidden window still finishes the take
-    const tick = () => { if (!alive()) return; const p = Math.min(1, (performance.now() - t0) / ms); frame(p); if (p < 1) setTimeout(tick, 16); else { hideOld(); end(0); } };
+    const tick = () => { if (!alive()) return; const p = Math.min(1, (performance.now() - t0) / ms); frame(p); if (p < 1) setTimeout(tick, 16); else end(0); };
     setTimeout(tick, 16); return; }
 
   if (k === 'stinger') { const total = 1000, cut = clamp(o.cut, 200, 900, 600);
