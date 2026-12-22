@@ -5,6 +5,10 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: no AUTO switch on the Detection bar (SYSTEM-DOC 4) (61)
+- Removed **AUTO** and clicking a step. The steps always follow Detection Studio.
+- **End & save** before the Summary screen now asks "End & save before the Summary screen?" instead of refusing, because clicking the Summary step was the only way to unlock it when detection missed that screen.
+
 ### Match Controller: Detection bar is status only (SYSTEM-DOC 4) (60)
 - Removed **Open Detection Studio ↗**, **↻** and the red "No data" box from the bar. It shows the steps and one status: **● Detecting** · **Waiting for Detection Studio** · red **No data for N s**. Detection Studio opens from the sidebar.
 

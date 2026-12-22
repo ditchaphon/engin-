@@ -3,10 +3,10 @@
 // It was setupView, PAGES.live, ctlView, coChip and dataView. Transitions, the clean output window, the
 // keyboard keys and the once-a-second clock stay in legacy.js (runTx, goAir, clearAir, openCleanOutput …).
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { S, useS, type Live as LiveState } from '../store';
+import { S, lib, useS, type Live as LiveState } from '../store';
 import {
   go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
-  endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet,
+  endReady, openEnd, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet,
   clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
@@ -91,7 +91,7 @@ function CtlView({ L }: { L: L }) {
   const pv: string | null = L.preview, pg: string | null = L.program, tx = (SCENE_TX as string[][]).find(x => x[0] === L.trans) || SCENE_TX[0];
   const txText = tx[1] + (['fade', 'fadeblack', 'slide'].includes(L.trans) ? ` · ${L.ms} ms` : L.trans === 'stinger' ? ` · cut ${L.stingCut} ms` : '');
   const ds: string = detState(L), lost = ds === 'lost', live = L.stream && pv === pg;
-  const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : L.auto ? 'Detecting now' : 'Held here';
+  const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : 'Detecting now';
   const pick = (p: string) => { if (p === L.preview && !L.pvTx) return;
     L.pvTx = { kind: L.trans, dir: L.dir, ms: L.ms, cut: L.stingCut, from: L.preview, to: p }; L.preview = p;
     render(); requestAnimationFrame(() => runTx(L, 'pv')); };
@@ -100,9 +100,9 @@ function CtlView({ L }: { L: L }) {
     L.stream = true; goAir(L, L.preview); render(); };
   return <div className="ctl">
     <div className="ctl-l"><div className="box detbar">
-      <div className="dhead"><h3>Detection</h3><span className="row" style={{ gap: 8, fontSize: 12, fontWeight: 700 }} title="Follow the game screen by itself">AUTO <button className={`toggle ${L.auto ? 'on' : ''}`} id="tAuto" aria-label="Auto follow" onClick={() => { L.auto = !L.auto; render(); }} /></span></div>
+      <div className="dhead"><h3>Detection</h3></div>
       <div className="dsteps">{(DET_SCENES as string[]).map((d, i) => { const cur = L.detScene === i, done = i < L.detScene;
-        return <button key={i} className={`dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}`} data-det={i} onClick={() => { markScene(L, i); L.auto = false; render(); }}><span className="dn">{done ? '✓' : i + 1}</span><span className="dl">{d}{cur && stepNote ? <small>{stepNote}</small> : null}</span></button>; })}</div>
+        return <div key={i} className={`dstep ${cur ? 'cur' : ''} ${done ? 'done' : ''}`} data-det={i} aria-current={cur ? 'step' : undefined}><span className="dn">{done ? '✓' : i + 1}</span><span className="dl">{d}{cur && stepNote ? <small>{stepNote}</small> : null}</span></div>; })}</div>
       <div className="dact">
         <span className={`dstat ${ds}`} id="detSt" role="status"><span className={`dot ${ds === 'live' ? 'on' : lost ? 'lost' : ''}`} />{ds === 'live' ? 'Detecting' : lost ? `No data for ${detQuiet(L)} s` : 'Waiting for Detection Studio'}</span></div>
     </div>
@@ -183,7 +183,7 @@ export function LivePage() {
           <span id="asChip" title="A copy is saved every 10 s">{`Autosaved ${L.tick ? ago + 's ago' : '–'}`}</span></div></div>
       <div className="sp" />
       <span className={`airst ${onAir ? 'on' : ''}`} role="status"><i />{onAir ? <>On air · <b>{L.program}</b></> : 'Nothing on air'}</span>
-      <button className="btn ghost" id="endSave" aria-disabled={endReady(L) ? undefined : 'true'} title={endReady(L) ? undefined : 'Unlocks when detection sees the Summary screen'} onClick={() => endReady(L) ? openEnd() : toast('End & save unlocks when detection sees the Summary screen')}>End &amp; save</button>
+      <button className="btn ghost" id="endSave" aria-disabled={endReady(L) ? undefined : 'true'} title={endReady(L) ? undefined : 'Detection has not seen the Summary screen yet'} onClick={() => endReady(L) ? openEnd() : lib.confirmBox('End & save before the Summary screen?', 'Detection has not seen the Summary screen yet, so the winner is not filled in for you. Only go on if the game has ended.', 'End & save', openEnd)}>End &amp; save</button>
     </div>
     {detMismatch || ovMismatch ? <div className="banner warnb">
       {detMismatch ? <>Detection has <b>{S.detOpen}</b> open, this tournament uses <b>{tour.detProfile as string}</b>.<button className="btn pri sm" id="swDet" onClick={() => { S.detOpen = tour.detProfile as string; render(); toast('Detection switched profile'); }}>Switch</button></> : null}

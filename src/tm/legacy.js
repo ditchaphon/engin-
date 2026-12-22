@@ -886,7 +886,7 @@ function startGame(restore){
   delete S.autosaves[key];
   let aBlue = n % 2 === 1; if (st.swap) aBlue = !aBlue;
   S.lastScenes = st.scenes.slice();
-  S.live = { sid:s.id, n, blue: aBlue ? s.a : s.b, red: aBlue ? s.b : s.a, scenes: st.scenes.slice(), det:'wait', detAt:0, auto:true, detScene:0, stream:false,
+  S.live = { sid:s.id, n, blue: aBlue ? s.a : s.b, red: aBlue ? s.b : s.a, scenes: st.scenes.slice(), det:'wait', detAt:0, detScene:0, stream:false,
     preview: st.scenes[0] || null, program:null, trans:'fade', dir:'left', ms:400, tx:null, stingCut:600, clickAir:false, sec:0, tab:'ctl', saved:0, stinging:false,
     snap:null, matchIds:[], winner:null, stopDetect:true, chosenMatch:0 };
   S.setup = null; toast(`Game ${n} created`); go('live');
@@ -1041,11 +1041,11 @@ setInterval(async () => {
   if (screen && fresh) { L.detAt = mt; L.det = 'live'; } else if (L.det === 'live') L.det = 'lost';   // live → lost as soon as the file is 5 s old
   if (was !== detState(L)) { if (detState(L) === 'live') toast(was === 'lost' ? 'Detection is back' : 'Detection connected – team names and players sent'); if (S.page === 'live') render(); }
   else if (detState(L) === 'lost' && S.page === 'live') bump();   // "No data for N s" counts up
-  if (real && !(real.players || []).some(p => p && p.hero)) { if (L.auto && fresh) { const i = DET_SCENE_IDS.indexOf(real.scene); if (i >= 0 && i !== L.detScene) { markScene(L, i); if (S.page === 'live') render(); } } real = null; }   // draft before any pick: follow the step, keep the Live data tab as it is
+  if (real && !(real.players || []).some(p => p && p.hero)) { if (fresh) { const i = DET_SCENE_IDS.indexOf(real.scene); if (i >= 0 && i !== L.detScene) { markScene(L, i); if (S.page === 'live') render(); } } real = null; }   // draft before any pick: follow the step, keep the Live data tab as it is
   if (!real) L.snap = mockSnap(L);   // design prototype: a made-up game keeps the Live data tab filled
   try { if (real) { L.snap = real;
     const id = L.snap.match_id; if (id && !L.matchIds.some(m => m.id === id)) L.matchIds.push({ id, at: L.sec });
-    if (L.auto) { const i = DET_SCENE_IDS.indexOf(L.snap.scene); if (i >= 0 && i !== L.detScene) { const was = endReady(L); markScene(L, i); if (S.page === 'live' && (L.tab === 'ctl' || was !== endReady(L))) render(); } } } } catch {}
+    { const i = DET_SCENE_IDS.indexOf(L.snap.scene); if (i >= 0 && i !== L.detScene) { const was = endReady(L); markScene(L, i); if (S.page === 'live' && (L.tab === 'ctl' || was !== endReady(L))) render(); } } } } catch {}   // the steps always follow Detection Studio
   tickClock();
   if (S.page === 'live' && L.tab === 'data') bump();   // the Live data tab follows the snapshot
 
