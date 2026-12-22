@@ -1126,6 +1126,7 @@ setInterval(async () => {
   else if (detState(L) === 'lost' && S.page === 'live') bump();   // "No data for N s" counts up
   if (real && !(real.players || []).some(p => p && p.hero)) { if (fresh) { const i = DET_SCENE_IDS.indexOf(real.scene); if (i >= 0 && i !== L.detScene) { markScene(L, i); if (S.page === 'live') render(); } } real = null; }   // draft before any pick: follow the step, keep the Live data tab as it is
   if (!real) L.snap = mockSnap(L);   // design prototype: a made-up game keeps the Live data tab filled
+  if (S.testData) { if (screen && fresh) { setTestData(false); toast('Detection connected – test data stopped, the real game is on air'); } else testSend(L.snap); }
   try { if (real) { L.snap = real;
     const id = L.snap.match_id; if (id && !L.matchIds.some(m => m.id === id)) L.matchIds.push({ id, at: L.sec });
     { const i = DET_SCENE_IDS.indexOf(L.snap.scene); if (i >= 0 && i !== L.detScene) { const was = endReady(L); markScene(L, i); if (S.page === 'live' && (L.tab === 'ctl' || was !== endReady(L))) render(); } } } } catch {}   // the steps always follow Detection Studio
@@ -1182,7 +1183,15 @@ function ovAssets(){
   const hb = OV_BUNDLES.filter(b => b.kind === 'heroes'), ib = OV_BUNDLES.find(b => b.kind === 'items');
   return { type:'assets', heroes: { profiles: hb.map((b, i) => ({ id: i ? b.name : 'Default', name: b.name, entries: ent(b) })) }, items: { entries: ib ? ent(ib) : [] } }; }
 let ovNow = { data: '', assets: '' };
-const ovMsgs = () => [JSON.parse(ovNow.assets || '{"type":"assets"}'), { type:'data', data: JSON.parse(ovNow.data || '{}') }];
+const ovMsgs = () => [JSON.parse(ovNow.assets || '{"type":"assets"}'), { type:'data', data: JSON.parse(ovNow.data || '{}') }, ...(S.testData && testSent ? [JSON.parse(testSent)] : [])];
+/* Test data: the controller's made-up game (mockSnap) goes to every scene, the clean output window and OBS as a snapshot,
+   only while the user has it on and ROV Detect sends nothing; stopping it sends an empty snapshot, which clears it again */
+let testSent = '';
+function testSend(snap){ const j = JSON.stringify({ type:'snapshot', snapshot: snap || {} }); if (j === testSent) return; testSent = j; const m = JSON.parse(j);
+  ovFrames().forEach(f => { try { f.contentWindow.postMessage(m, '*'); } catch {} }); coSend(m); }
+function setTestData(on){ const L = S.live; S.testData = !!on;
+  if (on) { if (L && !L.snap) L.snap = mockSnap(L); testSend(L?.snap); } else { testSend(null); testSent = ''; }
+  render(); }
 const ovFrames = () => $$('iframe').filter(f => /player\.html/.test(f.getAttribute('src') || ''));
 function ovFeed(f){ if (!ovNow.data) ovSync(); const w = f.contentWindow; if (w) ovMsgs().forEach(m => { try { w.postMessage(m, '*'); } catch {} }); }
 function ovSync(){ studioSync(); const c = JSON.stringify(coCfg()); if (c !== onairCfg) { onairCfg = c; onairPost(JSON.parse(c)); }   // OBS follower: size, background, layout
@@ -1339,7 +1348,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
   addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
-export { DET_ROOT, detSave, detAddPic, detDelPic, OBS_URL, ONAIR_ON, txOf, txFor, setTxScene, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
+export { setTestData, DET_ROOT, detSave, detAddPic, detDelPic, OBS_URL, ONAIR_ON, txOf, txFor, setTxScene, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
   ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */

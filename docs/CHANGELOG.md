@@ -5,6 +5,10 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: Test data (SYSTEM-DOC 1, 4.5, 8) (87)
+- New **Test data** button after the detection state: sends the made-up game (heroes, bans, kills, gold, items, game time) to every scene, the Clean output window and OBS, so the output can be checked with full data before ROV Detect runs. A banner shows while it is on; it stops by itself when detection connects and cannot be turned on while detection is live. Off at every start.
+- `/api/onair` accepts `snapshot` and replays it to OBS followers that connect later.
+
 ### Fixed: data cut scene animations short (SYSTEM-DOC 4.5) (86)
 - When data changed while a scene was coming in (ROV Detect picks, team names, the clock), the scene redrew and its layers jumped straight to their last frame. The player now holds new data until the scene's entrance or exit has played, then draws it once. "When value changes" events still play for changes after that.
 

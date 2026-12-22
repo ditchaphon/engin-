@@ -22,7 +22,7 @@ Prototype นี้เป็น **งานออกแบบ** หน้าต�
 | --- | --- | --- |
 | การบันทึกข้อมูลทัวร์นาเมนต์ | แก้ในหน่วยความจำเท่านั้น รีโหลดแล้วหาย (อ่านจากดิสก์ได้ แต่ยังไม่เขียนกลับ) | เขียนกลับลงโฟลเดอร์ทัวร์ (ข้อ 5) ทุกครั้งที่กด Save หรือบันทึกเกม |
 | ทัวร์ตัวอย่าง Winter Cup (Sample) | สร้างจากโค้ด (`sampleTour()`) ไม่บันทึก overlay 10 scene (`buildSampleOverlay`) มี animation ของ layer ตอนเข้าและออก ไว้ให้เห็นว่า Output เล่น animation | ไม่ต้องมีในแอปจริง หรือมีเป็น demo แบบอ่านอย่างเดียว |
-| ข้อมูลสดระหว่างแข่ง (Live data) | ถ้า Detection Studio ไม่ส่งข้อมูล จะใช้ข้อมูลจำลอง (`mockSnap()`) | อ่าน snapshot จริงจาก ROV Detect เท่านั้น ห้ามแสดงข้อมูลจำลองบนจอจริง |
+| ข้อมูลสดระหว่างแข่ง (Live data) | ถ้า Detection Studio ไม่ส่งข้อมูล จะใช้ข้อมูลจำลอง (`mockSnap()`) | อ่าน snapshot จริงจาก ROV Detect เท่านั้น ห้ามแสดงข้อมูลจำลองบนจอจริง ยกเว้น **Test data** ที่ผู้ใช้เปิดเองใน Match Controller (4.5) |
 | คลิปตัวอย่างในหน้าต่างเลือกวิดีโอ | ถ้าอ่านโฟลเดอร์ไม่ได้ จะแสดงรูปฮีโร่ขยับ 4 แบบแทนคลิป | แสดงเฉพาะไฟล์จริง และขึ้น empty state ถ้าไม่มี |
 | รายชื่อไฟล์ตอน Import | ถ้าอ่านโฟลเดอร์ไม่ได้ จะใช้รายชื่อตัวอย่าง (Aurora, Kael, Sable, Vex ฯลฯ) | อ่านจากโฟลเดอร์จริงเท่านั้น ถ้าอ่านไม่ได้ให้แจ้ง error |
 | โปรไฟล์ Detection / Overlay | รายการคงที่ในโค้ด | อ่านจากโฟลเดอร์โปรไฟล์ของแต่ละแอป |
@@ -244,7 +244,8 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 **Live: ส่วนหัว**
 
-- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (นาฬิกา) · ● Detecting / Waiting for detection / No data for N s · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
+- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (นาฬิกา) · ● Detecting / Waiting for detection / No data for N s · [Test data] · Autosaved 4s ago` (บันทึกสำรองทุก 10 วินาที)
+- ปุ่ม **Test data** (ต่อจากสถานะ detection): ส่งเกมจำลองของแท็บ Live data (ฮีโร่ ban kill gold item เวลาในเกม) ไปทุก scene หน้าต่าง Clean output และ OBS เพื่อเช็คจอ Output ตอนมีข้อมูลครบก่อนเปิด ROV Detect ปิดอยู่ทุกครั้งที่เปิดแอป ระหว่างเปิด: ปุ่มเปลี่ยนเป็น **Stop test data** และมีแถบ "**Test data is on air.** The output shows a made-up game (heroes, kills, gold, items) until detection connects or you stop it." พร้อมปุ่ม **Stop test data** ปิดเองเมื่อ detection เชื่อมต่อ (toast "Detection connected – test data stopped, the real game is on air") และเปิดไม่ได้ระหว่างที่ detection ส่งข้อมูลจริงอยู่ (title "Detection is sending the real game") เมื่อปิด ค่าจำลองจะถูกล้างออกจากทุกจอ
 - **นาฬิกาเกม** เดินเฉพาะตอนมีฉากขึ้นจอ: อยู่ที่ `00:00` จนกว่าจะกด **Output** ครั้งแรก หยุดเมื่อกด **Clear output** และเดินต่อจากเวลาเดิมเมื่อกด Output อีกครั้ง ส่วน Autosave ยังนับต่อแม้ไม่มีอะไรขึ้นจอ
 - แถบหัว (รวมสถานะ On air และปุ่ม **End & save**) ค้างอยู่ด้านบนเมื่อเลื่อนหน้า
 - กล่อง Scenes จัดแบบ Studio Mode ของ OBS (Preview | Output ▶ | Output แล้วตามด้วย dock Scenes · Scene transitions · Controls) และพอดีจอที่ 1280 × 800 จึงไม่มีอะไรตรึงไว้ขอบล่างของหน้าต่าง
@@ -544,8 +545,8 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | `/api/tm/ovassets?profile=` | GET / PUT | bundle ของ Overlays Asset ของ Overlay Studio profile หนึ่ง (4.7) GET → `{format:'nrel-overlay-assets', version:1, profile, saved, bundles}` หรือ `{profile, bundles:null}` ถ้ายังไม่เคยบันทึก PUT `{bundles}` เขียนไฟล์ ชื่อ profile ใช้ A–Z a–z 0–9 เว้นวรรค _ . - |
 | `/api/tm/detassets?profile=` | GET / PUT | Detection asset = asset groups ของ ROV Detect (4.6) GET → `{root, profile, profiles, groups:[{id, name, kind, dirs, recursive, capture_dir, size, empty_names, pics:[{file, folder}]}]}` หรือ `{root:null}` ถ้าไม่มี ROV Detect (`sw.js` เป็นแบบนี้เสมอ) PUT `{groups}` เขียน `asset_groups` ลง `config/<profile>` ส่วนอื่นของไฟล์คงเดิม |
 | `/api/tm/detpic?profile=&group=` | GET / POST / DELETE | รูปหนึ่งรูปของ group: GET `&f=` แสดงรูป, POST `{name, data}` (data URL PNG/JPG/WebP) เพิ่มลง `capture_dir` (409 ถ้าชื่อซ้ำ), DELETE `&f=` ย้ายไป `backup/` ใช้ได้เฉพาะไฟล์ในโฟลเดอร์ของ group |
-| `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets', …}` · GET | Match Controller → OBS: message เดียวกับที่ส่งให้หน้าต่าง Clean output GET ได้ `{boot, followers, onAir, page}` เวอร์ชันเว็บตอบ 404 |
-| `/api/onair/stream` | GET (server-sent events) | `output.html?remote=1` ต่อเข้ามา ได้ cfg, assets, data และ scene ที่ขึ้นจออยู่ (แบบ cut) ก่อน แล้วตามด้วยทุก message ใหม่ |
+| `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets'\|'snapshot', …}` (snapshot = Test data) · GET | Match Controller → OBS: message เดียวกับที่ส่งให้หน้าต่าง Clean output GET ได้ `{boot, followers, onAir, page}` เวอร์ชันเว็บตอบ 404 |
+| `/api/onair/stream` | GET (server-sent events) | `output.html?remote=1` ต่อเข้ามา ได้ cfg, assets, data, snapshot และ scene ที่ขึ้นจออยู่ (แบบ cut) ก่อน แล้วตามด้วยทุก message ใหม่ |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | ของ Overlay Studio และ player ดู INTEGRATION.md |
 
 หน้า: `/`, `/studio.html`, `/player.html` (หรือ `/player`, `/output`), `/output.html` และ `/renderer.js` มาจากไฟล์ที่ build แล้วใน `dist/` (`npm run build`) ส่วน `/asset/…`, `/project/…` และ `/tours/…` มาจากโฟลเดอร์ repo และโฟลเดอร์ทัวร์ URL ทั้งหมดเหมือนเดิมหลังย้ายไป React
@@ -624,7 +625,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 - [ ] Import teams ด้วยไฟล์ template `.xlsx` ที่กรอกแล้ว: Team ID แต่ละอันกลายเป็นทีม นับ main / sub / coach ถูก แถวที่ผิดเป็นสีส้ม
 - [ ] Import players โดยในทีมมี `Kid1` อยู่แล้ว และในไฟล์มี `Kid2`: Kid2 ถูกเพิ่มเป็นคนใหม่ Kid1 ไม่เปลี่ยน ชื่อภาษาไทยที่ต่างกันแค่วรรณยุกต์ยังแยกกัน
 - [ ] เกมที่บันทึกจาก Match Controller ใช้ผู้เล่น main 5 คนแรกของแต่ละทีม
-- [ ] ไม่มีข้อมูลจำลองแสดงบนจอ Output จริง
+- [ ] ไม่มีข้อมูลจำลองแสดงบนจอ Output จริง ยกเว้นตอนเปิด Test data (และมีแถบ Test data ขึ้นอยู่)
 - [ ] ทุกหน้าตรวจผลไม่เปลี่ยนข้อมูลจนกว่าจะกดยืนยัน
 - [ ] ปัญหาทุกแบบในข้อ 4.10 แสดงตรงจุดที่เกิด มีวิธีแก้ และงานของผู้ใช้ไม่หาย
 - [ ] Overlay Studio: Save แล้วเปิดใหม่ได้ scene และ layer ครบ, Preview (Tab) ตรงกับหน้าต่าง Output ทุกพิกเซล

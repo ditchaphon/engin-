@@ -21,7 +21,7 @@ Many data sources, however, are mock data. Developers must replace them with the
 | --- | --- | --- |
 | Saving tournament data | Edited in memory only; lost on reload (reads from disk, but never writes back) | Write back to the tournament folder (section 5) on every Save or saved game |
 | Winter Cup (Sample) tournament | Generated in code (`sampleTour()`), never saved. Its 10 overlay scenes (`buildSampleOverlay`) come in and go out with layer animations, to show Output playing them | Not needed, or a read-only demo |
-| Live match data | If Detection Studio sends nothing, mock data is used (`mockSnap()`) | Read real snapshots from ROV Detect only. Never show mock data on air |
+| Live match data | If Detection Studio sends nothing, mock data is used (`mockSnap()`) | Read real snapshots from ROV Detect only. Never show mock data on air, except **Test data**, which the user turns on in the Match Controller (4.5) |
 | Sample clips in the video picker | If the folder can't be read, 4 animated hero pictures stand in for clips | Show real files only; show an empty state when there are none |
 | File list during Import | If the folder can't be read, sample names are used (Aurora, Kael, Sable, Vex, …) | Read the real folder only; show an error if it can't be read |
 | Detection / Overlay profiles | Fixed list in code | Read from each app's profile folder |
@@ -243,7 +243,8 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 
 **Live: header**
 
-- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (clock) · ● Detecting / Waiting for detection / No data for N s · Autosaved 4s ago` (a copy is saved every 10 s)
+- `BAC vs HN`, `Game 3 · BO3 · 18 Dec 2026 · 12:48 (clock) · ● Detecting / Waiting for detection / No data for N s · [Test data] · Autosaved 4s ago` (a copy is saved every 10 s)
+- **Test data** (button after the detection state): sends the made-up game of the Live data tab (heroes, bans, kills, gold, items, game time) to every scene, the Clean output window and OBS, so the output can be checked with full data before ROV Detect runs. Off whenever the app starts. While on: the button reads **Stop test data** and a banner "**Test data is on air.** The output shows a made-up game (heroes, kills, gold, items) until detection connects or you stop it." with **Stop test data**. It stops by itself when detection connects (toast "Detection connected – test data stopped, the real game is on air"), and it cannot be turned on while detection is live (title "Detection is sending the real game"). Stopping it clears the made-up values from every output
 - **Game clock** runs only while a scene is on air: it stays at `00:00` until the first **Output**, pauses on **Clear output**, and carries on from the same time on the next Output. Autosave keeps counting while nothing is on air
 - The header (with On air status and **End & save**) stays at the top while the page scrolls
 - The Scenes box follows OBS Studio Mode (Preview | Output ▶ | Output, then the Scenes · Scene transitions · Controls docks) and fits on screen at 1280 × 800, so nothing is pinned to the bottom of the window
@@ -543,8 +544,8 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | `/api/tm/ovassets?profile=` | GET / PUT | Overlays Asset bundles of one Overlay Studio profile (4.7). GET → `{format:'nrel-overlay-assets', version:1, profile, saved, bundles}`, or `{profile, bundles:null}` when never saved. PUT `{bundles}` writes the file. Profile names: A–Z a–z 0–9 space _ . - |
 | `/api/tm/detassets?profile=` | GET / PUT | Detection asset = ROV Detect's asset groups (4.6). GET → `{root, profile, profiles, groups:[{id, name, kind, dirs, recursive, capture_dir, size, empty_names, pics:[{file, folder}]}]}`, or `{root:null}` without ROV Detect (always in `sw.js`). PUT `{groups}` writes `asset_groups` into `config/<profile>`, keeping the rest of the file |
 | `/api/tm/detpic?profile=&group=` | GET / POST / DELETE | One picture of a group: GET `&f=` shows it, POST `{name, data}` (PNG/JPG/WebP data URL) adds it to `capture_dir` (409 if the name exists), DELETE `&f=` moves it to `backup/`. Only files inside the group's folders |
-| `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets', …}` · GET | Match Controller → OBS: the same messages as the Clean output window; GET gives `{boot, followers, onAir, page}`. The web version answers 404 |
-| `/api/onair/stream` | GET (server-sent events) | Followed by `output.html?remote=1`; replays cfg, assets, data and the scene on air (as a cut), then every new message |
+| `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets'\|'snapshot', …}` (snapshot = Test data) · GET | Match Controller → OBS: the same messages as the Clean output window; GET gives `{boot, followers, onAir, page}`. The web version answers 404 |
+| `/api/onair/stream` | GET (server-sent events) | Followed by `output.html?remote=1`; replays cfg, assets, data, snapshot and the scene on air (as a cut), then every new message |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | Used by Overlay Studio and the player; see [INTEGRATION.md](docs/INTEGRATION.md) |
 
 Pages: `/`, `/studio.html`, `/player.html` (also `/player`, `/output`), `/output.html` and `/renderer.js` come from the build in `dist/` (`npm run build`); `/asset/…`, `/project/…` and `/tours/…` come from the repo and tournament folders. The URLs did not change with the move to React.
@@ -623,7 +624,7 @@ Dates on screen are always written `18 Dec 2026` (day, short month, year). Expor
 - [ ] Import teams with the downloaded `.xlsx` template filled in: each Team ID becomes a team, main / sub / coach counted correctly; bad rows shown orange
 - [ ] Import players with `Kid1` already in the team and `Kid2` in the file: Kid2 is added as new, Kid1 is unchanged; Thai names that differ only by a tone mark stay separate
 - [ ] Games saved from Match Controller use the first 5 main players of each team
-- [ ] No mock data appears on the real Output screen
+- [ ] No mock data appears on the real Output screen unless Test data is on (and then the Test data banner shows)
 - [ ] No review step changes data before the user confirms
 - [ ] Each problem in 4.10 shows where it happens, offers the fix, and loses none of the user's work
 - [ ] Overlay Studio: after Save and reopen, all scenes and layers are back; Preview (Tab) matches the Output window pixel for pixel

@@ -11,7 +11,7 @@ import { playTx, playOut, playInOut, outLen, inLen, type TxOpts } from '../share
 
 type Layer = HTMLDivElement & { ready: Promise<void>; page: string };
 type TakeMsg = TxOpts & { type: 'take'; src: string; page: string };
-type FeedMsg = { type: 'data'; data: Record<string, unknown> } | { type: 'assets'; heroes?: unknown; items?: unknown };
+type FeedMsg = { type: 'data'; data: Record<string, unknown> } | { type: 'assets'; heroes?: unknown; items?: unknown } | { type: 'snapshot'; snapshot: unknown };
 type OutMsg = { type: 'cfg'; w?: number; h?: number; layout?: unknown; bg?: string } | TakeMsg | { type: 'clear' } | FeedMsg;
 
 
@@ -73,7 +73,7 @@ function Output() {
       if (m.type === 'cfg') { W = m.w || 1920; H = m.h || 1080; layout = m.layout || null; document.body.className = remote ? 'transparent' : m.bg || 'black'; fit(); }   // OBS Browser Source keeps the alpha itself
       else if (m.type === 'take') take(m);
       else if (m.type === 'clear') clear();
-      else if (m.type === 'data' || m.type === 'assets') { feed[m.type] = m; stage.querySelectorAll('iframe').forEach(sendFeed); } };
+      else if (m.type === 'data' || m.type === 'assets' || m.type === 'snapshot') { feed[m.type] = m; stage.querySelectorAll('iframe').forEach(sendFeed); } };
 
     const fs = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'f' || e.key === 'F') fs(); };

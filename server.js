@@ -129,9 +129,9 @@ function heroFolders() {
     item: client ? path.join(client, 'rovdetect', 'Item') : '' };
 }
 // On-air relay for output.html?remote=1 (an OBS Browser Source that stays in OBS): the Match Controller posts here the
-// same messages it sends to the clean output window (cfg, take, clear, data, assets); followers get them as server-sent
+// same messages it sends to the clean output window (cfg, take, clear, data, assets, snapshot = Test data); followers get them as server-sent
 // events. A follower that connects late (OBS started after the game) first gets the latest state.
-const ONAIR = { cfg: null, assets: null, data: null, take: null }, FOLLOWERS = new Set(), ONAIR_TYPES = ['cfg', 'take', 'clear', 'data', 'assets'];
+const ONAIR = { cfg: null, assets: null, data: null, snapshot: null, take: null }, FOLLOWERS = new Set(), ONAIR_TYPES = ['cfg', 'take', 'clear', 'data', 'assets', 'snapshot'];   // snapshot: Test data
 let onairSeq = 0; const BOOT = Date.now().toString(36);   // a restart empties ONAIR; the Match Controller sees a new BOOT and sends it again
 const sse = (r, m) => r.write(`id: ${++onairSeq}\ndata: ${JSON.stringify(m)}\n\n`);
 setInterval(() => { for (const r of FOLLOWERS) r.write(': keep-alive\n\n'); }, 15000).unref();
@@ -293,7 +293,7 @@ async function api(req, res, url) {
   if (route === 'onair/stream' && req.method === 'GET') {   // output.html?remote=1 follows the Match Controller
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'Access-Control-Allow-Origin': '*' });
     res.write('retry: 1000\n\n');
-    for (const k of ['cfg', 'assets', 'data']) if (ONAIR[k]) sse(res, ONAIR[k]);
+    for (const k of ['cfg', 'assets', 'data', 'snapshot']) if (ONAIR[k]) sse(res, ONAIR[k]);
     if (ONAIR.take) sse(res, { ...ONAIR.take, kind: 'cut' });   // what is on air now, without replaying its transition
     FOLLOWERS.add(res); req.on('close', () => FOLLOWERS.delete(res)); return;
   }

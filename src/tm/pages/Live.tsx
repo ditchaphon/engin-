@@ -7,7 +7,7 @@ import { S, lib, useS, type Live as LiveState } from '../store';
 import {
   go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
   endReady, openEnd, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet, txOf, txFor, setTxScene,
-  clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
+  clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame, setTestData,
 } from '../legacy.js';
 import { niceDate } from '../util';
 import { TX_DIRS, TX_SHAPES, SIDE_KINDS, LUMA_PATTERNS, ANIM_IN, ANIM_OUT, drawLuma, playInOut, sideFill, sideLen, txHasLength, type TxOpts } from '../../shared/transitions';
@@ -303,12 +303,18 @@ export function LivePage() {
     <div className="ctl-top">
       <div><div className="ttl"><span className="tblue">{L.blue}</span> <span className="sub">vs</span> <span className="tred">{L.red}</span></div>
         <div className="ctl-st">{`Game ${L.n} · BO${s.bo} · ${niceDate(s.date)}`}<i>·</i><b id="gClock" style={{ fontVariantNumeric: 'tabular-nums' }}>{mmss(L.sec)}</b><i>·</i>
-          {detState(L) === 'lost' ? <><span className="dot lost" /><b style={{ color: '#ff8f8f' }}>{`No data for ${detQuiet(L)} s`}</b></> : <><span className={`dot ${detState(L) === 'live' ? 'on' : ''}`} />{detState(L) === 'live' ? 'Detecting' : 'Waiting for detection'}</>}<i>·</i>
+          {detState(L) === 'lost' ? <><span className="dot lost" /><b style={{ color: '#ff8f8f' }}>{`No data for ${detQuiet(L)} s`}</b></> : <><span className={`dot ${detState(L) === 'live' ? 'on' : ''}`} />{detState(L) === 'live' ? 'Detecting' : 'Waiting for detection'}</>}
+          <button className={`btn ${S.testData ? 'pri' : 'ghost'} sm`} id="testData" aria-pressed={S.testData}
+            aria-disabled={detState(L) === 'live' ? 'true' : undefined}
+            title={detState(L) === 'live' ? 'Detection is sending the real game' : S.testData ? 'Stop sending the made-up game' : 'Send a made-up game to the scenes, the clean output and OBS until detection connects'}
+            onClick={() => { if (detState(L) === 'live') return; setTestData(!S.testData); toast(S.testData ? 'Test data on air – the output shows a made-up game' : 'Test data stopped'); }}>{S.testData ? 'Stop test data' : 'Test data'}</button><i>·</i>
           <span id="asChip" title="A copy is saved every 10 s">{`Autosaved ${L.tick ? ago + 's ago' : '–'}`}</span></div></div>
       <div className="sp" />
       <span className={`airst ${onAir ? 'on' : ''}`} role="status"><i />{onAir ? <>On air · <b>{L.program}</b></> : 'Nothing on air'}</span>
       <button className="btn ghost" id="endSave" aria-disabled={endReady(L) ? undefined : 'true'} title={endReady(L) ? undefined : 'Detection has not seen the Summary screen yet'} onClick={() => endReady(L) ? openEnd() : lib.confirmBox('End & save before the Summary screen?', 'Detection has not seen the Summary screen yet, so the winner is not filled in for you. Only go on if the game has ended.', 'End & save', openEnd)}>End &amp; save</button>
     </div>
+    {S.testData ? <div className="banner warnb" id="testBanner" role="status"><b>Test data is on air.</b> The output shows a made-up game (heroes, kills, gold, items) until detection connects or you stop it.
+      <button className="btn pri sm" onClick={() => { setTestData(false); toast('Test data stopped'); }}>Stop test data</button></div> : null}
     {detMismatch || ovMismatch ? <div className="banner warnb">
       {detMismatch ? <>Detection has <b>{S.detOpen}</b> open, this tournament uses <b>{tour.detProfile as string}</b>.<button className="btn pri sm" id="swDet" onClick={() => { S.detOpen = tour.detProfile as string; render(); toast('Detection switched profile'); }}>Switch</button></> : null}
       {ovMismatch ? <>Overlay Studio has <b>{S.ovOpen}</b> open, this tournament uses <b>{tour.ovProfile as string}</b>.<button className="btn pri sm" id="swOv" onClick={() => { S.ovOpen = tour.ovProfile as string; render(); toast('Overlay Studio switched profile'); }}>Switch</button></> : null}</div> : null}

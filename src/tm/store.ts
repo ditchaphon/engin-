@@ -19,7 +19,8 @@ export interface TMState {
   ovOpen: string; detOpen: string; stingerFile: string;
   txScenes: Record<string, { kind: string; [k: string]: unknown }>;   // per-scene transition overrides, by scene name
   paths: { det: string; heroes: string; tours: string };
-  cout: { on: boolean; mode: string; display: number; bg: string; w: number; h: number };   // clean output window that OBS captures
+  cout: { on: boolean; mode: string; display: number; bg: string; w: number; h: number };
+  testData: boolean;   // Test data: the made-up game goes on air while ROV Detect sends nothing (off at every start)   // clean output window that OBS captures
   ui: { tq?: string; [k: string]: unknown };
   [k: string]: unknown;
 }
@@ -32,6 +33,7 @@ export const S: TMState = {
   txScenes: (() => { try { return JSON.parse(localStorage.getItem('nrelTxScenes') || '{}'); } catch { return {}; } })(),
   paths: { det: '', heroes: '', tours: 'Documents\\NREL Tournaments' },   // found by the app itself; asked for only when missing
   cout: { on: false, mode: 'full', display: 1, bg: 'black', w: 1920, h: 1080 },
+  testData: false,
   ui: { dashTab: 'team', q: '', heroSort: { key: 'p', dir: -1 }, heroFull: false, showRemoved: false, showRemovedTeams: false,
     gf: { team: '', pick: '', pickSide: '', ban: '', banSide: '', from: '', to: '', dateMode: '', order: 'new', page: 0 }, member: 0, assetSel: 0, ovBundle: 0, replaceSame: true },
 };
