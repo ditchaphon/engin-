@@ -6,11 +6,14 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'rea
 import { S, lib, useS, type Live as LiveState } from '../store';
 import {
   go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
-  endReady, openEnd, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet, txOf,
+  endReady, openEnd, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet, txOf, txFor, setTxScene,
   clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
-import { TX_DIRS, TX_SHAPES, txHasLength } from '../../shared/transitions';
+import { TX_DIRS, TX_SHAPES, txHasLength, type TxOpts } from '../../shared/transitions';
+
+const txName = (o: TxOpts) => ((SCENE_TX as string[][]).find(x => x[0] === o.kind) || SCENE_TX[0])[1];
+const txLabel = (o: TxOpts) => txName(o) + (txHasLength(o.kind) ? ` · ${o.ms} ms` : o.kind === 'stinger' ? ` · cut ${o.cut} ms` : '') + (o.outFirst ? ' · Out first' : '');
 import { Hc, Ini, Itm, SyncInput } from '../ui';
 
 type L = LiveState & Record<string, any>;
@@ -89,14 +92,20 @@ function Monitor({ L, which }: { L: L; which: 'pv' | 'pgm' }) {
 }
 
 function CtlView({ L }: { L: L }) {
-  const pv: string | null = L.preview, pg: string | null = L.program, tx = (SCENE_TX as string[][]).find(x => x[0] === L.trans) || SCENE_TX[0];
-  const txText = tx[1] + (txHasLength(L.trans) ? ` · ${L.ms} ms` : L.trans === 'stinger' ? ` · cut ${L.stingCut} ms` : '');
-  const T = txOf(L), setT = (k: string, v: unknown) => { L.txs = { ...(L.txs || {}), [k]: v }; render(); };
-  const dirRow = <div className="txr"><span className="txl">Direction</span><span className="dir4">{(TX_DIRS as string[][]).map(([d, a]) => <button key={d} data-dir={d} className={L.dir === d ? 'on' : ''} title={`Move ${d}`} aria-label={`Move ${d}`} onClick={() => { L.dir = d; render(); }}>{a}</button>)}</span></div>;
+  const pv: string | null = L.preview, pg: string | null = L.program, scTx = S.txScenes as Record<string, TxOpts>;
+  // Transition popover edits "All scenes" (the default) or the Preview scene's own transition (OBS "Transition override")
+  const forSc = L.txFor === 'scene' && pv ? pv : null, ov = forSc ? scTx[forSc] : null, C: TxOpts = forSc ? txFor(L, forSc) : txOf(L);
+  const txText = pv && scTx[pv] ? `${pv}: ${txLabel(txFor(L, pv))}` : txLabel(txOf(L));
+  const set = (k: string, v: unknown) => {
+    if (forSc) return setTxScene(forSc, { ...ov, [k]: v });
+    if (k === 'kind') L.trans = v; else if (k === 'ms') L.ms = v; else if (k === 'dir') L.dir = v; else if (k === 'cut') L.stingCut = v; else L.txs = { ...(L.txs || {}), [k]: v };
+    render(); };
+  const own = () => { const { kind, ms, dir, cut, color, point, swipeIn, shape, soft, outFirst } = txOf(L); setTxScene(forSc!, { kind, ms, dir, cut, color, point, swipeIn, shape, soft, outFirst }); };
+  const dirRow = <div className="txr"><span className="txl">Direction</span><span className="dir4">{(TX_DIRS as string[][]).map(([d, a]) => <button key={d} data-dir={d} className={C.dir === d ? 'on' : ''} title={`Move ${d}`} aria-label={`Move ${d}`} onClick={() => set('dir', d)}>{a}</button>)}</span></div>;
   const ds: string = detState(L), lost = ds === 'lost', live = L.stream && pv === pg;
   const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : 'Detecting now';
   const pick = (p: string) => { if (p === L.preview && !L.pvTx) return;
-    L.pvTx = { ...txOf(L), from: L.preview, to: p }; L.preview = p;
+    L.pvTx = { ...txFor(L, p), from: L.preview, to: p }; L.preview = p;
     render(); requestAnimationFrame(() => runTx(L, 'pv')); };
   const out = (act: string) => { if (act === 'clear') return clearAir(L); if (!L.preview) return;
     if (!coLive()) { S.cout.mode = 'full'; if (openCleanOutput()) toast(`Clean output opened full screen · Display ${S.cout.display + 1}`); }
@@ -117,20 +126,26 @@ function CtlView({ L }: { L: L }) {
         <span className="monarrow" aria-hidden="true">→</span>
         <Monitor L={L} which="pgm" />
       </div>
-      <div className="pages">{(L.scenes as string[]).map((p, i) => <button key={p} className={`pg ${p === pg && L.stream ? 'pg-air' : p === pv ? 'pv' : ''}`} data-pg={p} title={`${p}${i < 9 ? ' · key ' + (i + 1) : ''}`} onClick={() => pick(p)}><FrameHost tag="span" className="pg-t" page={p} title={p} thumb>{i < 9 ? <kbd>{i + 1}</kbd> : null}{p === pg && L.stream ? <em className="air">On air</em> : p === pv ? <em>Preview</em> : null}</FrameHost><span className="pg-n">{p}</span></button>)}</div>
+      <div className="pages">{(L.scenes as string[]).map((p, i) => <button key={p} className={`pg ${p === pg && L.stream ? 'pg-air' : p === pv ? 'pv' : ''}`} data-pg={p} title={`${p}${i < 9 ? ' · key ' + (i + 1) : ''}`} onClick={() => pick(p)}><FrameHost tag="span" className="pg-t" page={p} title={p} thumb>{i < 9 ? <kbd>{i + 1}</kbd> : null}{p === pg && L.stream ? <em className="air">On air</em> : p === pv ? <em>Preview</em> : null}</FrameHost><span className="pg-n">{p}{scTx[p] ? <span className="pg-tx" title={`Comes in with ${txLabel(txFor(L, p))}`}>{txName(scTx[p])}</span> : null}</span></button>)}</div>
       <div className="txbar txbot"><span className="tlab">Transition</span>
         <span className="txwrap"><button className="btn ghost sm" id="txOpen" aria-expanded={!!L.txOpen} aria-haspopup="dialog" onClick={() => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }}>{`${txText} ▾`}</button>
           {L.txOpen ? <div className="txpop" role="dialog" aria-label="Transition">
-            <div className="txr"><span className="txl">Style</span><div className="seg">{(SCENE_TX as string[][]).map(([k, l, t]) => <button key={k} data-tr={k} className={L.trans === k ? 'on' : ''} title={t} onClick={() => { L.trans = k; render(); }}>{l}</button>)}</div></div>
-            {L.trans === 'slide' || L.trans === 'swipe' ? dirRow : null}
-            {L.trans === 'swipe' ? <div className="txr"><span className="txl">Mode</span><div className="seg">{[[true, 'Swipe in', 'The new scene moves in over the old one'], [false, 'Swipe out', 'The old scene moves away and uncovers the new one']].map(([v, l, t]) => <button key={String(v)} data-swipe={v ? 'in' : 'out'} className={T.swipeIn === v ? 'on' : ''} title={t as string} onClick={() => setT('swipeIn', v)}>{l as string}</button>)}</div></div> : null}
-            {L.trans === 'wipe' ? <><div className="txr"><span className="txl">Shape</span><span className="dir4">{(TX_SHAPES as string[][]).map(([d, a, t]) => <button key={d} data-shape={d} className={T.shape === d ? 'on' : ''} title={t} aria-label={t} onClick={() => setT('shape', d)}>{a}</button>)}</span></div>
-              <div className="txr"><span className="txl">Softness</span><SyncInput className="field ms" id="txSoft" value={T.soft} aria-label="Edge softness, 0 to 100" onCommit={e => setT('soft', Math.min(100, Math.max(0, +e.target.value || 0)))} /> <span className="sub">0–100</span></div></> : null}
-            {L.trans === 'fadeblack' ? <><div className="txr"><span className="txl">Colour</span><input type="color" className="txcol" id="txColor" value={T.color} aria-label="Colour in between" onChange={e => setT('color', e.target.value)} /><span className="sub">{T.color.toUpperCase()}</span></div>
-              <div className="txr"><span className="txl">Switch at</span><SyncInput className="field ms" id="txPoint" value={T.point} aria-label="Switch point, percent of the length" onCommit={e => setT('point', Math.min(90, Math.max(10, +e.target.value || 50)))} /> <span className="sub">% of the length</span></div></> : null}
-            {txHasLength(L.trans) ? <div className="txr"><span className="txl">Length</span><SyncInput className="field ms" id="ms" value={L.ms} aria-label="Transition length in ms" onCommit={e => { L.ms = +e.target.value || 0; render(); }} /> <span className="sub">ms</span></div> : null}
-            {L.trans === 'stinger' ? <><div className="txr"><span className="txl">Video</span><button className="btn txt" id="stFile" title="Choose the stinger video" onClick={() => { S.stingerFile = S.stingerFile === 'stinger_nrel.webm' ? 'stinger_logo.mp4' : 'stinger_nrel.webm'; render(); toast('Stinger chosen – remembered for next time'); }}>{`📁 ${S.stingerFile}`}</button></div>
-              <div className="txr"><span className="txl">Cut at</span><SyncInput className="field ms" id="stCut" value={L.stingCut} onCommit={e => { L.stingCut = +e.target.value || 0; render(); }} /> <span className="sub">ms</span></div></> : null}
+            <div className="txr"><span className="txl">For</span><div className="seg">
+              <button data-txfor="all" className={forSc ? '' : 'on'} title="The transition every scene comes in with, unless it has its own" onClick={() => { L.txFor = 'all'; render(); }}>All scenes</button>
+              <button data-txfor="scene" className={forSc ? 'on' : ''} disabled={!pv} title={pv ? `The transition ${pv} comes in with` : 'Pick a scene first'} onClick={() => { L.txFor = 'scene'; render(); }}>{pv ? `${pv} only` : 'This scene only'}</button></div></div>
+            {forSc && !ov ? <div className="txr"><span className="txl" /><span className="sub txuse">{`Uses All scenes (${txLabel(txOf(L))}).`}</span><button className="btn line sm" id="txOwn" onClick={own}>{`Give ${forSc} its own`}</button></div> : <>
+            <div className="txr"><span className="txl">Style</span><div className="seg">{(SCENE_TX as string[][]).map(([k, l, t]) => <button key={k} data-tr={k} className={C.kind === k ? 'on' : ''} title={t} onClick={() => set('kind', k)}>{l}</button>)}</div></div>
+            {C.kind === 'slide' || C.kind === 'swipe' ? dirRow : null}
+            {C.kind === 'swipe' ? <div className="txr"><span className="txl">Mode</span><div className="seg">{([[true, 'Swipe in', 'The new scene moves in over the old one'], [false, 'Swipe out', 'The old scene moves away and uncovers the new one']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-swipe={v ? 'in' : 'out'} className={C.swipeIn === v ? 'on' : ''} title={t} onClick={() => set('swipeIn', v)}>{l}</button>)}</div></div> : null}
+            {C.kind === 'wipe' ? <><div className="txr"><span className="txl">Shape</span><span className="dir4">{(TX_SHAPES as string[][]).map(([d, a, t]) => <button key={d} data-shape={d} className={C.shape === d ? 'on' : ''} title={t} aria-label={t} onClick={() => set('shape', d)}>{a}</button>)}</span></div>
+              <div className="txr"><span className="txl">Softness</span><SyncInput className="field ms" id="txSoft" value={C.soft ?? 20} aria-label="Edge softness, 0 to 100" onCommit={e => set('soft', Math.min(100, Math.max(0, +e.target.value || 0)))} /> <span className="sub">0–100</span></div></> : null}
+            {C.kind === 'fadeblack' ? <><div className="txr"><span className="txl">Colour</span><input type="color" className="txcol" id="txColor" value={C.color} aria-label="Colour in between" onChange={e => set('color', e.target.value)} /><span className="sub">{String(C.color).toUpperCase()}</span></div>
+              <div className="txr"><span className="txl">Switch at</span><SyncInput className="field ms" id="txPoint" value={C.point ?? 50} aria-label="Switch point, percent of the length" onCommit={e => set('point', Math.min(90, Math.max(10, +e.target.value || 50)))} /> <span className="sub">% of the length</span></div></> : null}
+            {txHasLength(C.kind) ? <div className="txr"><span className="txl">Length</span><SyncInput className="field ms" id="ms" value={C.ms ?? 400} aria-label="Transition length in ms" onCommit={e => set('ms', +e.target.value || 0)} /> <span className="sub">ms</span></div> : null}
+            {C.kind === 'stinger' ? <><div className="txr"><span className="txl">Video</span><button className="btn txt" id="stFile" title="Choose the stinger video" onClick={() => { S.stingerFile = S.stingerFile === 'stinger_nrel.webm' ? 'stinger_logo.mp4' : 'stinger_nrel.webm'; render(); toast('Stinger chosen – remembered for next time'); }}>{`📁 ${S.stingerFile}`}</button></div>
+              <div className="txr"><span className="txl">Cut at</span><SyncInput className="field ms" id="stCut" value={C.cut ?? 600} onCommit={e => set('cut', +e.target.value || 0)} /> <span className="sub">ms</span></div></> : null}
+            <div className="txr"><span className="txl">Order</span><div className="seg">{([[false, 'Together', 'The old scene plays its "when scene ends" events during the transition'], [true, 'Out first', 'The old scene plays its "when scene ends" events to the end, then the transition and the new scene start']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-order={v ? 'out' : 'together'} className={!!C.outFirst === v ? 'on' : ''} title={t} onClick={() => set('outFirst', v)}>{l}</button>)}</div></div>
+            {forSc ? <div className="txr"><span className="txl" /><button className="btn ghost sm" id="txDefault" title={`${forSc} goes back to the All scenes transition`} onClick={() => setTxScene(forSc, null)}>Use All scenes</button></div> : null}</>}
           </div> : null}</span>
         <span className="sp" />
         <button className={`outbtn ${live ? 'live' : ''}`} id="outBtn" data-act={live ? 'clear' : 'out'} disabled={!pv} title={live ? 'Take the scene off air' : 'Put the preview on air'} onClick={e => out(e.currentTarget.dataset.act!)}>{live

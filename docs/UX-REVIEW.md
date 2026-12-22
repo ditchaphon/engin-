@@ -103,6 +103,7 @@
 | 60 | Match Controller › Detection | แถบ Detection บอกแค่สถานะ เอาปุ่ม Open Detection Studio, ↻ และกล่องแดงออก เพราะแถบนี้มีไว้ดูสถานะ ปุ่มเปิด Detection Studio มีใน sidebar อยู่แล้ว ทำให้แถบอยู่บรรทัดเดียว |
 | 61 | Match Controller › Detection | เอาสวิตช์ AUTO และการกดขั้นตอนออก เพราะขั้นตอนดึงจาก Detect อยู่แล้ว ทางเดียวที่ปลดล็อก End & save ตอน Detect ไม่เห็นหน้า Summary คือกดขั้น Summary เลยเปลี่ยน End & save ให้ถามยืนยันแทนการล็อก ผู้ควบคุมยังจบเกมได้เสมอ |
 | 62 | Match Controller › Transition | เพิ่มการตั้งค่า transition แบบ OBS (Fade to colour + Switch at, Swipe in/out, Wipe พร้อม Softness) เพราะทีมใช้ OBS อยู่แล้วและคุ้นกับชื่อ/ตัวเลือกเหล่านี้ ตั้งค่าทั้งหมดอยู่ใน popover เดิม แสดงเฉพาะแถวของ style ที่เลือก เปลี่ยนป้าย From เป็น Direction เพราะลูกศรหมายถึงทิศที่ scene เคลื่อน |
+| 63 | Match Controller › Transition | ขาเข้า/ขาออกของแต่ละ layer ออกแบบใน Overlay Studio (When scene starts / ends) ส่วน Transition คุมการสลับทั้งจอ เพิ่ม Order: Out first ให้ขาออกเล่นจบก่อน (เดิมโดนตัดด้วยความยาวของ transition) และ transition แยกต่อ scene แบบ OBS ตั้งจาก popover เดิมผ่านแถว For จึงไม่ต้องมีเมนูคลิกขวา (ทุกปุ่มต้องมองเห็นได้) และติดป้ายบนปุ่ม scene ให้รู้ว่ามีของตัวเอง |
 
 ## ข้อเสนอที่ยังเหลือ
 

@@ -282,10 +282,10 @@ function createPlayer(host, opts = {}) {
       if (t < d) { const start = performance.now(); const tick = now => { t = Math.min(d, (now - start) / 1000); applyAnim(stage, cur, t); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } return true; },
     hide({ animate = true } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT);
       const plan = animate && cur && visible ? eventPlan(cur, null, null, ['end']) : [];
-      if (!plan.length) { visible = false; stage.style.visibility = 'hidden'; return api; }
-      const len = runPlan(stage, plan.map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } })));
+      api.outMs = 0; if (!plan.length) { visible = false; stage.style.visibility = 'hidden'; return api; }
+      const len = runPlan(stage, plan.map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } }))); api.outMs = Math.round(len * 1000);   // how long "when scene ends" plays
       hideT = setTimeout(() => { visible = false; stage.style.visibility = 'hidden'; }, len * 1000); return api; },
-    fit, element: stage,
+    fit, element: stage, outMs: 0,
   };
   if (!opts.noResize) addEventListener('resize', fit);
   return api;

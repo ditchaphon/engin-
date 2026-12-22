@@ -53,7 +53,7 @@ f.postMessage({ type: 'show', page: 'Bottom player cards', animate: true }, '*')
 f.postMessage({ type: 'hide' }, '*');
 ```
 
-player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'shown' | 'error'}`
+player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'shown' | 'out' | 'error'}` · `out` ส่งทันทีหลัง `hide` พร้อม `ms` = เวลาที่ event "When scene ends" จะเล่น (0 = ไม่มี) ใช้กับ Order **Out first**
 
 - `data` จะ **ค้างอยู่บน snapshot ทุกอัน** จนกว่าจะส่ง `data` ใหม่มาแทน (ถ้าคีย์ซ้ำกัน ค่าจาก `data` ชนะ) เดิม snapshot ใหม่ทุกครั้งจะลบข้อมูลที่ส่งมาด้วย `data` ทิ้ง
 - ส่งคลังรูปฮีโร่/ไอเทม: `f.postMessage({ type: 'assets', heroes: { profiles: [{ id: 'Default', name, entries: [{ key, label, src }] }] }, items: { entries: [...] } }, '*')`
@@ -64,7 +64,7 @@ player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'sho
 ใส่ `http://127.0.0.1:5600/output.html?remote=1` ใน OBS เป็น Browser Source ครั้งเดียว (ขนาดเท่า Clean output เช่น 1920 × 1080) หน้านี้ทำงานเหมือนหน้าต่าง Clean output แต่รับคำสั่งจาก `server.js` แทนหน้าต่างที่เปิดมัน
 
 - Match Controller ส่ง message ชุดเดียวกับหน้าต่าง Clean output (`cfg`, `take`, `clear`, `data`, `assets`) ไปที่ `POST /api/onair` ทีละอันตามลำดับ
-- message `take`: `{type:'take', page, src, kind, ms, dir, cut, color, point, swipeIn, shape, soft}` · `kind` = `cut` · `fade` · `fadeblack` (Fade to colour) · `slide` · `swipe` · `wipe` · `stinger` ช่องอื่นไม่บังคับ (ค่าเริ่มต้นใน `TX_DEFAULTS` ของ `src/shared/transitions.ts`) ระบบเก่าที่ส่งแค่ `kind`/`ms`/`dir`/`cut` ยังใช้ได้เหมือนเดิม
+- message `take`: `{type:'take', page, src, kind, ms, dir, cut, color, point, swipeIn, shape, soft}`, `outFirst` · `kind` = `cut` · `fade` · `fadeblack` (Fade to colour) · `slide` · `swipe` · `wipe` · `stinger` ช่องอื่นไม่บังคับ (ค่าเริ่มต้นใน `TX_DEFAULTS` ของ `src/shared/transitions.ts`) ระบบเก่าที่ส่งแค่ `kind`/`ms`/`dir`/`cut` ยังใช้ได้เหมือนเดิม · `outFirst:true` = ส่ง `hide` ให้ scene เก่า รอจน `out` บอกว่าเล่นจบ แล้วค่อยเล่น transition · output.html ส่ง `hide` ให้ scene เก่าทุกครั้งที่ take (event "When scene ends" จึงเล่นใน Clean output และ OBS ด้วย เหมือนจอ Output)
 - หน้า `?remote=1` ต่อ `GET /api/onair/stream` (server-sent events) ได้สถานะล่าสุดก่อน (cfg, assets, data, scene ที่ขึ้นจออยู่แบบ cut) แล้วตามด้วยทุก message ใหม่ เชื่อมต่อใหม่เองถ้า server หลุด
 - พื้นหลังโปร่งใสเสมอ (Browser Source ของ OBS รองรับ alpha) ไม่มีข้อความแนะนำบนจอ
 - `server.js` รีสตาร์ต: `GET /api/onair` ให้ `boot` ใหม่ Match Controller เห็นแล้วส่งสถานะทั้งหมดให้ใหม่ (เช็กทุก 5 วินาที)

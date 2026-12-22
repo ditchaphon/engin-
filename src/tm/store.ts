@@ -17,6 +17,7 @@ export interface TMState {
   tours: Tour[]; loading: boolean; loadError: string;
   tour: Tour | null; page: string; detail: unknown; setup: unknown; live: Live | null; autosaves: Record<string, unknown>;
   ovOpen: string; detOpen: string; stingerFile: string;
+  txScenes: Record<string, { kind: string; [k: string]: unknown }>;   // per-scene transition overrides, by scene name
   paths: { det: string; heroes: string; tours: string };
   cout: { on: boolean; mode: string; display: number; bg: string; w: number; h: number };   // clean output window that OBS captures
   ui: { tq?: string; [k: string]: unknown };
@@ -28,6 +29,7 @@ export const S: TMState = {
   tours: [], loading: true, loadError: '',
   tour: null, page: 'tours', detail: null, setup: null, live: null, autosaves: {},
   ovOpen: 'Default', detOpen: 'project.json', stingerFile: 'stinger_nrel.webm',
+  txScenes: (() => { try { return JSON.parse(localStorage.getItem('nrelTxScenes') || '{}'); } catch { return {}; } })(),
   paths: { det: '', heroes: '', tours: 'Documents\\NREL Tournaments' },   // found by the app itself; asked for only when missing
   cout: { on: false, mode: 'full', display: 1, bg: 'black', w: 1920, h: 1080 },
   ui: { dashTab: 'team', q: '', heroSort: { key: 'p', dir: -1 }, heroFull: false, showRemoved: false, showRemovedTeams: false,

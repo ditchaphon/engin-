@@ -3,7 +3,7 @@
 // Not type-checked yet. Every page is a React component in pages/; this file keeps what they call: data, modals,
 // import flows, the Match Controller's transitions and clean output window, and the once-a-second clock.
 import { S, bump, lib } from './store';
-import { TX_KINDS as SCENE_TX, TX_DEFAULTS, playTx } from '../shared/transitions';
+import { TX_KINDS as SCENE_TX, TX_DEFAULTS, playTx, playOut, txFill } from '../shared/transitions';
 import { PARENT, hue, todayISO, niceDate, plural, daysBetween, tourStatus, initials, tourInitials } from './util';
 
 /* =================================================================== data */
@@ -948,6 +948,10 @@ const detQuiet = L => S.sim.detectLost ? 14 : Math.max(0, Math.round((Date.now()
 function frameSrc(p){ if (MEM_OV[S.tour.ovFrom]) return 'player.html?layout=none&page=' + encodeURIComponent(p) + '" data-mem="' + esc(p); return 'player.html?tour=' + encodeURIComponent(S.tour.ovFrom || S.tour.id) + '&page=' + encodeURIComponent(p) + '&data=api/snapshot&poll=1000'; }
 /** the transition settings a take carries (output.html 'take' fields), from the Transition popover */
 const txOf = L => ({ kind: L.trans, ms: L.ms, dir: L.dir, cut: L.stingCut, ...TX_DEFAULTS, ...(L.txs || {}) });
+/** the transition a scene comes in with: its own override (OBS "Transition override"), else the default */
+const txFor = (L, p) => S.txScenes[p] ? txFill(S.txScenes[p]) : txOf(L);
+/** sets or (o = null) removes a scene's override; remembered in this browser for every game */
+function setTxScene(p, o){ if (o) S.txScenes[p] = o; else delete S.txScenes[p]; try { localStorage.setItem('nrelTxScenes', JSON.stringify(S.txScenes)); } catch {} render(); }
 // plays the chosen transition on the Output screen; waits until the new scene has loaded so nothing flashes
 async function runTx(L, w = 'pg'){
   const key = w === 'pv' ? 'pvTx' : 'tx', sel = w === 'pv' ? '.scr.pv' : '.scr.pgm', tx = L[key]; if (!tx) return;
@@ -958,15 +962,17 @@ async function runTx(L, w = 'pg'){
   P = parts(); if (!P || !P.newL) { L[key] = null; return; }
   const { scr, oldL, newL, blk } = P; tx.started = true;
   const post = (lay, m) => { try { lay.querySelector('iframe').contentWindow.postMessage(m, '*'); } catch {} };
-  if (oldL && w === 'pg') post(oldL, { type:'hide' });
+  if (oldL && w === 'pg') {
+    if (tx.outFirst) { await playOut(oldL.querySelector('iframe')?.contentWindow, () => post(oldL, { type:'hide' }), () => L[key] === tx); if (L[key] !== tx) return; }
+    else post(oldL, { type:'hide' }); }
   post(newL, { type:'show', page: tx.to, animate: w !== 'pv' });
   const finish = () => { if (L[key] !== tx) return; L[key] = null;   // React then drops the old layer and parks its frame
     newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); if (blk) blk.style.opacity = 0; bump(); };
   playTx(tx, { stage: scr, oldL, newL, blk, alive: () => L[key] === tx, done: finish });
 }
 function goAir(L, p){ if (!p || (p === L.program && !L.tx)) return;
-  L.tx = { ...txOf(L), from: L.program, to: p }; L.program = p;
-  if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), ...txOf(L) }); }
+  L.tx = { ...txFor(L, p), from: L.program, to: p }; L.program = p;
+  if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), ...txFor(L, p) }); }
   render(); requestAnimationFrame(() => runTx(L)); }
 const sideOf = sd => (S.live.snap?.players || []).filter(p => p.team === sd || String(p.slot || '').startsWith(sd)).sort((a, b) => String(a.slot).localeCompare(String(b.slot)));
 function snapBans(snap, sd){
@@ -1212,7 +1218,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
   addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
-export { OBS_URL, ONAIR_ON, txOf, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
+export { OBS_URL, ONAIR_ON, txOf, txFor, setTxScene, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
   ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */

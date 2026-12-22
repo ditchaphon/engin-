@@ -5,6 +5,11 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: Out first and per-scene transitions (SYSTEM-DOC 4) (63)
+- **Order** in Transition: **Together** (as before) or **Out first**: the old scene plays its "When scene ends" events to the end, then the transition and the new scene start. The player now answers `hide` with `{event:'out', ms}`.
+- **For: All scenes / <scene> only**: a scene can have its own transition (OBS Transition override), kept by scene name in this browser. Scene buttons with one show a small tag; the Transition button shows what the Preview scene comes in with.
+- output.html now sends `hide` to the old scene on every take, so "When scene ends" events also play in Clean output and OBS; a take made while another is still running ends with only the newest scene on screen.
+
 ### Match Controller: OBS-style transition settings (SYSTEM-DOC 4) (62)
 - **Fade to black → Fade to colour**: colour + **Switch at** (% of the length). New **Swipe** (Direction, Swipe in / Swipe out) and **Wipe** (edge → ← ↓ ↑, circle ◯ / ◎, Softness). Slide's row is now **Direction** (it was "From", but the arrows always gave the way the scenes move).
 - One transition player for the Match Controller monitors and output.html (`src/shared/transitions.ts`), so Output, Clean output and OBS match. The `take` message gains `color`, `point`, `swipeIn`, `shape`, `soft` (added fields only; `kind:'fadeblack'` keeps its name).

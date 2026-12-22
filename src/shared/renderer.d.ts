@@ -9,6 +9,8 @@ export interface OverlayPlayer {
   pages(): OverlayPage[];
   show(page: string | undefined, opts?: ShowOptions): boolean;
   hide(opts?: ShowOptions): OverlayPlayer;
+  /** after hide(): how long the "when scene ends" events play, in ms (0 = hidden at once) */
+  outMs: number;
   fit(): void;
   element: HTMLElement;
 }

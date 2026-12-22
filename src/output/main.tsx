@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './styles.css';
-import { playTx, type TxOpts } from '../shared/transitions';
+import { playTx, playOut, type TxOpts } from '../shared/transitions';
 
 type Layer = HTMLDivElement & { ready: Promise<void>; page: string };
 type TakeMsg = TxOpts & { type: 'take'; src: string; page: string };
@@ -23,7 +23,7 @@ function Output() {
   // layout effect inside flushSync: the message listener is ready before the page's load event, as the parent sends its layout on load
   useLayoutEffect(() => {
     const stage = stageRef.current!, blk = blkRef.current!;
-    let W = 1920, H = 1080, layout: unknown = null, cur: Layer | null = null, busy: object | null = null;
+    let W = 1920, H = 1080, layout: unknown = null, shown: Layer | null = null, busy: object | null = null;   // shown = the layer fully on air
     const feed: Partial<Record<FeedMsg['type'], FeedMsg>> = {};   // last data / assets, for layers that load later
     const sendFeed = (f: HTMLIFrameElement) => { for (const m of Object.values(feed)) { try { f.contentWindow!.postMessage(m, '*'); } catch { /* frame gone */ } } };
 
@@ -41,14 +41,23 @@ function Output() {
     }
 
     async function take(m: TakeMsg) {
-      const old = cur, nl = layer(m.src, m.page); cur = nl; const my = busy = {};
+      const nl = layer(m.src, m.page); const my = busy = {};
       await nl.ready; if (busy !== my) { nl.remove(); return; }
-      const end = () => { if (old) old.remove(); nl.style.opacity = '1'; nl.getAnimations().forEach(a => a.cancel()); blk.style.opacity = '0'; };
+      // a take that cut in before the last one ended: go from what is really on screen, and drop the unfinished layer
+      const old = shown && shown.isConnected ? shown : null;
+      stage.querySelectorAll<Layer>('.lay').forEach(l => { if (l !== old && l !== nl) l.remove(); });
+      const end = () => { if (busy !== my) return; stage.querySelectorAll<Layer>('.lay').forEach(l => { if (l !== nl) l.remove(); }); shown = nl;
+        nl.style.opacity = '1'; nl.getAnimations().forEach(a => a.cancel()); blk.style.opacity = '0'; };
+      const post = (l: Layer, msg: unknown) => { try { l.querySelector('iframe')!.contentWindow!.postMessage(msg, '*'); } catch { /* frame gone */ } };
+      if (old && m.outFirst) {   // the old scene plays its "when scene ends" events first, then the new one starts from the beginning
+        await playOut(old.querySelector('iframe')?.contentWindow, () => post(old, { type: 'hide' }), () => busy === my);
+        if (busy !== my) { nl.remove(); return; } post(nl, { type: 'show', page: m.page, animate: true });
+      } else if (old) post(old, { type: 'hide' });
       playTx({ ...m, kind: old ? m.kind : (m.kind === 'cut' ? 'cut' : 'fade') }, { stage, oldL: old, newL: nl, blk, alive: () => busy === my, done: end });
     }
 
-    function clear() { busy = null; const o = cur; cur = null; if (!o) return;
-      o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }); setTimeout(() => o.remove(), 320); }
+    function clear() { busy = null; shown = null; const ls = [...stage.querySelectorAll<Layer>('.lay')]; if (!ls.length) return;
+      ls.forEach(o => { o.animate([{ opacity: Number(getComputedStyle(o).opacity) }, { opacity: 0 }], { duration: 300, fill: 'forwards' }); setTimeout(() => o.remove(), 320); }); }
 
     const onMsg = (e: { data: unknown }) => { const m = (e.data || {}) as OutMsg;
       if (m.type === 'cfg') { W = m.w || 1920; H = m.h || 1080; layout = m.layout || null; document.body.className = remote ? 'transparent' : m.bg || 'black'; fit(); }   // OBS Browser Source keeps the alpha itself

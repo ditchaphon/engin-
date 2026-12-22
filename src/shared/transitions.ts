@@ -12,6 +12,7 @@ export type TxOpts = {
   swipeIn?: boolean;    // swipe: true = the new scene moves in over the old one; false = the old one moves away
   shape?: string;       // wipe: left, right, up, down (edge moves that way), circle (opens from the centre), iris (closes in)
   soft?: number;        // wipe: softness of the edge, 0–100
+  outFirst?: boolean;   // the old scene plays its "when scene ends" events to the end, then the transition starts
 };
 
 export const TX_KINDS: [string, string, string][] = [
@@ -28,7 +29,21 @@ export const TX_SHAPES: [string, string, string][] = [
   ['right', '→', 'Edge moves to the right'], ['left', '←', 'Edge moves to the left'], ['down', '↓', 'Edge moves down'], ['up', '↑', 'Edge moves up'],
   ['circle', '◯', 'Circle opens from the centre'], ['iris', '◎', 'Circle closes in from the edges'],
 ];
-export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20 };
+export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, outFirst: false };
+/** full settings for a scene override (only kind is needed) */
+export const txFill = (o: Partial<TxOpts>): TxOpts => ({ kind: 'fade', ms: 400, dir: 'left', cut: 600, ...TX_DEFAULTS, ...o });
+
+/** Out first: tells the old scene's player to hide and waits until its "when scene ends" events have played (at most 5 s) */
+export function playOut(win: Window | null | undefined, post: () => void, alive: () => boolean = () => true): Promise<void> {
+  return new Promise(res => {
+    if (!win) { post(); return res(); }
+    let t = 0;
+    const on = (e: MessageEvent) => { const d = e.data; if (e.source !== win || !d || d.type !== 'overlay-player' || d.event !== 'out') return;
+      removeEventListener('message', on); clearTimeout(t); const ms = Math.min(5000, Math.max(0, Number(d.ms) || 0)); setTimeout(() => res(), alive() ? ms : 0); };
+    addEventListener('message', on); t = window.setTimeout(() => { removeEventListener('message', on); res(); }, 600);   // an old player that does not answer
+    post();
+  });
+}
 export const txHasLength = (k: string) => ['fade', 'fadeblack', 'slide', 'swipe', 'wipe'].includes(k);
 export const TX_V: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], 'up-left': [-1, -1], 'up-right': [1, -1], 'down-left': [-1, 1], 'down-right': [1, 1] };
 

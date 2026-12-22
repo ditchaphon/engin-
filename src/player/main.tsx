@@ -19,7 +19,8 @@
  *      {type:'assets', heroes:{profiles:[…]}, items:{entries:[…]}}   hero and item picture library (Overlays Asset)
  *      {type:'show', page:'Bottom player cards', animate:true}
  *      {type:'hide'}
- *    The player answers {type:'overlay-player', event:'ready'|'shown'|'error', ...} to the parent.
+ *    The player answers {type:'overlay-player', event:'ready'|'shown'|'out'|'error', ...} to the parent;
+ *    'out' (after hide) carries ms: how long the scene's "when scene ends" events play (0 = none).
  */
 import { useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -67,7 +68,7 @@ function Player() {
         else if (m.type === 'data') { extra = m.data && typeof m.data === 'object' ? m.data : {}; apply(); }
         else if (m.type === 'assets') { assets = { heroes: m.heroes, items: m.items }; OverlayRenderer.setAssets(m.heroes, m.items); apply(); }
         else if (m.type === 'show') { want = m.page; const ok = P.show(m.page, { animate: m.animate !== false }); tell({ event: ok ? 'shown' : 'error', page: m.page, error: ok ? undefined : 'No such page' }); }
-        else if (m.type === 'hide') P.hide();
+        else if (m.type === 'hide') { P.hide(); tell({ event: 'out', ms: P.outMs || 0 }); }
       } catch (e) { tell({ event: 'error', error: (e as Error).message }); }
     };
     addEventListener('message', onMsg);
