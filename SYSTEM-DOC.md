@@ -20,7 +20,7 @@ Many data sources, however, are mock data. Developers must replace them with the
 | Area | In the prototype | In the real app |
 | --- | --- | --- |
 | Saving tournament data | Edited in memory only; lost on reload (reads from disk, but never writes back) | Write back to the tournament folder (section 5) on every Save or saved game |
-| Winter Cup (Sample) tournament | Generated in code (`sampleTour()`), never saved | Not needed, or a read-only demo |
+| Winter Cup (Sample) tournament | Generated in code (`sampleTour()`), never saved. Its 10 overlay scenes (`buildSampleOverlay`) come in and go out with layer animations, to show Output playing them | Not needed, or a read-only demo |
 | Live match data | If Detection Studio sends nothing, mock data is used (`mockSnap()`) | Read real snapshots from ROV Detect only. Never show mock data on air |
 | Sample clips in the video picker | If the folder can't be read, 4 animated hero pictures stand in for clips | Show real files only; show an empty state when there are none |
 | File list during Import | If the folder can't be read, sample names are used (Aurora, Kael, Sable, Vex, …) | Read the real folder only; show an error if it can't be read |

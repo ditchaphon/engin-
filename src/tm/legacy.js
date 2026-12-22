@@ -168,6 +168,36 @@ const MEM_OV = {};
     page('Be right back', [R(0,0,1920,1080,DK), R(860,380,200,8,AC), T(0,410,1920,170,'BE RIGHT BACK',130), T(0,600,1920,60,'Game 4 starts in a few minutes',40,'#B8C2D9')]),
     page('Caster', [R(80,880,820,140,DK,{ca:.95,rad:14}), R(80,880,12,140,AC), T(120,895,760,60,'Ploy  &  Mek',46,'#FFFFFF',{align:'left'}), T(120,955,760,50,'CASTERS · WINTER CUP 2026',24,GD,{align:'left'})]),
   ];
+  // each sample scene comes in and goes out with layer events (Overlay Studio › Animation), so Output shows them playing
+  const ev = o => ({ on:'start', other:'', play:'in', fx:'fade', dir:'right', dur:.5, delay:0, dist:120, ease:'out', ...o });
+  const end = o => ev({ on:'end', play:'out', ease:'in', dur:.3, ...o });
+  const FADE = { fx:'fade', dur:.25 };
+  const ANIM = {
+    'Starting soon': (e, i) => i === 0 ? [{ dur:.5 }, { dur:.4, delay:.25 }]
+      : e.h === 8 ? [{ fx:'wipe', dir: e.y === 0 ? 'right' : 'left', dur:.6, delay:.2 }, { fx:'wipe', dir: e.y === 0 ? 'left' : 'right' }]
+      : [{ fx:'slide', dir:'up', dist:60, delay:.35 + (i - 3) * .12 }, FADE],
+    'Draft pick': (e, i) => i === 0 ? [{ fx:'slide', dir:'up', dist:220 }, { fx:'slide', dir:'down', dist:220, delay:.2 }]
+      : e.h === 6 ? [{ fx:'wipe', dir: e.x === 0 ? 'left' : 'right', dur:.45, delay:.25 }, FADE]
+      : e.y >= 900 ? [{ fx:'pop', dur:.4, delay:.4 + Math.floor((e.x < 960 ? e.x - 30 : e.x - 1250) / 128) * .06 + (e.x < 960 ? 0 : .03) }, FADE]
+      : e.kind === 'panel' ? [{ fx:'scale', dur:.4, delay:.3 }, { fx:'scale' }] : [{ dur:.35, delay:.45 }, FADE],
+    'In-game': (e, i) => [{ fx:'slide', dir:'down', dist:140, dur:.45, delay: e.y >= 86 ? .3 : i * .03 }, { fx:'slide', dir:'up', dist:140 }],
+    'Player stat': (e, i) => i === 0 ? [{ fx:'slide', dir:'left', dist:520 }, { fx:'slide', dir:'right', dist:520, delay:.2 }]
+      : i === 1 ? [{ dur:.35, delay:.3 }, FADE] : [{ fx:'slide', dir:'left', dist:200, dur:.4, delay:.35 + Math.floor((i - 2) / 5) * .08 }, FADE],
+    'Player Key': (e, i) => i < 2 ? [{ fx:'slide', dir:'right', dist:700 }, { fx:'slide', dir:'left', dist:700, delay:.15 }]
+      : [{ fx:'slide', dir:'right', dist:80, dur:.4, delay:.25 + (i - 2) * .1 }, FADE],
+    'Summary': (e, i) => i === 0 ? [{ fx:'scale', dur:.5 }, { fx:'scale', delay:.2 }] : i === 1 ? [{ dur:.35, delay:.25 }, FADE]
+      : e.y === 280 ? [{ fx:'slide', dir:'up', dist:80, dur:.45, delay: e.x < 960 ? .3 : .38 }, FADE] : e.y === 310 ? [{ dur:.35, delay:.45 }, FADE]
+      : [{ fx:'slide', dir:'up', dist:30, dur:.35, delay:.55 + Math.round((e.y - 430) / 110) * .1 }, FADE],
+    'MVP': (e, i) => [[{ dur:.4 }, { dur:.3, delay:.2 }], [{ fx:'scale', dur:.5, delay:.1 }, { fx:'scale', delay:.1 }], [{ fx:'pop', dur:.45, delay:.35 }, FADE],
+      [{ fx:'pop', dur:.45, delay:.45 }, FADE], [{ fx:'pop', dur:.45, delay:.45 }, FADE], [{ fx:'slide', dir:'up', dist:40, dur:.4, delay:.6 }, FADE], [{ dur:.35, delay:.75 }, FADE]][i],
+    'Match result': (e, i) => i === 0 ? [{ fx:'wipe', dir:'right', dur:.5 }, { fx:'wipe', dir:'left', delay:.2 }]
+      : e.h === 10 ? [{ fx:'wipe', dir: e.y === 300 ? 'right' : 'left', dur:.5, delay:.15 }, FADE]
+      : [[{ dur:.35, delay:.4 }, FADE], [{ fx:'pop', dur:.5, delay:.55 }, FADE], [{ fx:'slide', dir:'up', dist:40, dur:.4, delay:.75 }, FADE]][i - 3],
+    'Be right back': (e, i) => [[{ dur:.5 }, { dur:.4, delay:.2 }], [{ fx:'wipe', dir:'right', delay:.3 }, FADE], [{ fx:'slide', dir:'up', dist:60, delay:.35 }, FADE], [{ dur:.4, delay:.55 }, FADE]][i],
+    'Caster': (e, i) => i < 2 ? [{ fx:'slide', dir:'up', dist:200, dur:.45 }, { fx:'slide', dir:'down', dist:200, delay:.1 }]
+      : [{ fx:'slide', dir:'right', dist:60, dur:.4, delay:.25 + (i - 2) * .1 }, FADE],
+  };
+  pages.forEach(p => p.els.forEach((e, i) => { const a = ANIM[p.name]?.(e, i); if (a) e.events = [ev(a[0]), end(a[1])]; }));
   MEM_OV['Winter Cup overlays (sample)'] = { app:'rov-overlay-studio-web', version:2, width:1920, height:1080, pages, sample:true, modified: new Date().toISOString() };
 })();
 function feedFrames(){ const L = S.tour && MEM_OV[S.tour.ovFrom]; if (!L) return;

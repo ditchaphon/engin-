@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Sample overlay scenes are animated (SYSTEM-DOC 1) (80)
+- The 10 overlay scenes of Winter Cup (Sample) have "when scene starts" and "when scene ends" events on every layer (slide, wipe, pop, scale, fade, staggered), so pressing Output in the Match Controller shows the Overlay Studio animations playing. Built in code (`buildSampleOverlay`); the web version has them too.
+
 ### Detection Asset is linked to ROV Detect (SYSTEM-DOC 4.6, 8) (79)
 - The page reads ROV Detect's asset groups from `config/<profile>.json` with the real pictures in each group's folders, and writes every change back (name, ID, type, compare size, empty-slot names, folders), keeping scenes, regions and settings. The profile picker lists ROV Detect's profile files.
 - + Add pictures writes into the group's capture folder; deleting a picture moves it to ROV Detect's `backup/`. The profile file is copied to `backup/` before the first change of a run.
