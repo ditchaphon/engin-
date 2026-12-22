@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Fixed: data cut scene animations short (SYSTEM-DOC 4.5) (86)
+- When data changed while a scene was coming in (ROV Detect picks, team names, the clock), the scene redrew and its layers jumped straight to their last frame. The player now holds new data until the scene's entrance or exit has played, then draws it once. "When value changes" events still play for changes after that.
+
 ### Transitions: Out, then In by default (SYSTEM-DOC 4.5) (85)
 - Order now defaults to **Out, then In** again (it was Together since item 82): the new scene comes in only once the scene on air has gone out, so nothing new shows while the old scene is still leaving. Scene animation stays **Instead of it**; shared layers still stay still.
 

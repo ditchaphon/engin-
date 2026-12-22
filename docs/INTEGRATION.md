@@ -60,6 +60,8 @@ f.postMessage({ type: 'hide', stay: true, keep: 'Side player cards' }, '*'); // 
 
 player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'shown' | 'out' | 'error'}` · `shown` มี `ms` = เวลาที่ animation ขาเข้าของ scene เล่น (event "When scene starts" และ keyframe ไม่นับ `delay` 0 = ไม่มี) ใช้กับ Scene animation **Instead of it** · `out` ส่งทันทีหลัง `hide` พร้อม `ms` = เวลาที่ขาออกจะเล่น (0 = ไม่มี): event "When scene ends" หรือถ้าไม่มีก็คือ keyframe ขาเข้าเล่นย้อนกลับ (ไม่เกิน 1 วินาที) กับ event "When scene starts" แบบ Out ใช้กับ Order **Out first**, Scene animation **Before the transition** / **Instead of it** และ Cut · message `take` ของ output.html มี `anim` / `animMs` ต่อฝั่ง (In ที่ระดับบน, Out ใน `out`) ตาม SYSTEM-DOC 4.5 (Scene transitions dock) · Match Controller กับ output.html ส่ง `hide` แบบ `stay:true` เพราะ transition เป็นตัวพา scene เก่าออก
 
+ระหว่างที่ scene กำลังเล่นขาเข้า (หลัง `show`) หรือขาออก (หลัง `hide`) `data` / `snapshot` ที่ส่งมาจะเก็บไว้ก่อน แล้ววาดครั้งเดียวเมื่อ animation จบ (event "When value changes" ของค่าที่เปลี่ยนระหว่างนั้นจะไม่เล่น) หลัง `hide` แบบ `stay` จะไม่วาดใหม่อีกจนกว่าจะ `show` ครั้งถัดไป
+
 `keep` ใช้กับ scene ที่อยู่ใน layout เดียวกัน: layer ชั้นบนสุดที่หน้าตาเหมือนกันทั้งสอง scene (ทุกค่ายกเว้น id, ชื่อ, event และ keyframe รวม layer ข้างใน) ไม่เล่น event และ keyframe ขาเข้า / ขาออก ใน renderer คือ `show(page, { keep, hold })`, `play()`, `hide({ stay, keep })` และ `OverlayRenderer.sharedLayers(pageA, pageB)` (คืน id ใน pageA)
 
 - `data` จะ **ค้างอยู่บน snapshot ทุกอัน** จนกว่าจะส่ง `data` ใหม่มาแทน (ถ้าคีย์ซ้ำกัน ค่าจาก `data` ชนะ) เดิม snapshot ใหม่ทุกครั้งจะลบข้อมูลที่ส่งมาด้วย `data` ทิ้ง

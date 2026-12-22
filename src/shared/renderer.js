@@ -276,9 +276,12 @@ function createPlayer(host, opts = {}) {
   const stage = host.ownerDocument.createElement('div');
   stage.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden';
   host.appendChild(stage);
-  let layout = null, cur = null, t = 0, raf = 0, visible = true, hideT = 0, still = null, held = null, holdT = 0;
+  let layout = null, cur = null, t = 0, raf = 0, visible = true, hideT = 0, still = null, held = null, holdT = 0, busyUntil = 0, laterT = 0;
+  // while the scene comes in or goes out, new data waits: a redraw would drop the running animation and show the last frame at once
+  const busy = () => !!held || performance.now() < busyUntil;
+  const drawLater = () => { clearTimeout(laterT); laterT = setTimeout(() => { if (busy()) drawLater(); else draw(); }, busyUntil === Infinity ? 250 : Math.max(16, busyUntil - performance.now() + 16)); };
   // data updates: compare each layer's value before and after, then play the events that fire
-  const withEvents = fn => { const before = cur && visible ? eventVals(cur) : null; fn(); if (!before) { draw(); return; }
+  const withEvents = fn => { if (busy()) { fn(); drawLater(); return; } const before = cur && visible ? eventVals(cur) : null; fn(); if (!before) { draw(); return; }
     const plan = eventPlan(cur, before, eventVals(cur)), ghosts = plan.length ? makeGhosts(stage, plan) : {}; draw(); if (plan.length) runPlan(stage, plan, ghosts); };
   const fit = () => { if (!layout) return; const W = layout.width || 1920, H = layout.height || 1080, w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight, s = opts.scale ?? Math.min(w / W, h / H); stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = `scale(${s})`; stage.style.left = Math.max(0, (w - W * s) / 2) + 'px'; stage.style.top = Math.max(0, (h - H * s) / 2) + 'px'; };
   let lastH = '';
@@ -292,7 +295,7 @@ function createPlayer(host, opts = {}) {
     pages() { return layout ? layout.pages.map(p => ({ id: p.id, name: p.name })) : []; },
     // delay: ms before the scene's own animation starts (its layers wait in their first frame); inMs = how long that animation plays
     // keep: the scene before it (on another player): layers both share stay still; hold: wait in the first frame until play()
-    show(ref, { animate = true, delay = 0, keep = null, hold = false } = {}) { delay = Math.max(0, +delay || 0); cancelAnimationFrame(raf); clearTimeout(hideT); clearTimeout(holdT); held = null; const prev = cur, next = findPage(ref);
+    show(ref, { animate = true, delay = 0, keep = null, hold = false } = {}) { delay = Math.max(0, +delay || 0); cancelAnimationFrame(raf); clearTimeout(hideT); clearTimeout(holdT); held = null; busyUntil = 0; const prev = cur, next = findPage(ref);
       // the scene that leaves plays its "when scene ends" events on copies of its layers
       const endPlan = animate && prev && visible && prev !== next ? eventPlan(prev, null, null, ['end']).map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } })) : [];
       const endGhosts = endPlan.length ? makeGhosts(stage, endPlan) : {};
@@ -303,7 +306,7 @@ function createPlayer(host, opts = {}) {
       const inLen = animate ? runPlan(stage, eventPlan(cur, null, null, ['start']).filter(x => !still || !still.has(x.id)), {}, delay) : 0;
       const kfIn = t < d && (!still || cur.els.some(e => hasAnim(e) && !still.has(e.id)));
       api.inMs = Math.round(Math.max(inLen, kfIn ? d : 0) * 1000);
-      const go = () => { held = null; clearTimeout(holdT); stage.getAnimations({ subtree: true }).forEach(a => a.play());
+      const go = () => { held = null; clearTimeout(holdT); busyUntil = performance.now() + delay + api.inMs; stage.getAnimations({ subtree: true }).forEach(a => a.play());
         if (t < d) { const start = performance.now() + delay; const tick = now => { t = Math.min(d, Math.max(0, now - start) / 1000); applyAnim(stage, cur, t, still); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } };
       if (hold && api.inMs) { stage.getAnimations({ subtree: true }).forEach(a => a.pause()); held = go; holdT = setTimeout(go, 1500); }   // never stuck if play() does not come
       else go();
@@ -327,6 +330,7 @@ function createPlayer(host, opts = {}) {
           raf = requestAnimationFrame(tick); len = Math.max(len, back); }
       }
       api.outMs = Math.round(len * 1000);   // how long the scene takes to leave
+      busyUntil = stay && on ? Infinity : performance.now() + api.outMs;   // stay: the host takes this layer away; never redraw the scene back in
       if (stay) return api;   // the host takes the layer away (scene transitions mix the old scene out)
       if (!len) { visible = false; stage.style.visibility = 'hidden'; return api; }
       hideT = setTimeout(() => { visible = false; stage.style.visibility = 'hidden'; }, len * 1000); return api; },
