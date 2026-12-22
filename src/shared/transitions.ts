@@ -3,7 +3,7 @@
 
 /** what a 'take' carries (output.html message fields; all but kind are optional) */
 export type TxOpts = {
-  kind: string;         // cut · fade · fadeblack (Fade to colour) · slide · swipe · wipe · stinger
+  kind: string;         // cut · fade · fadeblack (Fade to colour) · slide · swipe · wipe · luma (Luma wipe) · stinger
   ms?: number;          // length (not Cut / Stinger)
   dir?: string;         // slide / swipe: the way the scene moves (left, right, up, down)
   cut?: number;         // stinger: ms into the video where the scene switches
@@ -11,7 +11,9 @@ export type TxOpts = {
   point?: number;       // fade to colour: switch point, % of the length (10–90)
   swipeIn?: boolean;    // swipe: true = the new scene moves in over the old one; false = the old one moves away
   shape?: string;       // wipe: left, right, up, down (edge moves that way), circle (opens from the centre), iris (closes in)
-  soft?: number;        // wipe: softness of the edge, 0–100
+  soft?: number;        // wipe / luma wipe: softness of the edge, 0–100
+  luma?: string;        // luma wipe: the pattern (LUMA_PATTERNS)
+  invert?: boolean;     // luma wipe: play the pattern the other way (bright parts first)
   outFirst?: boolean;   // the old scene plays its "when scene ends" events to the end, then the transition starts
 };
 
@@ -22,6 +24,7 @@ export const TX_KINDS: [string, string, string][] = [
   ['slide', 'Slide', 'The new scene pushes the old one out'],
   ['swipe', 'Swipe', 'The new scene moves in over the old one, or the old one moves away'],
   ['wipe', 'Wipe', 'An edge moves across and reveals the new scene'],
+  ['luma', 'Luma wipe', 'The new scene comes in following a pattern: dark parts first, bright parts last'],
   ['stinger', 'Stinger', 'Play the stinger video and switch under it'],
 ];
 export const TX_DIRS: [string, string][] = [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']];
@@ -29,7 +32,7 @@ export const TX_SHAPES: [string, string, string][] = [
   ['right', '→', 'Edge moves to the right'], ['left', '←', 'Edge moves to the left'], ['down', '↓', 'Edge moves down'], ['up', '↑', 'Edge moves up'],
   ['circle', '◯', 'Circle opens from the centre'], ['iris', '◎', 'Circle closes in from the edges'],
 ];
-export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, outFirst: false };
+export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: false };
 /** full settings for a scene override (only kind is needed) */
 export const txFill = (o: Partial<TxOpts>): TxOpts => ({ kind: 'fade', ms: 400, dir: 'left', cut: 600, ...TX_DEFAULTS, ...o });
 
@@ -44,7 +47,68 @@ export function playOut(win: Window | null | undefined, post: () => void, alive:
     post();
   });
 }
-export const txHasLength = (k: string) => ['fade', 'fadeblack', 'slide', 'swipe', 'wipe'].includes(k);
+export const txHasLength = (k: string) => ['fade', 'fadeblack', 'slide', 'swipe', 'wipe', 'luma'].includes(k);
+
+// ---------- Luma wipe (OBS "Luma Wipe"): a grey pattern decides where the new scene appears first.
+// The patterns are drawn here from formulas (same names as OBS's list), not copied from OBS's pictures.
+export const LUMA_PATTERNS: [string, string][] = [
+  ['barndoor-botleft', 'Barndoor bottom left'], ['barndoor-h', 'Barndoor horizontal'], ['barndoor-topleft', 'Barndoor top left'], ['barndoor-v', 'Barndoor vertical'],
+  ['blinds-h', 'Blinds horizontal'], ['box-botleft', 'Box bottom left'], ['box-botright', 'Box bottom right'], ['box-topleft', 'Box top left'], ['box-topright', 'Box top right'],
+  ['burst', 'Burst'], ['checkerboard-small', 'Checkerboard small'], ['circles', 'Circles'], ['clock', 'Clock'], ['cloud', 'Cloud'], ['curtain', 'Curtain'], ['fan', 'Fan'],
+  ['fractal', 'Fractal'], ['iris', 'Iris'], ['linear-h', 'Linear horizontal'], ['linear-topleft', 'Linear top left'], ['linear-topright', 'Linear top right'], ['linear-v', 'Linear vertical'],
+  ['parallel-zigzag-h', 'Parallel zigzag horizontal'], ['parallel-zigzag-v', 'Parallel zigzag vertical'], ['sinus9', 'Sinus 9'], ['spiral', 'Spiral'], ['square', 'Square'], ['squares', 'Squares'],
+  ['stripes', 'Stripes'], ['strips-h', 'Strips horizontal'], ['strips-v', 'Strips vertical'], ['watercolor', 'Watercolor'], ['zigzag-h', 'Zigzag horizontal'], ['zigzag-v', 'Zigzag vertical'],
+];
+const LW = 256, LH = 144;   // the pattern is worked out at this size and stretched over the screen
+const fract = (v: number) => v - Math.floor(v), tri = (v: number) => Math.abs(fract(v) * 2 - 1), cl01 = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v;
+const hash = (x: number, y: number) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
+const vnoise = (x: number, y: number) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+const fbm = (x: number, y: number, n = 5) => { let v = 0, a = .5, f = 1, t = 0; for (let i = 0; i < n; i++) { v += a * vnoise(x * f, y * f); t += a; a /= 2; f *= 2; } return v / t; };
+const steps = (n: number, k: number) => Math.min(n - 1, Math.floor(k * n));
+/** 0 = comes in first, 1 = last; u, v go 0–1 across and down the screen, x, y are centred and keep circles round */
+const LUMA_FN: Record<string, (u: number, v: number, x: number, y: number) => number> = {
+  'linear-h': u => u, 'linear-v': (_u, v) => v, 'linear-topleft': (u, v) => (u + v) / 2, 'linear-topright': (u, v) => (1 - u + v) / 2,
+  'barndoor-h': u => Math.abs(2 * u - 1), 'barndoor-v': (_u, v) => Math.abs(2 * v - 1),
+  'barndoor-topleft': (u, v) => 1 - Math.abs(u - v), 'barndoor-botleft': (u, v) => 1 - Math.abs(u + v - 1),
+  'box-topleft': (u, v) => Math.max(u, v), 'box-topright': (u, v) => Math.max(1 - u, v), 'box-botleft': (u, v) => Math.max(u, 1 - v), 'box-botright': (u, v) => Math.max(1 - u, 1 - v),
+  'blinds-h': (_u, v) => fract(v * 12),
+  'strips-h': (u, v) => (steps(12, v) + u) / 12, 'strips-v': u => (steps(12, u) + .5) / 12 * .92 + .08 * u,
+  'stripes': (u, v) => steps(10, v) % 2 ? 1 - u : u,
+  'zigzag-h': (u, v) => cl01((steps(10, cl01(v + .035 * (tri(u * 16) - .5))) + u) / 10), 'zigzag-v': (u, v) => cl01((steps(10, cl01(u + .035 * (tri(v * 9) - .5))) + v) / 10),
+  'parallel-zigzag-h': (u, v) => { const b = steps(12, cl01(v + .03 * (tri(u * 16) - .5))); return ((b % 2 ? 11 - b : b) + u) / 12; },
+  'parallel-zigzag-v': (u, v) => { const b = steps(12, cl01(u + .03 * (tri(v * 9) - .5))); return ((b % 2 ? 11 - b : b) + v) / 12; },
+  'checkerboard-small': (u, v) => hash(Math.floor(u * 32), Math.floor(v * 18)) * .9 + .1 * u,
+  'iris': (_u, _v, x, y) => cl01(Math.hypot(x, y) / Math.hypot(.5 * 16 / 9, .5)),
+  'circles': (_u, _v, x, y) => tri(Math.hypot(x, y) * 2.2),
+  'square': (u, v) => Math.max(Math.abs(2 * u - 1), Math.abs(2 * v - 1)),
+  'squares': (u, v) => tri(Math.max(Math.abs(2 * u - 1), Math.abs(2 * v - 1)) * 3),
+  'clock': (_u, _v, x, y) => fract(Math.atan2(x, -y) / (2 * Math.PI)),
+  'fan': (_u, _v, x, y) => Math.abs(Math.atan2(x, -y)) / Math.PI,
+  'burst': (_u, _v, x, y) => cl01(Math.hypot(x, y) / Math.hypot(.5 * 16 / 9, .5) * (.75 + .25 * Math.cos(Math.atan2(y, x) * 18))),
+  'spiral': (_u, _v, x, y) => { const r = Math.hypot(x, y) / Math.hypot(.5 * 16 / 9, .5), a = fract(Math.atan2(y, x) / (2 * Math.PI)); return cl01((Math.floor(r * 3 - a) + a) / 3); },
+  'sinus9': (u, v) => cl01(.5 + .25 * (Math.sin(u * 9 + Math.sin(v * 3)) + Math.sin(v * 7 + u * 3))),
+  'cloud': (u, v) => fbm(u * 6, v * 4),
+  'watercolor': (u, v) => fbm(u * 3 + 1.5 * fbm(u * 2, v * 2, 3), v * 2 + 1.5 * fbm(u * 2 + 5, v * 2, 3), 4),
+  'fractal': (_u, _v, x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x); return cl01(.55 * cl01(r / .9) + .45 * tri(a * 2 / Math.PI + Math.log(r + .02) * 1.4)); },
+  'curtain': (u, v) => cl01((1 - v) * .8 + .25 * (fbm(u * 10, 1.3, 3) - .4)),
+};
+const lumaCache: Record<string, Float32Array> = {};
+/** the pattern as LW × LH values, 0–1 */
+export function lumaMap(name: string): Float32Array {
+  const key = LUMA_FN[name] ? name : TX_DEFAULTS.luma;
+  if (lumaCache[key]) return lumaCache[key];
+  const fn = LUMA_FN[key], m = new Float32Array(LW * LH);
+  for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) { const u = (i + .5) / LW, v = (j + .5) / LH; m[j * LW + i] = cl01(fn(u, v, (u - .5) * 16 / 9, v - .5)); }
+  return (lumaCache[key] = m);
+}
+/** draws a pattern into a canvas (the small preview in the Transition settings) */
+export function drawLuma(cv: HTMLCanvasElement, name: string, invert = false) {
+  const m = lumaMap(name), g = cv.getContext('2d'); if (!g) return;
+  cv.width = LW; cv.height = LH; const img = g.createImageData(LW, LH);
+  for (let k = 0; k < m.length; k++) { const c = Math.round((invert ? 1 - m[k] : m[k]) * 255); img.data[k * 4] = img.data[k * 4 + 1] = img.data[k * 4 + 2] = c; img.data[k * 4 + 3] = 255; }
+  g.putImageData(img, 0, 0);
+}
 export const TX_V: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], 'up-left': [-1, -1], 'up-right': [1, -1], 'down-left': [-1, 1], 'down-right': [1, 1] };
 
 type Parts = {
@@ -112,6 +176,18 @@ export function playTx(o: TxOpts, p: Parts) {
       setMask(newL, img, horiz ? `${big}% 100%` : `100% ${big}%`, from); show(); newL.animate(maskFrames('Position', from, to), opt);
     }
     end(ms + 20); return; }
+
+  if (k === 'luma') {   // same maths as OBS's luma wipe shader: at time t a point shows once its grey is below t
+    const m = lumaMap(o.luma || ''), inv = !!o.invert, soft = Math.max(.005, clamp(o.soft, 0, 100, TX_DEFAULTS.soft) / 100);
+    const cv = document.createElement('canvas'); cv.width = LW; cv.height = LH; const g = cv.getContext('2d'), img = g?.createImageData(LW, LH);
+    if (!g || !img) { show(); hideOld(); end(0); return; }
+    const frame = (p: number) => { const t = p * (1 + soft), d = img.data;
+      for (let i = 0; i < m.length; i++) { const l = inv ? 1 - m[i] : m[i]; d[i * 4 + 3] = l <= t - soft ? 255 : l >= t ? 0 : Math.round((t - l) / soft * 255); }
+      g.putImageData(img, 0, 0); setMask(newL, `url(${cv.toDataURL()})`, '100% 100%', '0 0'); };
+    frame(0); show();
+    const t0 = performance.now();   // timers, not requestAnimationFrame, so a hidden window still finishes the take
+    const tick = () => { if (!alive()) return; const p = Math.min(1, (performance.now() - t0) / ms); frame(p); if (p < 1) setTimeout(tick, 16); else { hideOld(); end(0); } };
+    setTimeout(tick, 16); return; }
 
   if (k === 'stinger') { const total = 1000, cut = clamp(o.cut, 200, 900, 600);
     const st = document.createElement('div'); st.className = 'stg'; st.innerHTML = '<i></i><i></i><i></i>'; stage.appendChild(st);

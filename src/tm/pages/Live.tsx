@@ -2,7 +2,7 @@
 // Preview / Output monitors, scene buttons, transition and clean output settings, and the Live data tab.
 // It was setupView, PAGES.live, ctlView, coChip and dataView. Transitions, the clean output window, the
 // keyboard keys and the once-a-second clock stay in legacy.js (runTx, goAir, clearAir, openCleanOutput …).
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { S, lib, useS, type Live as LiveState } from '../store';
 import {
   go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
@@ -10,7 +10,7 @@ import {
   clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
-import { TX_DIRS, TX_SHAPES, txHasLength, type TxOpts } from '../../shared/transitions';
+import { TX_DIRS, TX_SHAPES, LUMA_PATTERNS, drawLuma, txHasLength, type TxOpts } from '../../shared/transitions';
 
 const txName = (o: TxOpts) => ((SCENE_TX as string[][]).find(x => x[0] === o.kind) || SCENE_TX[0])[1];
 const txLabel = (o: TxOpts) => txName(o) + (txHasLength(o.kind) ? ` · ${o.ms} ms` : o.kind === 'stinger' ? ` · cut ${o.cut} ms` : '') + (o.outFirst ? ' · Out first' : '');
@@ -91,6 +91,13 @@ function Monitor({ L, which }: { L: L; which: 'pv' | 'pgm' }) {
     <div key="blk" className="blk" />{!pv && L.stinging ? <div key="stinger" className="stinger" /> : null}</div>;
 }
 
+/** small picture of a luma wipe pattern: dark parts come in first */
+function LumaThumb({ name, invert }: { name: string; invert: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { if (ref.current) drawLuma(ref.current, name, invert); }, [name, invert]);
+  return <canvas ref={ref} className="lumath" title="Dark parts come in first" aria-hidden="true" />;
+}
+
 function CtlView({ L }: { L: L }) {
   const pv: string | null = L.preview, pg: string | null = L.program, scTx = S.txScenes as Record<string, TxOpts>;
   // Transition popover edits "All scenes" (the default) or the Preview scene's own transition (OBS "Transition override")
@@ -100,7 +107,7 @@ function CtlView({ L }: { L: L }) {
     if (forSc) return setTxScene(forSc, { ...ov, [k]: v });
     if (k === 'kind') L.trans = v; else if (k === 'ms') L.ms = v; else if (k === 'dir') L.dir = v; else if (k === 'cut') L.stingCut = v; else L.txs = { ...(L.txs || {}), [k]: v };
     render(); };
-  const own = () => { const { kind, ms, dir, cut, color, point, swipeIn, shape, soft, outFirst } = txOf(L); setTxScene(forSc!, { kind, ms, dir, cut, color, point, swipeIn, shape, soft, outFirst }); };
+  const own = () => { const { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst } = txOf(L); setTxScene(forSc!, { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst }); };
   const dirRow = <div className="txr"><span className="txl">Direction</span><span className="dir4">{(TX_DIRS as string[][]).map(([d, a]) => <button key={d} data-dir={d} className={C.dir === d ? 'on' : ''} title={`Move ${d}`} aria-label={`Move ${d}`} onClick={() => set('dir', d)}>{a}</button>)}</span></div>;
   const ds: string = detState(L), lost = ds === 'lost', live = L.stream && pv === pg;
   const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : 'Detecting now';
@@ -138,6 +145,10 @@ function CtlView({ L }: { L: L }) {
             {C.kind === 'slide' || C.kind === 'swipe' ? dirRow : null}
             {C.kind === 'swipe' ? <div className="txr"><span className="txl">Mode</span><div className="seg">{([[true, 'Swipe in', 'The new scene moves in over the old one'], [false, 'Swipe out', 'The old scene moves away and uncovers the new one']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-swipe={v ? 'in' : 'out'} className={C.swipeIn === v ? 'on' : ''} title={t} onClick={() => set('swipeIn', v)}>{l}</button>)}</div></div> : null}
             {C.kind === 'wipe' ? <><div className="txr"><span className="txl">Shape</span><span className="dir4">{(TX_SHAPES as string[][]).map(([d, a, t]) => <button key={d} data-shape={d} className={C.shape === d ? 'on' : ''} title={t} aria-label={t} onClick={() => set('shape', d)}>{a}</button>)}</span></div>
+              <div className="txr"><span className="txl">Softness</span><SyncInput className="field ms" id="txSoft" value={C.soft ?? 20} aria-label="Edge softness, 0 to 100" onCommit={e => set('soft', Math.min(100, Math.max(0, +e.target.value || 0)))} /> <span className="sub">0–100</span></div></> : null}
+            {C.kind === 'luma' ? <><div className="txr"><span className="txl">Pattern</span><select className="field txluma" id="txLuma" value={C.luma} aria-label="Luma wipe pattern" onChange={e => set('luma', e.target.value)}>{LUMA_PATTERNS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                <LumaThumb name={C.luma || 'linear-h'} invert={!!C.invert} /></div>
+              <div className="txr"><span className="txl">Invert</span><div className="seg">{([[false, 'Dark first'], [true, 'Bright first']] as [boolean, string][]).map(([v, l]) => <button key={String(v)} data-invert={v ? 'on' : 'off'} className={!!C.invert === v ? 'on' : ''} title={v ? 'Bright parts of the pattern come in first (OBS "Invert")' : 'Dark parts of the pattern come in first'} onClick={() => set('invert', v)}>{l}</button>)}</div></div>
               <div className="txr"><span className="txl">Softness</span><SyncInput className="field ms" id="txSoft" value={C.soft ?? 20} aria-label="Edge softness, 0 to 100" onCommit={e => set('soft', Math.min(100, Math.max(0, +e.target.value || 0)))} /> <span className="sub">0–100</span></div></> : null}
             {C.kind === 'fadeblack' ? <><div className="txr"><span className="txl">Colour</span><input type="color" className="txcol" id="txColor" value={C.color} aria-label="Colour in between" onChange={e => set('color', e.target.value)} /><span className="sub">{String(C.color).toUpperCase()}</span></div>
               <div className="txr"><span className="txl">Switch at</span><SyncInput className="field ms" id="txPoint" value={C.point ?? 50} aria-label="Switch point, percent of the length" onCommit={e => set('point', Math.min(90, Math.max(10, +e.target.value || 50)))} /> <span className="sub">% of the length</span></div></> : null}

@@ -467,6 +467,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .txpop{position:absolute;right:0;top:calc(100% + 8px);z-index:20;display:flex;flex-direction:column;gap:10px;min-width:460px;padding:14px;border-radius:10px;background:#1f1f1f;border:1px solid #444;box-shadow:0 12px 32px #0009}
 .txr{display:flex;align-items:center;gap:10px}.txpop .seg button{white-space:nowrap}.txl{width:72px;flex:none;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .txuse{flex:1}.pg-tx{margin-left:6px;padding:1px 5px;border-radius:4px;background:#333;color:var(--mute);font-size:10.5px;font-weight:700;vertical-align:1px}
+.txluma{width:200px;height:30px}.lumath{width:64px;height:36px;border-radius:4px;border:1px solid #444;flex:none}
 .txcol{width:44px;height:30px;padding:2px;border:1px solid #444;border-radius:5px;background:#2a2a2a;cursor:pointer}
 .dir4{display:inline-flex;gap:4px}.dir4 button{width:32px;height:28px;border-radius:5px;border:1px solid #444;background:#2a2a2a;color:#ddd;font-size:14px;cursor:pointer}.dir4 button.on{background:var(--acc);border-color:var(--acc);color:#111}
 /* Scenes header: title + Clean output on the left, Output button in the top-right corner; Transition at the bottom */

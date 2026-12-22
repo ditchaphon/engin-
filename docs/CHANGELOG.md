@@ -5,6 +5,10 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: Luma wipe transition (SYSTEM-DOC 4) (64)
+- New style **Luma wipe**, the one OBS transition we did not have (checked against OBS 33): **Pattern** (OBS's 34 pattern names, with a small picture), **Invert** (Dark first / Bright first), **Softness**, **Length**. Same maths as OBS: a grey pattern decides where the new scene shows first.
+- The patterns are drawn from formulas in `src/shared/transitions.ts` (`LUMA_PATTERNS`, `lumaMap`), not copied from OBS's pictures (OBS is GPL). The `take` message gains `luma` and `invert` (added fields only).
+
 ### Match Controller: Out first and per-scene transitions (SYSTEM-DOC 4) (63)
 - **Order** in Transition: **Together** (as before) or **Out first**: the old scene plays its "When scene ends" events to the end, then the transition and the new scene start. The player now answers `hide` with `{event:'out', ms}`.
 - **For: All scenes / <scene> only**: a scene can have its own transition (OBS Transition override), kept by scene name in this browser. Scene buttons with one show a small tag; the Transition button shows what the Preview scene comes in with.

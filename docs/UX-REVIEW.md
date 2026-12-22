@@ -104,6 +104,7 @@
 | 61 | Match Controller › Detection | เอาสวิตช์ AUTO และการกดขั้นตอนออก เพราะขั้นตอนดึงจาก Detect อยู่แล้ว ทางเดียวที่ปลดล็อก End & save ตอน Detect ไม่เห็นหน้า Summary คือกดขั้น Summary เลยเปลี่ยน End & save ให้ถามยืนยันแทนการล็อก ผู้ควบคุมยังจบเกมได้เสมอ |
 | 62 | Match Controller › Transition | เพิ่มการตั้งค่า transition แบบ OBS (Fade to colour + Switch at, Swipe in/out, Wipe พร้อม Softness) เพราะทีมใช้ OBS อยู่แล้วและคุ้นกับชื่อ/ตัวเลือกเหล่านี้ ตั้งค่าทั้งหมดอยู่ใน popover เดิม แสดงเฉพาะแถวของ style ที่เลือก เปลี่ยนป้าย From เป็น Direction เพราะลูกศรหมายถึงทิศที่ scene เคลื่อน |
 | 63 | Match Controller › Transition | ขาเข้า/ขาออกของแต่ละ layer ออกแบบใน Overlay Studio (When scene starts / ends) ส่วน Transition คุมการสลับทั้งจอ เพิ่ม Order: Out first ให้ขาออกเล่นจบก่อน (เดิมโดนตัดด้วยความยาวของ transition) และ transition แยกต่อ scene แบบ OBS ตั้งจาก popover เดิมผ่านแถว For จึงไม่ต้องมีเมนูคลิกขวา (ทุกปุ่มต้องมองเห็นได้) และติดป้ายบนปุ่ม scene ให้รู้ว่ามีของตัวเอง |
+| 64 | Match Controller › Transition | เทียบกับ OBS 33 ที่ติดตั้งในเครื่อง: OBS มี Cut, Fade, Swipe, Slide, Stinger, Fade to Color และ Luma Wipe เราขาดแค่ Luma Wipe จึงเพิ่มให้ครบ ลาย 34 แบบใช้ชื่อเดียวกับ OBS ให้คนที่เคยใช้ OBS หาเจอ เลือกจาก dropdown พร้อมรูปลายเล็ก ๆ (ปุ่ม 34 ปุ่มจะล้น popover) และวาดลายเองแทนการใช้รูปของ OBS เพราะเป็น GPL ส่วน Stinger แบบ Track matte / Audio fade ยังไม่ทำ เพราะ stinger ในต้นแบบยังเป็นตัวอย่าง |
 
 ## ข้อเสนอที่ยังเหลือ
 
