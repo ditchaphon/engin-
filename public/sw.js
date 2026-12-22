@@ -158,6 +158,13 @@ async function api(rel, url, request) {
     if (list.some(x => x.toLowerCase() === p.toLowerCase())) return json(409, { error: 'That tournament is already in the list.' });
     list.push(p); await setKV('tours', list); return json(200, { ok: true, path: p });
   }
+  if (route === 'tm/ovassets') {   // Overlays Asset bundles of one profile, kept in this browser (server.js writes a file)
+    const p = q.get('profile') || ''; if (!/^[A-Za-z0-9 _.-]{1,80}$/.test(p)) return json(400, { error: 'Profile names use A–Z a–z 0–9 space _ . - only.' });
+    if (m === 'GET') { const v = await getKV('ovassets:' + p, null); return json(200, v || { profile: p, bundles: null }); }
+    if (m === 'PUT') { let o; try { o = await body(); } catch { return json(400, { error: 'Not valid JSON.' }); }
+      if (!o || !Array.isArray(o.bundles)) return json(400, { error: 'bundles must be a list.' });
+      await setKV('ovassets:' + p, { format: 'nrel-overlay-assets', version: 1, profile: p, saved: new Date().toISOString(), bundles: o.bundles }); return json(200, { ok: true, path: 'This browser' }); }
+  }
   if (route === 'tm/detect') return json(404, { error: 'Detection Studio runs on the desktop only.' });
   if (route === 'tm/pick' || route === 'tm/reveal') return json(501, { error: 'Handled by the page in the web version.' });
 

@@ -5,6 +5,11 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Overlays Asset is saved to disk (SYSTEM-DOC 4.7, 8) (78)
+- Every change on the Overlays Asset page (pictures, videos, names, Detected as, new / renamed / duplicated / deleted bundles, Import) is written to `Documents/NREL Tournaments/Overlay assets/<profile>.json`, one file per Overlay Studio profile, so it is still there after reload. Before, "Saved ✓" showed but everything was lost on reload.
+- Switching the Overlay Studio profile shows that profile's bundles; a profile never saved starts from the pictures that ship with the app.
+- New API `/api/tm/ovassets?profile=` (GET / PUT) in `server.js` and `sw.js` (the web version keeps it in the browser). A failed write shows a message instead of "Saved ✓".
+
 ### Overlay Studio: Overlays Asset pictures while designing (SYSTEM-DOC 12.1, 12.7, 8) (77)
 - Opened from a tournament, the studio gets the Overlays Asset library (hero, card and item pictures by bundle) with the tournament data, so Image layers bound to heroes, bans and items show the real pictures on the canvas instead of an empty frame.
 - New **Bundle** field on a data card (Use for = Image, hero data): which hero bundle the picture comes from (e.g. Default heroes / Hero cards). The renderer gains `assetProfiles()`.

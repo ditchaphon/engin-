@@ -52,7 +52,9 @@ const tOpts = (tags, sel) => tags.map(t => { const n = team(t)?.name; return `<o
 const opts = (list, sel, blank) => (blank !== undefined ? `<option value="">${esc(blank)}</option>` : '') + list.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
 function ini(tag, size = 64){ const t = S.tour && team(tag); const st = `width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px;background-color:${t?.color || '#444'};${t?.logo ? `background-image:url(${t.logo})` : ''}`; return `<div class="ini" style="${st}">${t?.logo ? '' : esc(tag.slice(0,2))}</div>`; }
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2000); }
-function flashSaved(){ const s = $('#sv'); if (!s) return; s.classList.add('show'); clearTimeout(flashSaved.t); flashSaved.t = setTimeout(() => s.classList.remove('show'), 1400); }
+/** "Saved ✓" on the asset pages; Overlays Asset changes are written to disk first (ovPersist) */
+function flashSaved(){ if (ovDirty()) return ovPersist(); showSaved(); }
+function showSaved(){ const s = $('#sv'); if (!s) return; s.classList.add('show'); clearTimeout(showSaved.t); showSaved.t = setTimeout(() => s.classList.remove('show'), 1400); }
 function download(name, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type:'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 const csv = rows => rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g,'""')}"` : c).join(',')).join('\n');
 
@@ -216,6 +218,7 @@ addEventListener('storage', e => { if (S.tour && e.key === 'rovStudio.project:' 
   if (S.page === 'live') render(); toast('Scenes updated from Overlay Studio'); } });
 
 function render(){
+  if (ovReady) ovUse(S.tour?.ovProfile || 'Default');   // the tournament's Overlay Studio profile picks the Overlays Asset bundles
   if (S.tour && S.page === 'live') prepLive();
   bump();   // React draws the shell and the page (pages/)
   wireFind();
@@ -829,7 +832,21 @@ const teamDirty = () => { const d = S.tdraft; if (!d || S.page !== 'teamdetail')
   if (d.isNew) { const t = d.t; return !!(t.name || t.tag || t.logo || t.members.some(m => m.ign || m.name || m.photo)); }
   return JSON.stringify(d.t) !== JSON.stringify(d.of); };
 /* =================================================================== assets */
-let DET_GROUPS = /** @type {any[]} */ ([]), OV_BUNDLES = /** @type {any[]} */ ([]);
+let DET_GROUPS = /** @type {any[]} */ ([]), OV_BUNDLES = /** @type {any[]} */ ([]), OV_DEFAULTS = () => /** @type {any[]} */ ([]);
+/* Overlays Asset is kept on disk, one file per Overlay Studio profile (api/tm/ovassets?profile=…, SYSTEM-DOC 8).
+   OV_STORE = what each profile's file holds (read at start); a profile never saved uses OV_DEFAULTS (the pictures that ship with the app).
+   OV_BUNDLES is the open profile's list; every edit on the page calls flashSaved(), which writes it. */
+const OV_STORE = {}, ovSavedJ = {}; let ovProfileNow = null, ovSaveT = 0, ovReady = false;
+function ovUse(p){ if (p === ovProfileNow) return; ovProfileNow = p;
+  OV_BUNDLES = OV_STORE[p] ? JSON.parse(JSON.stringify(OV_STORE[p])) : OV_DEFAULTS(); if (!(p in ovSavedJ)) ovSavedJ[p] = JSON.stringify(OV_BUNDLES); }
+const ovDirty = () => !!ovProfileNow && JSON.stringify(OV_BUNDLES) !== ovSavedJ[ovProfileNow];
+async function ovLoadAll(){ await Promise.all(OV_PROFILES.map(async p => { try { const r = await fetch('api/tm/ovassets?profile=' + encodeURIComponent(p), { cache:'no-store' });
+  if (!r.ok) return; const j = await r.json(); if (Array.isArray(j.bundles)) { OV_STORE[p] = j.bundles; ovSavedJ[p] = JSON.stringify(j.bundles); } } catch {} })); }
+function ovPersist(){ clearTimeout(ovSaveT); ovSaveT = setTimeout(async () => { const p = ovProfileNow, j = JSON.stringify(OV_BUNDLES);
+  try { const r = await fetch('api/tm/ovassets?profile=' + encodeURIComponent(p), { method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ bundles: JSON.parse(j) }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
+    ovSavedJ[p] = j; OV_STORE[p] = JSON.parse(j); if (p === ovProfileNow) showSaved(); }
+  catch (e) { toast(`Overlays Asset not saved to disk: ${e.message}. Your changes stay until you reload.`); } }, 300); }
 function buildAssets(){
   const heroes = Object.values(HERO_PIC);
   DET_GROUPS = [
@@ -838,11 +855,12 @@ function buildAssets(){
     { name:'Items', id:'item', type:'pictures', size:'32 × 32', empty:'', folders:[...new Set(Object.values(ITEM_PIC).map(i => 'rovdetect/Item/' + i.cat))], pics: Object.values(ITEM_PIC).map(i => ({ name:i.name, src:picUrl('item', i.file), folder:'rovdetect/Item/' + i.cat })) },
     { name:'Digits', id:'digits', type:'digit font', size:'12 × 18', empty:'', folders:['rovdetect/refs/digits'], pics:'0123456789:/'.split('').map(c => ({ name:c, src:'', folder:'rovdetect/refs/digits' })) },
   ];
-  OV_BUNDLES = [
+  OV_DEFAULTS = () => [
     { name:'Default heroes', kind:'heroes', entries: heroes.map(h => ({ key:h.name, label:h.name, image: h.icon ? 'ICON 300x300/' + h.icon : '', video:'' })) },
     { name:'Hero cards', kind:'heroes', entries: heroes.filter(h => h.card).map(h => ({ key:h.name, label:h.name, image:'PICK 158.290/' + h.card, video:'' })) },
     { name:'Items', kind:'items', entries: Object.values(ITEM_PIC).map(i => ({ key: normName(i.name), label:i.name, image:'Item/' + i.file, video:'' })) },
   ];
+  ovReady = true; ovProfileNow = null; ovUse(S.tour?.ovProfile || 'Default');
 }
 function nearName(a, b){ const x = a.toLowerCase().replace(/[^a-z0-9]/g, ''), y = b.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (x.length < 6 || y.length < 6 || Math.abs(x.length - y.length) > 2) return false; if (x === y) return true;
@@ -1233,7 +1251,7 @@ async function loadHeroes(){
       hz.items.forEach(i => ITEM_PIC[normName(i.name)] = i); ITEMS = hz.items.map(i => i.name);
       S.paths.det = hz.detect || ''; if (hz.toursHome) S.paths.tours = hz.toursHome; S.paths.heroes = hz.heroes.length ? hz.folders.pick : '';
   }
-  buildAssets();
+  await ovLoadAll(); buildAssets();
 }
 async function loadReal(){
   if (window.NREL_WEB?.ready) await NREL_WEB.ready;   // web version: wait until sw.js answers the api/ calls

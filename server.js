@@ -58,6 +58,9 @@ function projectPath(rel, tour) { const base = tourDir(tour); const p = path.res
 // Folders added with "Add existing" are kept for this session only: tournaments.json is not changed.
 const EXTRA_TOURS = [];
 const TOURS_HOME = path.join(os.homedir(), 'Documents', 'NREL Tournaments');
+// Overlays Asset bundles, one file per Overlay Studio profile: <OV_ASSETS>/<profile>.json
+const OV_ASSETS = path.resolve(process.env.ROV_OV_ASSETS || path.join(TOURS_HOME, 'Overlay assets'));
+const ovAssetFile = p => /^[A-Za-z0-9 _.-]{1,80}$/.test(p || '') && !/^\.+$/.test(p) ? path.join(OV_ASSETS, p + '.json') : null;
 function tmFolders() {
   let list = [];
   try { const j = JSON.parse(fs.readFileSync(path.join(LOCAL, 'NREL', 'tournaments.json'), 'utf8')); list = (j.tournaments || []).filter(p => typeof p === 'string' && path.isAbsolute(p)).map(p => path.resolve(p)); }
@@ -194,6 +197,17 @@ async function api(req, res, url) {
     const dir = heroFolders()[q.get('kind')]; if (!dir) return json(res, 404, { error: 'Unknown picture kind.' });
     const file = path.resolve(dir, q.get('f') || ''); if (!inside(dir, file) || !IMG.test(file)) return json(res, 403, { error: 'Pictures only.' });
     try { return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', { 'Cache-Control': 'max-age=3600' }); } catch { return json(res, 404, { error: 'Picture not found.' }); }
+  }
+  if (route === 'tm/ovassets') {   // Overlays Asset bundles of one profile: GET → {format, version, profile, bundles} ({bundles: null} = never saved) · PUT saves it
+    const file = ovAssetFile(q.get('profile')); if (!file) return json(res, 400, { error: 'Profile names use A–Z a–z 0–9 space _ . - only.' });
+    if (req.method === 'GET') { if (!fs.existsSync(file)) return json(res, 200, { profile: q.get('profile'), bundles: null }); try { return send(res, 200, fs.readFileSync(file)); } catch (e) { return json(res, 500, { error: 'Could not read ' + file + ': ' + e.message }); } }
+    if (req.method === 'PUT') {
+      let o; try { o = JSON.parse((await body(req, 64 * 1024 * 1024)).toString('utf8')); } catch { return json(res, 400, { error: 'Not valid JSON.' }); }
+      if (!o || !Array.isArray(o.bundles)) return json(res, 400, { error: 'bundles must be a list.' });
+      try { writeAtomic(file, Buffer.from(JSON.stringify({ format: 'nrel-overlay-assets', version: 1, profile: q.get('profile'), saved: new Date().toISOString(), bundles: o.bundles }, null, 1))); }
+      catch (e) { return json(res, 500, { error: 'Could not write ' + file + ': ' + e.message }); }
+      return json(res, 200, { ok: true, path: file });
+    }
   }
   if (route === 'tm/detect' && req.method === 'GET') {  // Detection Studio status (scenes, profile)
     try { return send(res, 200, fs.readFileSync(path.join(LOCAL, 'NREL', 'control', 'detect_status.json'))); } catch { return json(res, 404, { error: 'Detection Studio has not run yet.' }); }

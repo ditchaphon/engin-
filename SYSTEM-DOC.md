@@ -317,6 +317,7 @@ Library of pictures and videos used by overlays, organized in **bundles**, e.g. 
 - Empty bundle: large "Import a folder" box + Import… button
 - **Picture and video are separate slots**: an Overlay Studio layer set to Video uses the video, a layer set to Picture uses the picture; a Video layer with no clip falls back to the picture
 - Several variants per hero (e.g. a Pick video and a Win video): create several bundles and let each layer choose its bundle
+- **Saved to disk on every change** (Saved ✓), one file per Overlay Studio profile: `Documents/NREL Tournaments/Overlay assets/<profile>.json` (`ROV_OV_ASSETS` moves it; the web version keeps it in the browser). It holds the bundles, names and picture / video paths, not the media files. A profile never saved starts from the pictures that ship with the app. If the write fails, a message says so and the changes stay until reload
 
 **Add / Replace video window (one at a time)**
 
@@ -533,6 +534,7 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | `/api/tm/pick` | POST `{kind, title, start, ext}` | Opens the Windows file/folder picker (`pick.ps1`) |
 | `/api/tm/reveal` | POST `{path}` | Opens the tournament folder in File Explorer |
 | `/api/tm/detect` | GET | Detection Studio status (scenes, profile) from `NREL/control/detect_status.json` |
+| `/api/tm/ovassets?profile=` | GET / PUT | Overlays Asset bundles of one Overlay Studio profile (4.7). GET → `{format:'nrel-overlay-assets', version:1, profile, saved, bundles}`, or `{profile, bundles:null}` when never saved. PUT `{bundles}` writes the file. Profile names: A–Z a–z 0–9 space _ . - |
 | `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets', …}` · GET | Match Controller → OBS: the same messages as the Clean output window; GET gives `{boot, followers, onAir, page}`. The web version answers 404 |
 | `/api/onair/stream` | GET (server-sent events) | Followed by `output.html?remote=1`; replays cfg, assets, data and the scene on air (as a cut), then every new message |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | Used by Overlay Studio and the player; see [INTEGRATION.md](docs/INTEGRATION.md) |

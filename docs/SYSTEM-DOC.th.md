@@ -318,6 +318,7 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 - Bundle ว่าง: กรอบใหญ่ "Import a folder" + ปุ่ม Import…
 - **รูปกับวิดีโอเก็บแยกช่อง**: layer ใน Overlay Studio ที่ตั้งเป็น Video ใช้วิดีโอ, layer ที่ตั้งเป็น Picture ใช้รูป, ถ้าตั้งเป็น Video แต่ไม่มีคลิปให้ใช้รูปแทน
 - อยากได้หลายแบบต่อฮีโร่ (เช่น วิดีโอ Pick กับวิดีโอชนะ) ให้สร้างหลาย bundle แล้ว layer เลือก bundle เอง
+- **บันทึกลงดิสก์ทุกครั้งที่แก้** (Saved ✓) แยกไฟล์ตาม Overlay Studio profile: `Documents/NREL Tournaments/Overlay assets/<profile>.json` (เปลี่ยนที่ได้ด้วย `ROV_OV_ASSETS` เว็บเวอร์ชันเก็บใน browser) เก็บ bundle ชื่อ และที่อยู่รูป/วิดีโอ ไม่ได้ copy ไฟล์สื่อ profile ที่ยังไม่เคยบันทึกเริ่มจากรูปที่มากับแอป ถ้าเขียนไฟล์ไม่ได้จะขึ้นข้อความแจ้ง และค่าที่แก้อยู่ได้จนกว่าจะ reload
 
 **หน้าต่าง Add / Replace video (ทีละตัว)**
 
@@ -534,6 +535,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | `/api/tm/pick` | POST `{kind, title, start, ext}` | เปิดหน้าต่างเลือกไฟล์/โฟลเดอร์ของ Windows (`pick.ps1`) |
 | `/api/tm/reveal` | POST `{path}` | เปิดโฟลเดอร์ทัวร์ใน File Explorer |
 | `/api/tm/detect` | GET | สถานะ Detection Studio (scenes, profile) จาก `NREL/control/detect_status.json` |
+| `/api/tm/ovassets?profile=` | GET / PUT | bundle ของ Overlays Asset ของ Overlay Studio profile หนึ่ง (4.7) GET → `{format:'nrel-overlay-assets', version:1, profile, saved, bundles}` หรือ `{profile, bundles:null}` ถ้ายังไม่เคยบันทึก PUT `{bundles}` เขียนไฟล์ ชื่อ profile ใช้ A–Z a–z 0–9 เว้นวรรค _ . - |
 | `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets', …}` · GET | Match Controller → OBS: message เดียวกับที่ส่งให้หน้าต่าง Clean output GET ได้ `{boot, followers, onAir, page}` เวอร์ชันเว็บตอบ 404 |
 | `/api/onair/stream` | GET (server-sent events) | `output.html?remote=1` ต่อเข้ามา ได้ cfg, assets, data และ scene ที่ขึ้นจออยู่ (แบบ cut) ก่อน แล้วตามด้วยทุก message ใหม่ |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | ของ Overlay Studio และ player ดู INTEGRATION.md |
