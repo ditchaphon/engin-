@@ -48,7 +48,7 @@ export const TX_SHAPES: [string, string, string][] = [
   ['right', '→', 'Edge moves to the right'], ['left', '←', 'Edge moves to the left'], ['down', '↓', 'Edge moves down'], ['up', '↑', 'Edge moves up'],
   ['circle', '◯', 'Circle opens from the centre'], ['iris', '◎', 'Circle closes in from the edges'],
 ];
-export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: false, anim: 'instead', animMs: 0 };   // smoothest by default: scenes cross over, each with its own animation
+export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: true, anim: 'instead', animMs: 0 };   // by default each scene comes in with its own animation, once the scene on air has gone out
 /** In / Out mode: a scene comes in or goes out on its own layer (Swipe is the same as Slide there, so it is left out) */
 export const SIDE_KINDS: [string, string, string][] = [
   ['cut', 'Cut', 'At once'],

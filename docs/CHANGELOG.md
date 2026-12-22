@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Transitions: Out, then In by default (SYSTEM-DOC 4.5) (85)
+- Order now defaults to **Out, then In** again (it was Together since item 82): the new scene comes in only once the scene on air has gone out, so nothing new shows while the old scene is still leaving. Scene animation stays **Instead of it**; shared layers still stay still.
+
 ### Transitions: shared layers stay still, the new scene from its first frame (SYSTEM-DOC 4.5) (84)
 - A top layer that looks the same in the scene going out and the one coming in (e.g. Scoreboard in Bottom player cards and Side player cards) no longer slides out and back in at the same time: it stays still. With Out, then In the old layer goes only once the new one is on screen.
 - With Scene animation Instead of it, the scene coming in shows from the first frame of its animation (before, its first 30–50 ms were missed), and the old layer goes 50 ms after its exit, so its last frames are not cut.
