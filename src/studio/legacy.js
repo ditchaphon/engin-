@@ -45,11 +45,11 @@ const SAMPLES=(()=>{const game={...MOCK,phase:'gameplay',scene:'Gameplay (Battle
  return {game,draft,result};})();
 
 // every field the original app offers, plus the ones ROV Detect sends today
-const FIELDS={Player:['player.name','player.photo','player.hero','player.hero_display','player.kda','player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.alive','player.respawn_timer','player.is_active','player.is_next','player.pick_state','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation',...[0,1,2,3,4,5].map(i=>`player.items[${i}]`)],
- Team:['team.name','team.tag','team.logo','team.score','team.kills','team.gold'],
+const FIELDS={Player:['player.name','player.photo','player.hero','player.hero_display','player.kda','player.kda.kills','player.kda.deaths','player.kda.assists','player.kills','player.deaths','player.assists','player.gold','player.alive','player.respawn_timer','player.is_active','player.is_next','player.pick_state','player.rating','player.damage_dealt','player.damage_taken','player.teamfight_participation','player.real_name','player.role',...[0,1,2,3,4,5].map(i=>`player.items[${i}]`)],
+ Team:['team.name','team.tag','team.logo','team.score','team.coach','team.kills','team.gold'],
  Draft:['draft.seconds_remaining','draft.action','draft.enabled','draft.timer_estimated','draft.active_players','draft.next_players'],
  Bans:[0,1,2,3,4,5,6,7].map(i=>`banned_heroes[${i}]`),
- Match:['match.time','match.duration_seconds','scene','phase','match_id','tournament.name','match.title'],
+ Match:['match.time','match.duration_seconds','scene','phase','match_id','tournament.name','tournament.logo','tournament.dates','match.title','match.game','match.bo','match.date'],
  Custom:['custom.']};
 const PLAYERS=[...[1,2,3,4,5].map(i=>['blue'+i,'Blue '+i]),...[1,2,3,4,5].map(i=>['red'+i,'Red '+i])];
 const FONTS=['(Default)','Segoe UI','Noto Sans Thai','Tahoma','Leelawadee UI','Arial'];
@@ -508,7 +508,7 @@ function popAt(items,x,y){const M=ui.menu;Object.assign(M,{open:true,k:'ctx',ite
 function closeMenu(){Object.assign(ui.menu,{open:false,k:'',tm:'',tmTouched:true});redraw('menu');}
 function showKeys(quick){openDlg(quick?'quick':'keys');}
 // ---------- commands ----------
-function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}if(c==='tplbrowse'){browseTemplates();return;}const e=S.sel&&byId(S.sel);
+function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}if(c&&c.startsWith('tg:')){setTourPick(c.slice(3));return;}if(c==='tplbrowse'){browseTemplates();return;}const e=S.sel&&byId(S.sel);
  switch(c){
   case 'save':save();break;case 'saveas':download('rov-overlay-project.json',JSON.stringify(projectObj(),null,1));toast('Project downloaded as rov-overlay-project.json');break;
   case 'open':pickFiles('.json,application/json').then(async([f])=>{if(!f)return;try{loadProject(JSON.parse(await f.text()));applyData(true);T.t=null;renderAll();S.setDirty=true;renderTop();toast(`Opened ${f.name}. Save to keep it as the project.`);log('Opened project '+f.name);}catch(er){toast('Cannot open: '+er.message);log('Open project: '+er.message,'error');}});break;
@@ -736,9 +736,9 @@ applyPanels();
  h.addEventListener('dblclick',()=>{if(k==='left')UI.lw=DEF.lw;else if(k==='right')UI.rw=DEF.rw;else UI.pp=DEF.pp;applyPanels();keepUI();});});}
 
 // ---------- Detect data panel: ready-made layers that already show live ROV Detect values ----------
-const FLN={'player.name':'Player name','player.photo':'Player photo','player.hero':'Hero','player.hero_display':'Hero (display name)','player.kda':'K / D / A','player.kda.kills':'Kills (KDA)','player.kda.deaths':'Deaths (KDA)','player.kda.assists':'Assists (KDA)','player.kills':'Kills','player.deaths':'Deaths','player.assists':'Assists','player.gold':'Gold','player.alive':'Alive','player.respawn_timer':'Respawn timer','player.is_active':'Picking now','player.is_next':'Picking next','player.pick_state':'Pick state','player.rating':'Rating','player.damage_dealt':'Damage dealt','player.damage_taken':'Damage taken','player.teamfight_participation':'Teamfight %',
- 'team.name':'Team name','team.tag':'Team tag','team.logo':'Team logo','team.score':'Series score','team.kills':'Team kills','team.gold':'Team gold','draft.seconds_remaining':'Draft timer (s)','draft.action':'Draft action (ban / pick)','draft.enabled':'Draft running','draft.timer_estimated':'Timer is estimated','draft.active_players':'Players picking now','draft.next_players':'Players picking next',
- 'match.time':'Match time','match.duration_seconds':'Match time (s)','scene':'Scene','phase':'Phase','match_id':'Match ID','tournament.name':'Tournament name','match.title':'Match title','custom.':'Other (JSON key)'};
+const FLN={'player.name':'Player name','player.photo':'Player photo','player.hero':'Hero','player.hero_display':'Hero (display name)','player.kda':'K / D / A','player.kda.kills':'Kills (KDA)','player.kda.deaths':'Deaths (KDA)','player.kda.assists':'Assists (KDA)','player.kills':'Kills','player.deaths':'Deaths','player.assists':'Assists','player.gold':'Gold','player.alive':'Alive','player.respawn_timer':'Respawn timer','player.is_active':'Picking now','player.is_next':'Picking next','player.pick_state':'Pick state','player.rating':'Rating','player.damage_dealt':'Damage dealt','player.damage_taken':'Damage taken','player.teamfight_participation':'Teamfight %','player.real_name':'Real name','player.role':'Role',
+ 'team.name':'Team name','team.tag':'Team tag','team.logo':'Team logo','team.score':'Series score','team.coach':'Coach','team.kills':'Team kills','team.gold':'Team gold','draft.seconds_remaining':'Draft timer (s)','draft.action':'Draft action (ban / pick)','draft.enabled':'Draft running','draft.timer_estimated':'Timer is estimated','draft.active_players':'Players picking now','draft.next_players':'Players picking next',
+ 'match.time':'Match time','match.duration_seconds':'Match time (s)','scene':'Scene','phase':'Phase','match_id':'Match ID','tournament.name':'Tournament name','tournament.logo':'Tournament logo','tournament.dates':'Tournament dates','match.title':'Match title','match.game':'Game number','match.bo':'Best of','match.date':'Match date','custom.':'Other (JSON key)'};
 const fl=k=>FLN[k]||(/^player\.items\[(\d)\]$/.test(k)?'Item '+(+k.match(/\d/)[0]+1):/^banned_heroes\[(\d)\]$/.test(k)?'Ban '+(+k.match(/\d/)[0]+1):k);
 // friendlier binding picker (plain names; the raw key stays in the tooltip)
 function setLP(k){UI.lp=k;keepUI();renderLP();}
@@ -778,12 +778,25 @@ function log(m,lvl='info'){LOG.push({t:new Date(),m:String(m),lvl});if(LOG.lengt
 addEventListener('error',e=>log((e.message||'Script error')+(e.lineno?' (line '+e.lineno+')':''),'error'));
 addEventListener('unhandledrejection',e=>log('Unhandled: '+(e.reason&&e.reason.message||e.reason),'error'));
 // ---------- asset catalogs ----------
+// ---------- tournament data: teams, players and match of the tournament this studio was opened from ----------
+// The Tournament Manager (window.opener) sends {type:'tour-data', tour, name, games:[{key,label,data}], live} when asked and when it changes.
+// The picked game's values go on top of the sample / live / file data, as player.html does on air.
+const TD={games:[],live:null,name:'',got:false},TGK='rovStudio.tourGame:'+TOUR;
+const tourPick=()=>{let k='';try{k=localStorage.getItem(TGK)||'';}catch(_){}if(k==='off')return null;
+ return TD.games.find(g=>g.key===k)||TD.games.find(g=>g.key===TD.live)||TD.games[0]||null;};
+const tourGame=()=>{const g=tourPick();return g?g.data:{};};
+function setTourPick(k){try{localStorage.setItem(TGK,k);}catch(_){}applyData(true);renderPill();}
+addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||!m||m.type!=='tour-data'||m.tour!==TOUR)return;
+ Object.assign(TD,{games:m.games||[],live:m.live||null,name:m.name||'',got:true});applyData();renderPill();});
+function askTour(){if(TOUR&&window.opener&&!window.opener.closed){try{window.opener.postMessage({type:'tour-data-req',tour:TOUR},location.origin);}catch(_){}}}
+function tourMenu(x,y){const cur=tourPick(),k=cur?cur.key:'off';
+ popAt([...TD.games.map(g=>[g.label,'tg:'+g.key,g.key===k]),['-'],['Sample teams','tg:off',k==='off']],x,y);}
 // ---------- live data: ROV Detect snapshot -> flat binding keys ----------
 const L={raw:null,json:null,seq:null,mtime:null,lastNew:0,lastOk:0,err:'',paste:'',pasteErr:'',dsig:null};
 let DRAW={};
 const numS=(k,v)=>/(seconds_remaining|respawn_timer)$/.test(k)?String(Math.max(0,Math.ceil(v))):Number.isInteger(v)?String(v):String(+v.toFixed(2));
 const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
-function applyData(force){const src=dataSrc();if(src!==L.src){L.src=src;force=true;}const base=src==='live'?flatten(L.json):src==='file'?flatten(L.pasteJson):{...(SAMPLES[src]||SAMPLES.game)};DRAW={...base};
+function applyData(force){const src=dataSrc();if(src!==L.src){L.src=src;force=true;}const base={...(src==='live'?flatten(L.json):src==='file'?flatten(L.pasteJson):{...(SAMPLES[src]||SAMPLES.game)}),...tourGame()};DRAW={...base};
  for(const k in base){const m=k.match(/^player\.(\w+)\.hero$/);if(m){const A=findAsset('heroes',base[k],'Default');base[`player.${m[1]}.hero_display`]=(A&&A.label)||base[k];}}
  const sig=JSON.stringify(base);if(!force&&sig===L.dsig)return;L.dsig=sig;const pg=page(),before=!force&&S.tab==='layouts'&&hasEvents(pg)?OR.eventVals(pg):null;D=base;OR.setData(D);
  let plan=[],gh={};if(before){plan=OR.eventPlan(pg,before,OR.eventVals(pg));if(plan.length)gh=OR.makeGhosts($('#stage'),plan);}onData();if(plan.length)evRun(plan,gh);}
@@ -829,7 +842,7 @@ async function convertMov(projPath){toast('Starting MOV conversion...');log('Sta
 // ---------- editor boot ----------
 // Static copy shipped with the site (GitHub Pages): used when the local bridge is not running.
 async function siteJSON(name){try{const r=await fetch('project/'+name+'.json',{cache:'no-store'});return r.ok?await r.json():null;}catch(_){return null;}}
-async function boot(){let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR;document.title=TOUR+' – Overlay Studio';}
+async function boot(){askTour();let o=null,from='';if(TOUR){$('#tourTxt').textContent=TOUR;document.title=TOUR+' – Overlay Studio';}
  try{o=await (await api('/api/project')).json();from='disk';S.bridgeOk=true;}catch(e){S.bridgeOk=/HTTP 404|No project/.test(e.message)?true:false;}
  // the browser copy is only a fallback for when the bridge (disk) is offline
  if(!o&&(S.bridgeOk===false||window.NREL_WEB?.on)){try{o=JSON.parse(localStorage.getItem(LSK)||'null');if(o)from='browser';}catch(_){}}
@@ -916,7 +929,7 @@ function browseTemplates(start){openDlg('tpl',{start:!!start});}
 
 function syncPlay(){redraw('play');}
 // what the React panels read (panels.tsx)
-Object.assign(lib,{S,UI,V,T,L,OR,TEMPLATES,pageHTML,setCanvas,startWith,useTemplate,favState,favRemoveAt,favEvent,FAVMAX,cpInline,cpTab,cpLab,closeColor,renderIns,renderStage,commitText,renPage,renLayer,
+Object.assign(lib,{TD,tourPick,tourMenu,S,UI,V,T,L,OR,TEMPLATES,pageHTML,setCanvas,startWith,useTemplate,favState,favRemoveAt,favEvent,FAVMAX,cpInline,cpTab,cpLab,closeColor,renderIns,renderStage,commitText,renPage,renLayer,
  gs:()=>({G,TE}),toS,boxGeom,wbox,locked,gds,page,byId,sels,rootsOf,unionBox,tnow,hasAnim,aval,ic,IC,KI,TOOLS,TIC,PLAYERS,fl,TGL,RLL,TARGETS,rulesFor,ENUMV,OTHERV,FIELDS,
  FONTS2,WEIGHTS,EVFX,EVDIRS,EZN,evOther,evTitle,ALPHA,rgba,r2,layRows,dataSrc});
 redraw('ready');

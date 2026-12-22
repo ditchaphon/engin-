@@ -2,7 +2,7 @@
 // The panels are React components (panels.tsx), and so are menus, dialogs, the colour picker and the selection
 // overlay (overlays.tsx). #stage holds the scene drawn by the shared overlay renderer; the rulers are <canvas> drawings.
 import { ColorPop, Dialogs, Menu, MenuBar, Overlay, TextEdit, Toast } from './overlays';
-import { DataPill, DocTxt, LayCount, LayerButtons, LayerTree, OptsBar, Properties, PvPage, PvPlay, PvSrc, SaveBtn, SceneTabs, Tools } from './panels';
+import { DataPill, TourPill, DocTxt, LayCount, LayerButtons, LayerTree, OptsBar, Properties, PvPage, PvPlay, PvSrc, SaveBtn, SceneTabs, Tools } from './panels';
 
 export function App() {
   return <>
@@ -12,6 +12,7 @@ export function App() {
       <MenuBar />
       <DocTxt />
       <span className="sp" />
+      <TourPill />
       <DataPill />
       <button className="btn" id="pvBtn" title="Preview (Tab)">Preview</button>
       <SaveBtn />

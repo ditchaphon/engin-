@@ -5,6 +5,20 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Overlay Studio: tournament data while designing; more tournament keys (SYSTEM-DOC 12.1, 12.7) (76)
+- Opened from a tournament, the studio has a **Tournament** pill in the top bar: the canvas shows the chosen match's tournament, teams and players (on top of the sample / live / file game data, as on air). The menu lists the game in the controller, every match of the tournament and **Sample teams**; the choice is kept per tournament.
+- New keys, sent on air by the Match Controller and listed in the Data picker: `tournament.logo`, `tournament.dates`, `match.game`, `match.bo`, `match.date`, `team.coach`, `player.real_name`, `player.role`. Keys with no value in the tournament are not sent.
+- The Tournament Manager answers the studio's `tour-data-req` message with `tour-data` and sends it again when the data changes (docs/INTEGRATION.md).
+
+### Match Controller: Clear button removed (SYSTEM-DOC 4) (75)
+- **Clear** is gone from the Controls dock. Take the scene off air with **Output ▶** while it reads `On air · Clear`, or **Esc** at any time.
+
+### Match Controller: Properties preview plays on from the letter on screen (SYSTEM-DOC 4) (74)
+- The A / B preview in the Properties dialog plays from the letter on screen to the other (A → B, then B → A), so it no longer cuts back to A before each play.
+
+### Match Controller: Duration moves into Properties (SYSTEM-DOC 4) (73)
+- **Duration** (with ▲ ▼) left the Scene transitions dock and is in the Properties dialog under Style; it is saved with OK, and Defaults resets it too. The summary line under the dock still shows each length. The dialog's buttons wrap on narrow screens.
+
 ### Match Controller: Scene transitions dock reordered (SYSTEM-DOC 4) (72)
 - For (full width) → Order → a framed box with the **In / Out** tabs (underlined, like page tabs), the style list with **Properties** beside it, and Duration → summary.
 

@@ -39,6 +39,14 @@ function pill() {
   const tip = live ? 'Receiving the game' : src === 'file' ? 'Previewing a snapshot file' : 'No game data · showing a sample for this scene';
   return { live, txt, tip, file: src === 'file' };
 }
+/** the tournament's game whose teams and players the canvas shows (only when the studio was opened from a tournament) */
+export function TourPill() {
+  useGen('pill');
+  const TD = lib.TD; if (!TD || !TD.got || !TD.games.length) return null;
+  const g = lib.tourPick();
+  return <button className="dsrc tsrc" id="tourPill" aria-haspopup="menu" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); lib.tourMenu(r.left, r.bottom + 4); }} title={g ? `Teams and players from ${TD.name}: ${g.label}. Click to pick another match` : 'Showing sample teams. Click to use a match of the tournament'}>
+    <span className="dsrc-k">{g ? 'Tournament' : 'Teams'}</span><span id="tourTxt2">{g ? g.label : 'Sample teams'}</span><span className="dsrc-c" aria-hidden="true">▾</span></button>;
+}
 export function DataPill() {
   const g = useGen('pill'), p = pill();
   return <button className={'dsrc' + (p.file ? ' file' : '')} id="dataPill" aria-haspopup="menu" title={g ? p.tip : 'Preview data'}><span className={'dot' + (g && !p.live ? ' idle' : '')} id="dataDot" /><span id="dataTxt">{p.txt}</span></button>;

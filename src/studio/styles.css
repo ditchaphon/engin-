@@ -505,3 +505,8 @@ body.clean .cvw{grid-template-columns:0 minmax(0,1fr);grid-template-rows:0 minma
 .pvbar .playb{width:30px;height:28px;margin:0;display:grid;place-items:center}
 /* every button is always shown (none appear only on hover) */
 @media all{.row .lb,.dtabs .pg .pgx{opacity:1!important}.favl i{display:block!important}}
+
+/* tournament pill: which match's teams and players the canvas shows */
+button.dsrc.tsrc{cursor:pointer;gap:6px}button.dsrc.tsrc:hover{border-color:#5a5a5a}
+.tsrc #tourTxt2{white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.dsrc-k{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.dsrc-c{font-size:10px;color:var(--mute)}

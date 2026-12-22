@@ -1058,15 +1058,41 @@ function tickClock(){ const L = S.live; if (!L) return; const c = $('#gClock'); 
    and photos, and the Overlays Asset picture library. Sent to every scene frame (player.html) when it loads and whenever
    it changes, and to the clean output window. player.html keeps it on top of each ROV Detect snapshot. */
 const ovAbs = u => !u ? '' : /^(data:|blob:)/.test(u) ? u : new URL(u, location.href).href;   // frames and the output window resolve it the same
-function ovData(){ const t = S.tour, o = {}; if (!t) return o; o['tournament.name'] = t.name || '';
-  const L = S.live, s = L && ser(L.sid); if (!L || !s) return o;
-  const [sa, sb] = score(s); o['match.title'] = `Game ${L.n} · BO${s.bo}`;
-  ['blue', 'red'].forEach(sd => { const tag = L[sd], tm = team(tag);
-    Object.assign(o, { [`team.${sd}.name`]: tm?.name || tag || '', [`team.${sd}.tag`]: tag || '', [`team.${sd}.score`]: String(tag === s.a ? sa : tag === s.b ? sb : 0) });
+/** what the scenes show from the Tournament Manager for one game of tournament t: match s, game n, team tags on each side.
+   Overlay Studio previews the same keys (tourGames → studio). */
+function tourData(t, s, n, blue, red){ const o = {}; if (!t) return o; const db = t.db;
+  o['tournament.name'] = t.name || ''; if (t.logo) o['tournament.logo'] = ovAbs(t.logo);
+  o['tournament.dates'] = t.start ? niceDate(t.start) + (t.end && t.end !== t.start ? ' – ' + niceDate(t.end) : '') : '';
+  if (!s) return o;
+  const won = tag => db.games.filter(g => g.sid === s.id && g.win === tag).length;
+  Object.assign(o, { 'match.title': `Game ${n} · BO${s.bo}`, 'match.game': String(n), 'match.bo': String(s.bo), 'match.date': s.date ? niceDate(s.date) : '' });
+  [['blue', blue], ['red', red]].forEach(([sd, tag]) => { const tm = team(tag, db);
+    Object.assign(o, { [`team.${sd}.name`]: tm?.name || tag || '', [`team.${sd}.tag`]: tag || '', [`team.${sd}.score`]: String(tag ? won(tag) : 0) });
     if (tm?.logo) o[`team.${sd}.logo`] = ovAbs(tm.logo);
-    (tm?.members || []).slice(0, 5).forEach((m, i) => { const p = `player.${sd}${i + 1}.`;   // same slots as slotName()
-      if (m.ign) o[p + 'name'] = m.ign; if (m.photo) o[p + 'photo'] = ovAbs(m.photo); }); });
+    const ms = tm?.members || [], coach = ms.find(m => m.squad === 'coach'); if (coach?.ign) o[`team.${sd}.coach`] = coach.ign;
+    ms.slice(0, 5).forEach((m, i) => { const p = `player.${sd}${i + 1}.`;   // same slots as slotName()
+      if (m.ign) o[p + 'name'] = m.ign; if (m.photo) o[p + 'photo'] = ovAbs(m.photo);
+      if (m.name) o[p + 'real_name'] = m.name; if (m.role) o[p + 'role'] = roleL(m.role); }); });
   return o; }
+function ovData(){ const L = S.live, s = L && ser(L.sid); return tourData(S.tour, s, L?.n, L?.blue, L?.red); }
+/** every match of a tournament as a game Overlay Studio can preview: the game on air in the controller, else the next game
+   (sides as the controller sets them: team A is blue in odd games), or the last game of a finished match */
+function tourGames(t){ if (!t) return { games: [], live: null };
+  const db = t.db, L = S.tour === t ? S.live : null, out = [];
+  if (L) { const s = db.series.find(x => x.id === L.sid); if (s) out.push({ key: 'live', label: `${L.blue} vs ${L.red} · Game ${L.n} (in controller)`, data: tourData(t, s, L.n, L.blue, L.red) }); }
+  db.series.filter(s => !s.removed).sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).forEach(s => {
+    const gs = db.games.filter(g => g.sid === s.id && g.win).sort((a, b) => a.n - b.n), w = Math.ceil(s.bo / 2);
+    const done = gs.filter(g => g.win === s.a).length >= w || gs.filter(g => g.win === s.b).length >= w, last = gs[gs.length - 1];
+    const n = done && last ? last.n : gs.length + 1, blue = done && last ? last.blue : n % 2 ? s.a : s.b, red = blue === s.a ? s.b : s.a;
+    out.push({ key: s.id, label: `${s.a} vs ${s.b} · Game ${n}${s.date ? ' · ' + niceDate(s.date, false) : ''}`, data: tourData(t, s, n, blue, red) }); });
+  return { games: out, live: L ? 'live' : null }; }
+/* Overlay Studio (opened from here, studio.html?tour=<id>) asks for the tournament's games; it gets them again when they change */
+let studioSent = '';
+function studioPost(w, id){ const t = S.tours.find(x => x.id === id); const m = { type:'tour-data', tour: id, name: t?.name || '', ...tourGames(t) };
+  const j = JSON.stringify(m); if (w === ovWin) studioSent = j; try { w.postMessage(m, location.origin); } catch {} }
+addEventListener('message', e => { if (e.origin !== location.origin || e.data?.type !== 'tour-data-req' || !e.source) return; studioPost(e.source, String(e.data.tour || '')); });
+function studioSync(){ if (!ovWin || ovWin.closed || !S.tour) return; const t = S.tour, j = JSON.stringify({ type:'tour-data', tour: t.id, name: t.name || '', ...tourGames(t) });
+  if (j !== studioSent) { studioSent = j; try { ovWin.postMessage(JSON.parse(j), location.origin); } catch {} } }
 function ovAssets(){
   const src = (b, e) => { if (e.src) return ovAbs(e.src); if (b.kind === 'items') return ovAbs(picUrl('item', ITEM_PIC[normName(e.key)]?.file));
     const h = HERO_PIC[normName(e.key)]; return ovAbs(b.name === 'Hero cards' ? picUrl('card', h?.card) : picUrl('icon', h?.icon)); };
@@ -1077,7 +1103,7 @@ let ovNow = { data: '', assets: '' };
 const ovMsgs = () => [JSON.parse(ovNow.assets || '{"type":"assets"}'), { type:'data', data: JSON.parse(ovNow.data || '{}') }];
 const ovFrames = () => $$('iframe').filter(f => /player\.html/.test(f.getAttribute('src') || ''));
 function ovFeed(f){ if (!ovNow.data) ovSync(); const w = f.contentWindow; if (w) ovMsgs().forEach(m => { try { w.postMessage(m, '*'); } catch {} }); }
-function ovSync(){ const c = JSON.stringify(coCfg()); if (c !== onairCfg) { onairCfg = c; onairPost(JSON.parse(c)); }   // OBS follower: size, background, layout
+function ovSync(){ studioSync(); const c = JSON.stringify(coCfg()); if (c !== onairCfg) { onairCfg = c; onairPost(JSON.parse(c)); }   // OBS follower: size, background, layout
   const d = JSON.stringify(ovData()), a = JSON.stringify(ovAssets()), msgs = [];
   if (a !== ovNow.assets) { ovNow.assets = a; msgs.push(JSON.parse(a)); }
   if (d !== ovNow.data) { ovNow.data = d; msgs.push({ type:'data', data: JSON.parse(d) }); }
