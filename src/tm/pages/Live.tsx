@@ -226,7 +226,6 @@ function CtlView({ L }: { L: L }) {
           <button className={`outbtn dk-out ${live ? 'live' : ''}`} id="outBtn" data-act={live ? 'clear' : 'out'} disabled={!pv} title={live ? 'Take the scene off air' : 'Put the preview on air with the transition'} onClick={e => out(e.currentTarget.dataset.act!)}>{live
             ? <><span className="ob-k"><i />On air</span><span className="ob-clr">Clear <kbd>Esc</kbd></span></>
             : <><span className="ob-k">Output ▶</span><span className="ob-n">{txName(pv ? txFor(L, pv) : txOf(L))}</span><kbd>Space</kbd></>}</button>
-          <button className="btn line" id="clrBtn" disabled={!pg} title="Take the scene off air" onClick={() => clearAir(L)}>Clear <kbd>Esc</kbd></button>
           <CleanOutputChip L={L} />
         </section>
       </div>
