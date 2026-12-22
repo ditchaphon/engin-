@@ -14,7 +14,8 @@ export type TxOpts = {
   soft?: number;        // wipe / luma wipe: softness of the edge, 0–100
   luma?: string;        // luma wipe: the pattern (LUMA_PATTERNS)
   invert?: boolean;     // luma wipe: play the pattern the other way (bright parts first)
-  outFirst?: boolean;   // the old scene plays its "when scene ends" events to the end, then the transition starts
+  outFirst?: boolean;   // Out, then In: the old scene leaves completely (its Out and its "when scene ends" events), then the new one comes in
+  out?: Partial<TxOpts>; // how the old scene leaves (In / Out mode). Without it a take mixes the two scenes (the older behaviour)
 };
 
 export const TX_KINDS: [string, string, string][] = [
@@ -32,9 +33,21 @@ export const TX_SHAPES: [string, string, string][] = [
   ['right', '→', 'Edge moves to the right'], ['left', '←', 'Edge moves to the left'], ['down', '↓', 'Edge moves down'], ['up', '↑', 'Edge moves up'],
   ['circle', '◯', 'Circle opens from the centre'], ['iris', '◎', 'Circle closes in from the edges'],
 ];
-export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: false };
+export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: true };
+/** In / Out mode: a scene comes in or goes out on its own layer (Swipe is the same as Slide there, so it is left out) */
+export const SIDE_KINDS: [string, string, string][] = [
+  ['cut', 'Cut', 'At once'],
+  ['fade', 'Fade', 'Fades in / fades out'],
+  ['fadeblack', 'Fade to colour', 'Out: the screen fades to a colour. In: the colour fades away'],
+  ['slide', 'Slide', 'Moves in from a side / moves out to a side'],
+  ['wipe', 'Wipe', 'An edge moves across and shows / hides the scene'],
+  ['luma', 'Luma wipe', 'Shows / hides the scene following a pattern: dark parts first'],
+  ['stinger', 'Stinger', 'Plays the stinger video; the scene appears / goes at the cut point'],
+];
+export const OUT_DEFAULT: Partial<TxOpts> = { kind: 'fade', ms: 400, dir: 'left', cut: 600, color: '#000000', shape: 'right', soft: 20, luma: 'linear-h', invert: false };
+export const sideFill = (o?: Partial<TxOpts>): TxOpts => ({ ...OUT_DEFAULT, ...(o || {}) } as TxOpts);
 /** full settings for a scene override (only kind is needed) */
-export const txFill = (o: Partial<TxOpts>): TxOpts => ({ kind: 'fade', ms: 400, dir: 'left', cut: 600, ...TX_DEFAULTS, ...o });
+export const txFill = (o: Partial<TxOpts>): TxOpts => ({ kind: 'fade', ms: 400, dir: 'left', cut: 600, ...TX_DEFAULTS, ...o, out: sideFill(o.out) });
 
 /** tells the old scene's player to hide; resolves with how long its exit plays (ms, at most 5 s; 0 if the player does not answer) */
 export function outLen(win: Window | null | undefined, post: () => void): Promise<number> {
@@ -204,4 +217,61 @@ export function playTx(o: TxOpts, p: Parts) {
     setTimeout(() => { st.remove(); tidy(); done(); }, total + 140); return; }
 
   show(); done();   // cut, or anything unknown
+}
+
+
+// ---------- In / Out mode: one scene comes in or goes out on its own layer (the other scene is not touched) ----------
+type SideParts = { stage: HTMLElement; layer: HTMLElement; blk: HTMLElement | null; alive?: () => boolean };
+const WIPE_LUMA: Record<string, [string, boolean]> = { right: ['linear-h', false], left: ['linear-h', true], down: ['linear-v', false], up: ['linear-v', true], circle: ['iris', false], iris: ['iris', true] };
+/** how long a side plays, in ms */
+export const sideLen = (o: Partial<TxOpts>) => o.kind === 'cut' ? 0 : o.kind === 'stinger' ? 1000 : Math.max(120, Number(o.ms) || 400);
+/** plays one scene coming in (side 'in') or going out ('out'); resolves when it has finished. 'in' expects the layer at opacity 0 */
+export function playSide(o: Partial<TxOpts>, side: 'in' | 'out', p: SideParts): Promise<void> {
+  const { stage, layer, blk } = p, alive = p.alive || (() => true), k = o.kind || 'cut', ms = sideLen(o), inn = side === 'in';
+  const smooth = 'cubic-bezier(.4,0,.2,1)', glide = 'cubic-bezier(.77,0,.18,1)';
+  const on = () => { layer.style.opacity = '1'; layer.style.visibility = ''; }, off = () => { layer.style.visibility = 'hidden'; };
+  unstyle(layer); layer.getAnimations().forEach(a => a.cancel());
+  return new Promise(res => {
+    const fin = (t: number, f?: () => void) => setTimeout(() => { if (alive()) { unstyle(layer); f?.(); } res(); }, t);
+    // a colour left on screen by the last scene's Fade to colour goes away as this scene comes in
+    if (inn && blk && k !== 'fadeblack' && Number(getComputedStyle(blk).opacity) > 0) blk.animate([{ opacity: getComputedStyle(blk).opacity }, { opacity: 0 }], { duration: Math.max(200, ms), easing: smooth, fill: 'forwards' });
+    if (k === 'fade') { on(); layer.animate(inn ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: smooth, fill: 'forwards' });
+      return fin(ms + 20, () => { layer.getAnimations().forEach(a => a.cancel()); if (!inn) off(); }); }
+    if (k === 'slide' || k === 'swipe') { const [x, y] = TX_V[o.dir || ''] || TX_V.left; on();
+      layer.animate(inn ? [{ transform: `translate(${-x * 100}%,${-y * 100}%)` }, { transform: 'translate(0,0)' }] : [{ transform: 'translate(0,0)' }, { transform: `translate(${x * 100}%,${y * 100}%)` }], { duration: ms, easing: glide, fill: 'forwards' });
+      return fin(ms + 20, () => { layer.getAnimations().forEach(a => a.cancel()); if (!inn) off(); }); }
+    if (k === 'fadeblack' && blk) {
+      blk.style.background = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color! : TX_DEFAULTS.color;
+      if (inn) { blk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); on(); return fin(ms + 20); }
+      blk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-in', fill: 'forwards' }); return fin(ms + 20, off); }   // the colour stays until the next scene comes in
+    if (k === 'wipe' || k === 'luma') {
+      const [pat, inv0] = k === 'wipe' ? (WIPE_LUMA[o.shape || ''] || WIPE_LUMA.right) : [o.luma || TX_DEFAULTS.luma, false];
+      const m = lumaMap(pat), inv = k === 'wipe' ? inv0 : !!o.invert, soft = Math.max(.005, clamp(o.soft, 0, 100, TX_DEFAULTS.soft) / 100);
+      const cv = document.createElement('canvas'); cv.width = LW; cv.height = LH; const g = cv.getContext('2d'), img = g?.createImageData(LW, LH);
+      if (!g || !img) { if (inn) on(); else off(); return fin(0); }
+      const frame = (q: number) => { const t = q * (1 + soft), d = img.data;
+        for (let i = 0; i < m.length; i++) { const l = inv ? 1 - m[i] : m[i], a = l <= t - soft ? 255 : l >= t ? 0 : Math.round((t - l) / soft * 255); d[i * 4 + 3] = inn ? a : 255 - a; }
+        g.putImageData(img, 0, 0); setMask(layer, `url(${cv.toDataURL()})`, '100% 100%', '0 0'); };
+      frame(0); on(); const t0 = performance.now();
+      const tick = () => { if (!alive()) return res(); const q = Math.min(1, (performance.now() - t0) / ms); frame(q); if (q < 1) setTimeout(tick, 16); else fin(0, () => { if (!inn) off(); }); };
+      setTimeout(tick, 16); return; }
+    if (k === 'stinger') { const cut = clamp(o.cut, 200, 900, 600);
+      const st = document.createElement('div'); st.className = 'stg'; st.innerHTML = '<i></i><i></i><i></i>'; stage.appendChild(st);
+      [...st.children].forEach((b, i) => b.animate([{ transform: 'translateX(-130%) skewX(-18deg)' }, { transform: 'translateX(-4%) skewX(-18deg)', offset: cut / 1000 }, { transform: 'translateX(-4%) skewX(-18deg)', offset: Math.min(.95, cut / 1000 + .08) }, { transform: 'translateX(130%) skewX(-18deg)' }], { duration: 1000, delay: i * 45, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' }));
+      setTimeout(() => { if (alive()) { if (inn) on(); else off(); } }, cut + 45);
+      return setTimeout(() => { st.remove(); res(); }, 1140); }
+    if (inn) on(); else off(); res();   // cut
+  });
+}
+
+/** a take in In / Out mode: the old scene leaves with its Out (and its own exit, which the player times), the new one comes in with its In.
+ *  Out, then In (outFirst) waits until the old scene has gone; Together starts both at once. Resolves when both have finished */
+export async function playInOut(tx: TxOpts, p: { stage: HTMLElement; oldL: HTMLElement | null; newL: HTMLElement; blk: HTMLElement | null; alive: () => boolean;
+  hideOld: () => Promise<number>; showNew: () => void }) {
+  const { stage, oldL, newL, blk, alive } = p;
+  const leaving = oldL ? Promise.all([p.hideOld(), playSide(sideFill(tx.out), 'out', { stage, layer: oldL, blk, alive })])
+    .then(([exit]) => new Promise<void>(r => setTimeout(r, alive() ? Math.max(0, exit - sideLen(sideFill(tx.out))) : 0))) : Promise.resolve();
+  if (tx.outFirst) { await leaving; if (!alive()) return; }
+  p.showNew();
+  await Promise.all([leaving, playSide(tx, 'in', { stage, layer: newL, blk, alive })]);
 }

@@ -5,6 +5,11 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: In and Out per scene (SYSTEM-DOC 4) (67)
+- Each scene (or All scenes) has an **In** and an **Out**, picked with In / Out tabs in the Scene transitions dock (Cut, Fade, Fade to colour, Slide, Wipe, Luma wipe, Stinger; Swipe left out, as it is the same as Slide on one scene). Each plays on that scene's own layer, so a take no longer looks like a whole-screen scene change.
+- **Order** moved into the dock: **Out, then In** (new default: the on-air scene goes out completely, then the new one comes in) or **Together**. A take uses the new scene's In and Order and the on-air scene's Out. Quick Cut / Fade · 300 ms use their style both ways, together.
+- The `take` message gains `out` (the on-air scene's Out); with it output.html plays In / Out. Takes without `out` still mix the two scenes as before. Fade to colour as an Out leaves the colour up until the next In; Clear removes it.
+
 ### Scenes leave as well as come in (SYSTEM-DOC 4, 12) (66)
 - Fix: on a scene change the old scene vanished at once (the player hid it on `hide` when it had no "When scene ends" event), so only the new scene's entrance was seen. Hosts now send `{type:'hide', stay:true}`: the player plays the exit and the transition takes the layer away.
 - Transitions now take the old scene out too, as OBS mixes two scenes: Fade cross-fades, Swipe in and ◯ fade the old scene out, Wipe and Luma wipe give the old scene the other side of the edge. With Cut the old scene plays its exit over the new one, then goes.

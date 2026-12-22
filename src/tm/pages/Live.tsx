@@ -10,10 +10,12 @@ import {
   clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
-import { TX_DIRS, TX_SHAPES, LUMA_PATTERNS, drawLuma, txHasLength, type TxOpts } from '../../shared/transitions';
+import { TX_DIRS, TX_SHAPES, SIDE_KINDS, LUMA_PATTERNS, drawLuma, sideFill, txHasLength, type TxOpts } from '../../shared/transitions';
 
-const txName = (o: TxOpts) => ((SCENE_TX as string[][]).find(x => x[0] === o.kind) || SCENE_TX[0])[1];
-const txLabel = (o: TxOpts) => txName(o) + (txHasLength(o.kind) ? ` · ${o.ms} ms` : o.kind === 'stinger' ? ` · cut ${o.cut} ms` : '') + (o.outFirst ? ' · Out first' : '');
+const txName = (o: Partial<TxOpts>) => (SIDE_KINDS.find(x => x[0] === (o.kind === 'swipe' ? 'slide' : o.kind)) || (SCENE_TX as string[][]).find(x => x[0] === o.kind) || SIDE_KINDS[0])[1];
+const sideLabel = (o: Partial<TxOpts>) => txName(o) + (txHasLength(o.kind || '') ? ` ${o.ms} ms` : o.kind === 'stinger' ? ` · cut ${o.cut} ms` : '');
+/** In and Out of one scene setting, and the order: `In Fade 400 ms · Out Slide 300 ms · Out, then In` */
+const txLabel = (o: TxOpts) => `In ${sideLabel(o)} · Out ${sideLabel(sideFill(o.out))} · ${o.outFirst ? 'Out, then In' : 'Together'}`;
 import { Hc, Ini, Itm, SyncInput } from '../ui';
 
 type L = LiveState & Record<string, any>;
@@ -107,31 +109,35 @@ function LumaThumb({ name, invert }: { name: string; invert: boolean }) {
 function CtlView({ L }: { L: L }) {
   const pv: string | null = L.preview, pg: string | null = L.program, scTx = S.txScenes as Record<string, TxOpts>;
   // Transition popover edits "All scenes" (the default) or the Preview scene's own transition (OBS "Transition override")
-  const forSc = L.txFor === 'scene' && pv ? pv : null, ov = forSc ? scTx[forSc] : null, C: TxOpts = forSc ? txFor(L, forSc) : txOf(L);
-  const set = (k: string, v: unknown) => {
+  const forSc = L.txFor === 'scene' && pv ? pv : null, ov = forSc ? scTx[forSc] : null, F: TxOpts = forSc ? txFor(L, forSc) : txOf(L);
+  // each scene has an In (how it comes in) and an Out (how it goes out); the dock edits one side at a time
+  const side: 'in' | 'out' = L.txSide === 'out' ? 'out' : 'in', C: TxOpts = side === 'in' ? F : sideFill(F.out);
+  const setTop = (k: string, v: unknown) => {
     if (forSc) return setTxScene(forSc, { ...ov, [k]: v });
     if (k === 'kind') L.trans = v; else if (k === 'ms') L.ms = v; else if (k === 'dir') L.dir = v; else if (k === 'cut') L.stingCut = v; else L.txs = { ...(L.txs || {}), [k]: v };
     render(); };
-  const own = () => { const { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst } = txOf(L); setTxScene(forSc!, { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst }); };
+  const set = (k: string, v: unknown) => {
+    if (side === 'in') return setTop(k, v);
+    if (forSc) return setTxScene(forSc, { ...ov, out: { ...(ov?.out || {}), [k]: v } });
+    L.txs = { ...(L.txs || {}), out: { ...(L.txs?.out || {}), [k]: v } }; render(); };
+  const own = () => { const { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst, out } = txOf(L); setTxScene(forSc!, { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst, out }); };
   const props = <>
     {C.kind === 'slide' || C.kind === 'swipe' ? <DirRow C={C} set={set} /> : null}
-    {C.kind === 'swipe' ? <div className="txr"><span className="txl">Mode</span><div className="seg">{([[true, 'Swipe in', 'The new scene moves in over the old one'], [false, 'Swipe out', 'The old scene moves away and uncovers the new one']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-swipe={v ? 'in' : 'out'} className={C.swipeIn === v ? 'on' : ''} title={t} onClick={() => set('swipeIn', v)}>{l}</button>)}</div></div> : null}
     {C.kind === 'wipe' ? <div className="txr"><span className="txl">Shape</span><span className="dir4">{(TX_SHAPES as string[][]).map(([d, a, t]) => <button key={d} data-shape={d} className={C.shape === d ? 'on' : ''} title={t} aria-label={t} onClick={() => set('shape', d)}>{a}</button>)}</span></div> : null}
     {C.kind === 'luma' ? <><div className="txr"><span className="txl">Pattern</span><select className="field txluma" id="txLuma" value={C.luma} aria-label="Luma wipe pattern" onChange={e => set('luma', e.target.value)}>{LUMA_PATTERNS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <LumaThumb name={C.luma || 'linear-h'} invert={!!C.invert} /></div>
       <div className="txr"><span className="txl">Invert</span><div className="seg">{([[false, 'Dark first'], [true, 'Bright first']] as [boolean, string][]).map(([v, l]) => <button key={String(v)} data-invert={v ? 'on' : 'off'} className={!!C.invert === v ? 'on' : ''} title={v ? 'Bright parts of the pattern come in first (OBS "Invert")' : 'Dark parts of the pattern come in first'} onClick={() => set('invert', v)}>{l}</button>)}</div></div></> : null}
     {C.kind === 'wipe' || C.kind === 'luma' ? <div className="txr"><span className="txl">Softness</span><SyncInput className="field ms" id="txSoft" value={C.soft ?? 20} aria-label="Edge softness, 0 to 100" onCommit={e => set('soft', Math.min(100, Math.max(0, +e.target.value || 0)))} /> <span className="sub">0–100</span></div> : null}
-    {C.kind === 'fadeblack' ? <><div className="txr"><span className="txl">Colour</span><input type="color" className="txcol" id="txColor" value={C.color} aria-label="Colour in between" onChange={e => set('color', e.target.value)} /><span className="sub">{String(C.color).toUpperCase()}</span></div>
-      <div className="txr"><span className="txl">Switch at</span><SyncInput className="field ms" id="txPoint" value={C.point ?? 50} aria-label="Switch point, percent of the length" onCommit={e => set('point', Math.min(90, Math.max(10, +e.target.value || 50)))} /> <span className="sub">% of the length</span></div></> : null}
+    {C.kind === 'fadeblack' ? <><div className="txr"><span className="txl">Colour</span><input type="color" className="txcol" id="txColor" value={C.color} aria-label="Colour" onChange={e => set('color', e.target.value)} /><span className="sub">{String(C.color).toUpperCase()}</span></div>
+      <p className="sub">{side === 'out' ? 'The screen fades to this colour; it stays until the next scene comes in.' : 'The screen starts at this colour, which fades away.'}</p></> : null}
     {C.kind === 'stinger' ? <><div className="txr"><span className="txl">Video</span><button className="btn txt" id="stFile" title="Choose the stinger video" onClick={() => { S.stingerFile = S.stingerFile === 'stinger_nrel.webm' ? 'stinger_logo.mp4' : 'stinger_nrel.webm'; render(); toast('Stinger chosen – remembered for next time'); }}>{`📁 ${S.stingerFile}`}</button></div>
       <div className="txr"><span className="txl">Cut at</span><SyncInput className="field ms" id="stCut" value={C.cut ?? 600} onCommit={e => set('cut', +e.target.value || 0)} /> <span className="sub">ms</span></div></> : null}
     {C.kind === 'cut' || C.kind === 'fade' ? <p className="sub">{C.kind === 'cut' ? 'Cut has no settings of its own.' : 'Fade has no settings besides Duration.'}</p> : null}
-    <div className="txr"><span className="txl">Order</span><div className="seg">{([[false, 'Together', 'The old scene plays its "when scene ends" events during the transition'], [true, 'Out first', 'The old scene plays its "when scene ends" events to the end, then the transition and the new scene start']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-order={v ? 'out' : 'together'} className={!!C.outFirst === v ? 'on' : ''} title={t} onClick={() => set('outFirst', v)}>{l}</button>)}</div></div>
   </>;
   const ds: string = detState(L), lost = ds === 'lost', live = L.stream && pv === pg;
   const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : 'Detecting now';
   const pick = (p: string) => { if (p === L.preview && !L.pvTx) return;
-    L.pvTx = { ...txFor(L, p), from: L.preview, to: p }; L.preview = p;
+    L.pvTx = { ...txFor(L, p), out: L.preview ? txFor(L, L.preview).out : undefined, from: L.preview, to: p }; L.preview = p;
     render(); requestAnimationFrame(() => runTx(L, 'pv')); };
   const out = (act: string, quick?: Partial<TxOpts>) => { if (act === 'clear') return clearAir(L); if (!L.preview) return;
     if (!coLive()) { S.cout.mode = 'full'; if (openCleanOutput()) toast(`Clean output opened full screen · Display ${S.cout.display + 1}`); }
@@ -160,22 +166,24 @@ function CtlView({ L }: { L: L }) {
       <div className="docks">
         <section className="dock dk-sc" aria-label="Scenes"><h4>Scenes</h4>
           <ul className="sclist" role="listbox" aria-label="Scenes">{(L.scenes as string[]).map((p, i) => <li key={p}><button className={`sci ${p === pg && L.stream ? 'air' : ''} ${p === pv ? 'pv' : ''}`} data-pg={p} role="option" aria-selected={p === pv} title={`${p}${i < 9 ? ' · key ' + (i + 1) : ''} · double-click to put on air`} onClick={() => pick(p)} onDoubleClick={() => { pick(p); out('out'); }}>
-            <kbd>{i < 9 ? i + 1 : ''}</kbd><span className="sci-n">{p}</span>{scTx[p] ? <span className="pg-tx" title={`Comes in with ${txLabel(txFor(L, p))}`}>{txName(scTx[p])}</span> : null}
+            <kbd>{i < 9 ? i + 1 : ''}</kbd><span className="sci-n">{p}</span>{scTx[p] ? <span className="pg-tx" title={`Own transition: ${txLabel(txFor(L, p))}`}>{`${txName(scTx[p])} / ${txName(sideFill(scTx[p].out))}`}</span> : null}
             {p === pg && L.stream ? <em className="air">On air</em> : p === pv ? <em>Preview</em> : null}</button></li>)}</ul>
         </section>
         <section className="dock dk-tx" aria-label="Scene transitions"><h4>Scene transitions</h4>
           <div className="seg dk-for">
-            <button data-txfor="all" className={forSc ? '' : 'on'} title="The transition every scene comes in with, unless it has its own" onClick={() => { L.txFor = 'all'; render(); }}>All scenes</button>
-            <button data-txfor="scene" className={forSc ? 'on' : ''} disabled={!pv} title={pv ? `The transition ${pv} comes in with (OBS Transition override)` : 'Pick a scene first'} onClick={() => { L.txFor = 'scene'; render(); }}>{pv ? `${pv} only` : 'This scene only'}</button></div>
+            <button data-txfor="all" className={forSc ? '' : 'on'} title="The In and Out every scene uses, unless it has its own" onClick={() => { L.txFor = 'all'; render(); }}>All scenes</button>
+            <button data-txfor="scene" className={forSc ? 'on' : ''} disabled={!pv} title={pv ? `${pv}'s own In and Out (OBS Transition override)` : 'Pick a scene first'} onClick={() => { L.txFor = 'scene'; render(); }}>{pv ? `${pv} only` : 'This scene only'}</button></div>
           {forSc && !ov ? <div className="dk-use"><span className="sub">{`Uses All scenes (${txLabel(txOf(L))}).`}</span><button className="btn line sm" id="txOwn" onClick={own}>{`Give ${forSc} its own`}</button></div> : <>
-          <div className="dk-row"><select className="field" id="txKind" value={C.kind} aria-label="Transition" onChange={e => set('kind', e.target.value)}>{(SCENE_TX as string[][]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-            <span className="txwrap"><button className="btn ghost sm dk-gear" id="txOpen" aria-expanded={!!L.txOpen} aria-haspopup="dialog" title="Transition properties" aria-label="Transition properties" onClick={() => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }}>⚙</button>
-              {L.txOpen ? <div className="txpop" role="dialog" aria-label="Transition properties"><div className="txp-h"><b>{`${txName(C)} properties`}</b><span className="sub">{forSc ? `${forSc} only` : 'All scenes'}</span></div>{props}</div> : null}</span></div>
+          <div className="seg dk-side" role="tablist" aria-label="In or Out">{([['in', 'In', 'How the scene comes in'], ['out', 'Out', 'How the scene goes out when the next one is put on air']] as [string, string, string][]).map(([k, l, t]) => <button key={k} role="tab" aria-selected={side === k} data-side={k} className={side === k ? 'on' : ''} title={t} onClick={() => { L.txSide = k; L.txOpen = false; render(); }}>{`${l} · ${txName(k === 'in' ? F : sideFill(F.out))}`}</button>)}</div>
+          <div className="dk-row"><select className="field" id="txKind" value={C.kind === 'swipe' ? 'slide' : C.kind} aria-label={side === 'in' ? 'In transition' : 'Out transition'} onChange={e => set('kind', e.target.value)}>{SIDE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            <span className="txwrap"><button className="btn ghost sm dk-gear" id="txOpen" aria-expanded={!!L.txOpen} aria-haspopup="dialog" title={`${side === 'in' ? 'In' : 'Out'} properties`} aria-label={`${side === 'in' ? 'In' : 'Out'} properties`} onClick={() => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }}>⚙</button>
+              {L.txOpen ? <div className="txpop" role="dialog" aria-label="Transition properties"><div className="txp-h"><b>{`${side === 'in' ? 'In' : 'Out'}: ${txName(C)}`}</b><span className="sub">{forSc ? `${forSc} only` : 'All scenes'}</span></div>{props}</div> : null}</span></div>
           <div className="dk-row"><span className="txl">Duration</span>{txHasLength(C.kind)
-            ? <><SyncInput className="field ms" id="ms" value={C.ms ?? 400} aria-label="Transition length in ms" onCommit={e => set('ms', +e.target.value || 0)} /> <span className="sub">ms</span></>
+            ? <><SyncInput key={side} className="field ms" id="ms" value={C.ms ?? 400} aria-label={`${side === 'in' ? 'In' : 'Out'} length in ms`} onCommit={e => set('ms', +e.target.value || 0)} /> <span className="sub">ms</span></>
             : <span className="sub">{C.kind === 'stinger' ? `Video length · cut at ${C.cut} ms` : 'None'}</span>}</div>
-          <div className="dk-sum sub">{txLabel(C)}</div>
-          {forSc ? <button className="btn ghost sm" id="txDefault" title={`${forSc} goes back to the All scenes transition`} onClick={() => setTxScene(forSc, null)}>Use All scenes</button> : null}</>}
+          <div className="dk-row"><span className="txl">Order</span><div className="seg dk-ord">{([[true, 'Out, then In', 'The scene on air goes out completely (its Out and its "when scene ends" events), then this one comes in'], [false, 'Together', 'The scene on air goes out while this one comes in']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-order={v ? 'out' : 'together'} className={!!F.outFirst === v ? 'on' : ''} title={t} onClick={() => setTop('outFirst', v)}>{l}</button>)}</div></div>
+          <div className="dk-sum sub">{txLabel(F)}</div>
+          {forSc ? <button className="btn ghost sm" id="txDefault" title={`${forSc} goes back to the All scenes In and Out`} onClick={() => setTxScene(forSc, null)}>Use All scenes</button> : null}</>}
         </section>
         <section className="dock dk-ctl" aria-label="Controls"><h4>Controls</h4>
           <button className="btn line" id="clrBtn" disabled={!pg} title="Take the scene off air" onClick={() => clearAir(L)}>Clear <kbd>Esc</kbd></button>

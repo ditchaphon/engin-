@@ -3,7 +3,7 @@
 // Not type-checked yet. Every page is a React component in pages/; this file keeps what they call: data, modals,
 // import flows, the Match Controller's transitions and clean output window, and the once-a-second clock.
 import { S, bump, lib } from './store';
-import { TX_KINDS as SCENE_TX, TX_DEFAULTS, playTx, playOut, outLen, txFill } from '../shared/transitions';
+import { TX_KINDS as SCENE_TX, TX_DEFAULTS, OUT_DEFAULT, playTx, playOut, playInOut, outLen, txFill, sideFill } from '../shared/transitions';
 import { PARENT, hue, todayISO, niceDate, plural, daysBetween, tourStatus, initials, tourInitials } from './util';
 
 /* =================================================================== data */
@@ -903,7 +903,9 @@ function markScene(L, i){ L.detScene = i; if (DET_SCENE_IDS[i] === 'summary' && 
 const DISPLAYS = ['Display 1 · 1920 × 1080 · this screen', 'Display 2 · 1920 × 1080'];
 const CO_BG = [['black','Black','Plain black. Fine for full-screen graphics, or with a Luma Key filter in OBS.'],['magenta','Magenta','Pure magenta behind the overlay. Add a Color Key filter in OBS.'],['transparent','Transparent','See-through. In OBS, turn on "Allow transparency" in the window capture.']];
 const coWhere = () => S.cout.mode === 'full' ? 'Display ' + (S.cout.display + 1) : 'Window';
-function clearAir(L){ if (!L.program) return; L.tx = null; L.stream = false; L.program = null; L.clockOn = false; coSend({ type:'clear' }); render(); toast('Output cleared'); }
+function clearAir(L){ if (!L.program) return; L.tx = null; L.stream = false; L.program = null; L.clockOn = false; coSend({ type:'clear' });
+  const b = $('.scr.pgm .blk'); if (b) { b.getAnimations().forEach(a => a.cancel()); b.style.opacity = 0; }   // a colour left by an Out: Fade to colour
+  render(); toast('Output cleared'); }
 // the clean output: a real window (output.html) that shows only the on-air scene, for OBS to capture
 let coWin = null;
 const coLive = () => !!(coWin && !coWin.closed);
@@ -947,7 +949,7 @@ const detState = L => S.sim.detectLost ? 'lost' : L.det || 'wait';
 const detQuiet = L => S.sim.detectLost ? 14 : Math.max(0, Math.round((Date.now() - (L.detAt || Date.now())) / 1000));   // seconds since Detection Studio last wrote
 function frameSrc(p){ if (MEM_OV[S.tour.ovFrom]) return 'player.html?layout=none&page=' + encodeURIComponent(p) + '" data-mem="' + esc(p); return 'player.html?tour=' + encodeURIComponent(S.tour.ovFrom || S.tour.id) + '&page=' + encodeURIComponent(p) + '&data=api/snapshot&poll=1000'; }
 /** the transition settings a take carries (output.html 'take' fields), from the Transition popover */
-const txOf = L => ({ kind: L.trans, ms: L.ms, dir: L.dir, cut: L.stingCut, ...TX_DEFAULTS, ...(L.txs || {}) });
+const txOf = L => ({ kind: L.trans, ms: L.ms, dir: L.dir, cut: L.stingCut, ...TX_DEFAULTS, ...(L.txs || {}), out: sideFill(L.txs?.out) });
 /** the transition a scene comes in with: its own override (OBS "Transition override"), else the default */
 const txFor = (L, p) => S.txScenes[p] ? txFill(S.txScenes[p]) : txOf(L);
 /** sets or (o = null) removes a scene's override; remembered in this browser for every game */
@@ -962,6 +964,11 @@ async function runTx(L, w = 'pg'){
   P = parts(); if (!P || !P.newL) { L[key] = null; return; }
   const { scr, oldL, newL, blk } = P; tx.started = true;
   const post = (lay, m) => { try { lay.querySelector('iframe').contentWindow.postMessage(m, '*'); } catch {} };
+  if (tx.out) {   // In / Out mode: each scene comes in and goes out on its own layer
+    await playInOut(tx, { stage: scr, oldL, newL, blk, alive: () => L[key] === tx,
+      hideOld: () => w === 'pg' ? outLen(oldL.querySelector('iframe')?.contentWindow, () => post(oldL, { type:'hide', stay:true })) : Promise.resolve(0),
+      showNew: () => post(newL, { type:'show', page: tx.to, animate: w !== 'pv' }) });
+    if (L[key] !== tx) return; L[key] = null; newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); bump(); return; }
   let outEnd = Promise.resolve(0);   // Together: when the old scene's exit has played (it stays on screen until then)
   if (oldL && w === 'pg') { const win = oldL.querySelector('iframe')?.contentWindow;
     if (tx.outFirst) { await playOut(win, () => post(oldL, { type:'hide', stay:true }), () => L[key] === tx); if (L[key] !== tx) return; }
@@ -975,7 +982,8 @@ async function runTx(L, w = 'pg'){
 }
 /** quick = an OBS Quick transition (Cut, Fade · 300 ms) used for this take instead of the scene's transition */
 function goAir(L, p, quick){ if (!p || (p === L.program && !L.tx)) return;
-  const tx = quick ? txFill({ ...TX_DEFAULTS, ...quick }) : txFor(L, p);
+  // the new scene's In, the scene on air's Out (a Quick transition uses its style both ways, at the same time)
+  const tx = quick ? txFill({ ...TX_DEFAULTS, ...quick, out: quick, outFirst: false }) : { ...txFor(L, p), out: L.program ? txFor(L, L.program).out : OUT_DEFAULT };
   L.tx = { ...tx, from: L.program, to: p }; L.program = p;
   if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), ...tx }); }
   render(); requestAnimationFrame(() => runTx(L)); }

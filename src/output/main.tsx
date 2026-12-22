@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './styles.css';
-import { playTx, playOut, outLen, type TxOpts } from '../shared/transitions';
+import { playTx, playOut, playInOut, outLen, type TxOpts } from '../shared/transitions';
 
 type Layer = HTMLDivElement & { ready: Promise<void>; page: string };
 type TakeMsg = TxOpts & { type: 'take'; src: string; page: string };
@@ -46,11 +46,17 @@ function Output() {
       // a take that cut in before the last one ended: go from what is really on screen, and drop the unfinished layer
       const old = shown && shown.isConnected ? shown : null;
       stage.querySelectorAll<Layer>('.lay').forEach(l => { if (l !== old && l !== nl) l.remove(); });
+      const post = (l: Layer, msg: unknown) => { try { l.querySelector('iframe')!.contentWindow!.postMessage(msg, '*'); } catch { /* frame gone */ } };
+      if (m.out) {   // In / Out mode: the old scene goes out with its Out, the new one comes in with its In (each on its own layer)
+        await playInOut(m, { stage, oldL: old, newL: nl, blk, alive: () => busy === my,
+          hideOld: () => old ? outLen(old.querySelector('iframe')?.contentWindow, () => post(old, { type: 'hide', stay: true })) : Promise.resolve(0),
+          showNew: () => post(nl, { type: 'show', page: m.page, animate: true }) });
+        if (busy !== my) return; shown = nl; nl.style.opacity = '1'; nl.getAnimations().forEach(a => a.cancel());
+        stage.querySelectorAll<Layer>('.lay').forEach(l => { if (l !== nl) l.remove(); }); return; }
       let outEnd = Promise.resolve(0);   // Together: the old scene stays until its exit has played
       const end = async () => { if (busy !== my) return; shown = nl; nl.style.opacity = '1'; nl.getAnimations().forEach(a => a.cancel()); blk.style.opacity = '0';
         const wait = await outEnd - performance.now(); if (wait > 20) await new Promise(r => setTimeout(r, wait));
         if (busy === my) stage.querySelectorAll<Layer>('.lay').forEach(l => { if (l !== nl) l.remove(); }); };   // a newer take tidies up by itself
-      const post = (l: Layer, msg: unknown) => { try { l.querySelector('iframe')!.contentWindow!.postMessage(msg, '*'); } catch { /* frame gone */ } };
       if (old && m.outFirst) {   // the old scene plays its "when scene ends" events first, then the new one starts from the beginning
         await playOut(old.querySelector('iframe')?.contentWindow, () => post(old, { type: 'hide', stay: true }), () => busy === my);
         if (busy !== my) { nl.remove(); return; } post(nl, { type: 'show', page: m.page, animate: true });
@@ -58,7 +64,8 @@ function Output() {
       playTx({ ...m, kind: old ? m.kind : (m.kind === 'cut' ? 'cut' : 'fade') }, { stage, oldL: old, newL: nl, blk, alive: () => busy === my, done: end });
     }
 
-    function clear() { busy = null; shown = null; const ls = [...stage.querySelectorAll<Layer>('.lay')]; if (!ls.length) return;
+    function clear() { busy = null; shown = null; blk.getAnimations().forEach(a => a.cancel()); blk.style.opacity = '0';   // a colour left by an Out: Fade to colour
+      const ls = [...stage.querySelectorAll<Layer>('.lay')]; if (!ls.length) return;
       ls.forEach(o => { o.animate([{ opacity: Number(getComputedStyle(o).opacity) }, { opacity: 0 }], { duration: 300, fill: 'forwards' }); setTimeout(() => o.remove(), 320); }); }
 
     const onMsg = (e: { data: unknown }) => { const m = (e.data || {}) as OutMsg;
