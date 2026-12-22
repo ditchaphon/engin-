@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: Output ▶ and Quick in the Controls dock (SYSTEM-DOC 4) (69)
+- **Output ▶** and **Quick** (Cut, Fade · 300 ms) moved from between the monitors to the top of the Controls dock; an arrow → is left between Preview and Output. The key hint line is gone (the keys are on the buttons and the scene numbers).
+
 ### Match Controller: Scene transitions dock and Properties like OBS (SYSTEM-DOC 4) (68)
 - Dock: style list, **Duration** field with ▲ ▼ (50 ms a step), and a button row **⋮** (In / Out properties…, Reset to defaults) · **Properties**. The ⚙ popover is gone.
 - **Properties** dialog like OBS's "Properties for …": A → B preview of the take with these settings (plays on opening and after each change), the settings, **Defaults**, **Preview transition**, **Cancel**, **OK**. Changes are saved only with OK; controller keys are off while it is open.

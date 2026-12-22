@@ -193,13 +193,7 @@ function CtlView({ L }: { L: L }) {
     <div className="box obs">
       <div className="mon obs-mon">
         <Monitor L={L} which="pv" />
-        <div className="obs-mid">
-          <button className={`outbtn ${live ? 'live' : ''}`} id="outBtn" data-act={live ? 'clear' : 'out'} disabled={!pv} title={live ? 'Take the scene off air' : 'Put the preview on air with the transition'} onClick={e => out(e.currentTarget.dataset.act!)}>{live
-            ? <><span className="ob-k"><i />On air</span><span className="ob-clr">Clear <kbd>Esc</kbd></span></>
-            : <><span className="ob-k">Output ▶</span><span className="ob-n">{txName(pv ? txFor(L, pv) : txOf(L))}</span><kbd>Space</kbd></>}</button>
-          <span className="obs-ql">Quick</span>
-          {QUICK.map(([l, o]) => <button key={l} className="btn line sm obs-q" data-quick={o.kind} disabled={!pv || live} title={`Put the preview on air with ${l}, whatever the transition is set to`} onClick={() => out('out', o)}>{l}</button>)}
-        </div>
+        <span className="monarrow" aria-hidden="true">→</span>
         <Monitor L={L} which="pgm" />
       </div>
       <div className="docks">
@@ -228,9 +222,12 @@ function CtlView({ L }: { L: L }) {
           {forSc ? <button className="btn ghost sm" id="txDefault" title={`${forSc} goes back to the All scenes In and Out`} onClick={() => setTxScene(forSc, null)}>Use All scenes</button> : null}</>}
         </section>
         <section className="dock dk-ctl" aria-label="Controls"><h4>Controls</h4>
+          <button className={`outbtn dk-out ${live ? 'live' : ''}`} id="outBtn" data-act={live ? 'clear' : 'out'} disabled={!pv} title={live ? 'Take the scene off air' : 'Put the preview on air with the transition'} onClick={e => out(e.currentTarget.dataset.act!)}>{live
+            ? <><span className="ob-k"><i />On air</span><span className="ob-clr">Clear <kbd>Esc</kbd></span></>
+            : <><span className="ob-k">Output ▶</span><span className="ob-n">{txName(pv ? txFor(L, pv) : txOf(L))}</span><kbd>Space</kbd></>}</button>
+          <div className="dk-quick"><span className="obs-ql">Quick</span>{QUICK.map(([l, o]) => <button key={l} className="btn line sm obs-q" data-quick={o.kind} disabled={!pv || live} title={`Put the preview on air with ${l}, whatever the transition is set to`} onClick={() => out('out', o)}>{l}</button>)}</div>
           <button className="btn line" id="clrBtn" disabled={!pg} title="Take the scene off air" onClick={() => clearAir(L)}>Clear <kbd>Esc</kbd></button>
           <CleanOutputChip L={L} />
-          <p className="sub dk-hint">Keys 1–9 pick a scene · Space puts it on air · double-click a scene to put it on air</p>
         </section>
       </div>
     </div>
