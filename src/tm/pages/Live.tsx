@@ -114,22 +114,26 @@ function TxProps({ C, set, side }: { C: TxOpts; set: (k: string, v: unknown) => 
  *  Changes are kept in a draft and only saved with OK */
 function TxDialog({ L, F, forSc, put }: { L: L; F: TxOpts; forSc: string | null; put: (sd: 'in' | 'out', o: Partial<TxOpts>) => void }) {
   const dlg = L.txDlg as { side: 'in' | 'out'; draft: TxOpts }, side = dlg.side, D = dlg.draft;
-  const stage = useRef<HTMLDivElement>(null), a = useRef<HTMLDivElement>(null), b = useRef<HTMLDivElement>(null), blk = useRef<HTMLDivElement>(null), run = useRef(0);
+  const stage = useRef<HTMLDivElement>(null), a = useRef<HTMLDivElement>(null), b = useRef<HTMLDivElement>(null), blk = useRef<HTMLDivElement>(null), run = useRef(0), onB = useRef(false);
   const set = (k: string, v: unknown) => { dlg.draft = { ...D, [k]: v }; render(); };
   const close = () => { run.current++; L.txDlg = null; render(); };
-  const preview = async () => { const my = ++run.current, A = a.current!, B = b.current!, K = blk.current!;
-    [A, B, K].forEach(el => { el.getAnimations().forEach(x => x.cancel()); el.style.cssText = ''; }); B.style.opacity = '0'; K.style.opacity = '0';
+  /** plays from the letter on screen to the other one (A → B, then B → A, …), so it never jumps back to A first */
+  const preview = async (wait = 0) => { const my = ++run.current, K = blk.current!;
+    const oldL = onB.current ? b.current! : a.current!, newL = onB.current ? a.current! : b.current!; onB.current = !onB.current;
+    [oldL, newL, K].forEach(el => { el.getAnimations().forEach(x => x.cancel()); el.style.cssText = ''; });
+    oldL.style.zIndex = '1'; newL.style.zIndex = '2'; newL.style.opacity = '0'; K.style.opacity = '0';
     const tx: TxOpts = side === 'in' ? { ...F, ...D, out: F.out } : { ...F, out: D };
-    await new Promise(r => setTimeout(r, 350)); if (run.current !== my) return;
-    await playInOut(tx, { stage: stage.current!, oldL: A, newL: B, blk: K, alive: () => run.current === my, hideOld: () => Promise.resolve(0), showNew: () => {} }); };
-  useEffect(() => { preview(); }, [JSON.stringify(D)]);   // plays again after each change, like OBS
+    if (wait) { await new Promise(r => setTimeout(r, wait)); if (run.current !== my) return; }
+    await playInOut(tx, { stage: stage.current!, oldL, newL, blk: K, alive: () => run.current === my, hideOld: () => Promise.resolve(0), showNew: () => {} }); };
+  const first = useRef(true);
+  useEffect(() => { preview(first.current ? 350 : 0); first.current = false; }, [JSON.stringify(D)]);   // plays again after each change, like OBS
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true); }, []);
   const name = `${side === 'in' ? 'In' : 'Out'}: ${txName(D)}`;
   return <div className="txdlg-scrim" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
     <div className="txdlg" role="dialog" aria-modal="true" aria-label={`Properties for ${name}`}>
       <div className="txdlg-h">{`Properties for '${name}'`}<span className="sub">{forSc ? `${forSc} only` : 'All scenes'}</span></div>
       <div className="txpv" ref={stage}><div className="txpv-l a" ref={a}>A</div><div className="txpv-l b" ref={b}>B</div><div className="txpv-k" ref={blk} /></div>
-      <p className="sub txpv-n">{side === 'in' ? 'B comes in with these settings (A goes out with its Out).' : 'A goes out with these settings (B comes in with its In).'}{` ${F.outFirst ? 'Out, then In' : 'Together'}.`}</p>
+      <p className="sub txpv-n">{side === 'in' ? 'The next letter comes in with these settings (the one on screen goes out with its Out).' : 'The letter on screen goes out with these settings (the next comes in with its In).'}{` ${F.outFirst ? 'Out, then In' : 'Together'}.`}</p>
       <div className="txdlg-b"><div className="txr"><span className="txl">Style</span><select className="field" id="dlgKind" value={D.kind === 'swipe' ? 'slide' : D.kind} onChange={e => set('kind', e.target.value)}>{SIDE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div className="txr"><span className="txl">Duration</span>{txHasLength(D.kind)
               ? <span className="spin"><SyncInput className="spin-in" id="dlgMs" value={D.ms ?? 400} aria-label={`Length in ms`} onCommit={e => set('ms', Math.max(50, Math.min(10000, +e.target.value || 0)))} /><span className="spin-u">ms</span>
@@ -137,7 +141,7 @@ function TxDialog({ L, F, forSc, put }: { L: L; F: TxOpts; forSc: string | null;
               : <span className="sub">{D.kind === 'stinger' ? `Video length · cut at ${D.cut} ms` : 'None'}</span>}</div>
         <TxProps C={D} set={set} side={side} /></div>
       <div className="txdlg-f"><button className="btn ghost" id="dlgDefaults" onClick={() => { dlg.draft = sideFill({ kind: D.kind }); render(); }}>Defaults</button>
-        <button className="btn ghost" id="dlgPreview" onClick={preview}>Preview transition</button><span className="sp" />
+        <button className="btn ghost" id="dlgPreview" onClick={() => preview()}>Preview transition</button><span className="sp" />
         <button className="btn ghost" id="dlgCancel" onClick={close}>Cancel</button>
         <button className="btn pri" id="dlgOk" onClick={() => { put(side, D); close(); }}>OK</button></div>
     </div></div>;
