@@ -830,6 +830,8 @@ video.pth{display:block}
 .txpv-l.a{background:var(--live)}.txpv-l.b{background:#2fbf71}
 .txpv-k{position:absolute;inset:0;z-index:3;background:#000;opacity:0;pointer-events:none}
 .txpv-n{margin:-4px 0 0;font-size:12px}
+.txpv-an{position:absolute;left:30%;right:30%;bottom:16%;height:9%;border-radius:4px;background:#fff;opacity:.85}
+.txan-n{margin:-4px 0 0;font-size:12px}
 .txdlg-b{display:flex;flex-direction:column;gap:10px}.txdlg-b select.field{flex:1;min-width:0;max-width:260px}
 .txdlg-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}.txdlg-f .btn{flex:none}.txdlg-f .sp{flex:1}
 /* Output ▶ and Quick sit in the Controls dock */

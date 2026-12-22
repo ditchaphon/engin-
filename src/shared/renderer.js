@@ -181,16 +181,16 @@ function makeGhosts(stage, plan) {
   return g;
 }
 // play a plan on the stage after it was drawn; returns how long it takes (s)
-function runPlan(stage, plan, ghosts = {}) {
+function runPlan(stage, plan, ghosts = {}, wait = 0) {   // wait: ms before every event starts (a host that times the scene's animation against its transition)
   let longest = 0; if (!stage) return 0;
   for (const { id, ev } of plan) {
     const mode = evPlay(ev), node = stage.querySelector(`[data-id="${id}"]`), ghost = ghosts[id];
     if (ghost && !ghost.isConnected) stage.appendChild(ghost);
     const outNode = ghost || node;
-    if (mode === 'in') playFx(node, ev, 'in');
-    else if (mode === 'out') { const a = playFx(outNode, ev, 'out'); if (ghost && a) a.onfinish = () => ghost.remove(); if (ghost && node) node.animate([{ opacity: 0 }, { opacity: 0 }], { duration: evLen(ev) * 1000, fill: 'none' }); }
+    if (mode === 'in') playFx(node, ev, 'in', wait);
+    else if (mode === 'out') { const a = playFx(outNode, ev, 'out', wait); if (ghost && a) a.onfinish = () => ghost.remove(); if (ghost && node) node.animate([{ opacity: 0 }, { opacity: 0 }], { duration: evLen(ev) * 1000, fill: 'none' }); }
     else if (ghost) { const a = playFx(ghost, ev, 'out'); if (a) a.onfinish = () => ghost.remove(); if (node) playFx(node, ev, 'in', Math.max(.05, +ev.dur || .5) * 1000); }
-    else if (node) { const a = playFx(node, ev, 'out'); if (a) a.onfinish = () => { a.cancel(); playFx(node, { ...ev, delay: 0 }, 'in'); }; }
+    else if (node) { const a = playFx(node, ev, 'out', wait); if (a) a.onfinish = () => { a.cancel(); playFx(node, { ...ev, delay: 0 }, 'in'); }; }
     longest = Math.max(longest, evLen(ev));
   }
   return longest;
@@ -275,14 +275,15 @@ function createPlayer(host, opts = {}) {
     setSnapshot(j) { withEvents(() => setData(fromSnapshot(j))); return api; },
     setData(flat) { withEvents(() => setData(flat)); return api; },
     pages() { return layout ? layout.pages.map(p => ({ id: p.id, name: p.name })) : []; },
-    show(ref, { animate = true } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT); const prev = cur, next = findPage(ref);
+    // delay: ms before the scene's own animation starts (its layers wait in their first frame); inMs = how long that animation plays
+    show(ref, { animate = true, delay = 0 } = {}) { delay = Math.max(0, +delay || 0); cancelAnimationFrame(raf); clearTimeout(hideT); const prev = cur, next = findPage(ref);
       // the scene that leaves plays its "when scene ends" events on copies of its layers
       const endPlan = animate && prev && visible && prev !== next ? eventPlan(prev, null, null, ['end']).map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } })) : [];
       const endGhosts = endPlan.length ? makeGhosts(stage, endPlan) : {};
       cur = next; visible = true; if (!cur) { draw(); return false; } const d = pdur(cur); t = animate && anyAnim(cur) ? 0 : d; draw(true);
       if (endPlan.length) endPlan.forEach(({ id, ev }) => { const gh = endGhosts[id]; if (!gh) return; stage.appendChild(gh); const a = playFx(gh, ev, 'out'); if (a) a.onfinish = () => gh.remove(); else gh.remove(); });
-      if (animate) runPlan(stage, eventPlan(cur, null, null, ['start']));
-      if (t < d) { const start = performance.now(); const tick = now => { t = Math.min(d, (now - start) / 1000); applyAnim(stage, cur, t); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } return true; },
+      const inLen = animate ? runPlan(stage, eventPlan(cur, null, null, ['start']), {}, delay) : 0; api.inMs = Math.round(Math.max(inLen, t < d ? d : 0) * 1000);
+      if (t < d) { const start = performance.now() + delay; const tick = now => { t = Math.min(d, Math.max(0, now - start) / 1000); applyAnim(stage, cur, t); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } return true; },
     // the scene leaves with its "when scene ends" events; a scene without any leaves the way it came in:
     // its intro keyframes played backwards (at most AUTO_OUT s) and its "when scene starts" events played out
     hide({ animate = true, stay = false } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT);

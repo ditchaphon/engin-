@@ -10,7 +10,7 @@ import {
   clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
-import { TX_DIRS, TX_SHAPES, SIDE_KINDS, LUMA_PATTERNS, drawLuma, playInOut, sideFill, txHasLength, type TxOpts } from '../../shared/transitions';
+import { TX_DIRS, TX_SHAPES, SIDE_KINDS, LUMA_PATTERNS, ANIM_IN, ANIM_OUT, drawLuma, playInOut, sideFill, sideLen, txHasLength, type TxOpts } from '../../shared/transitions';
 
 const txName = (o: Partial<TxOpts>) => (SIDE_KINDS.find(x => x[0] === (o.kind === 'swipe' ? 'slide' : o.kind)) || (SCENE_TX as string[][]).find(x => x[0] === o.kind) || SIDE_KINDS[0])[1];
 const sideLabel = (o: Partial<TxOpts>) => txName(o) + (txHasLength(o.kind || '') ? ` ${o.ms} ms` : o.kind === 'stinger' ? ` · cut ${o.cut} ms` : '');
@@ -110,6 +110,22 @@ function TxProps({ C, set, side }: { C: TxOpts; set: (k: string, v: unknown) => 
   </>;
 }
 
+const AN_MS = 450;   // the preview's stand-in for a scene's own animation
+/** Scene animation: when the scene's own animation (Overlay Studio › Animation) plays against this side's transition, and an offset */
+function AnimRow({ D, set, side }: { D: TxOpts; set: (k: string, v: unknown) => void; side: 'in' | 'out' }) {
+  const opts = side === 'in' ? ANIM_IN : ANIM_OUT, mode = D.anim || 'with', off = Number(D.animMs) || 0, len = sideLen(D), st = (mode === 'after' ? len : 0) + off;
+  const step = (d: number) => set('animMs', Math.max(-5000, Math.min(5000, off + d)));
+  const when = mode === 'instead' ? (side === 'in' ? 'A scene with its own animation comes in with that alone, without the transition.' : 'A scene with its own exit goes out with that alone, without the transition.')
+    : side === 'in' ? `The scene's animation starts ${st > 0 ? `${st} ms after the transition starts` : st < 0 ? `${-st} ms before the transition` : 'with the transition'}; the transition takes ${len} ms.`
+    : mode === 'before' ? `The transition (${len} ms) starts ${off === 0 ? 'when' : off > 0 ? `${off} ms after` : `${-off} ms before`} the scene's exit ends.`
+    : `The transition (${len} ms) starts ${off === 0 ? 'with' : off > 0 ? `${off} ms after` : `${-off} ms before`} the scene's exit.`;
+  return <><div className="txr"><span className="txl">Scene animation</span><select className="field" id="dlgAnim" value={mode} title={opts.find(o => o[0] === mode)?.[2]} aria-label="Scene animation" onChange={e => set('anim', e.target.value)}>{opts.map(([k, l, t]) => <option key={k} value={k} title={t}>{l}</option>)}</select></div>
+    {mode === 'instead' ? null : <div className="txr"><span className="txl">Offset</span><span className="spin"><SyncInput className="spin-in" id="dlgAnimMs" value={off} aria-label={side === 'in' ? 'Offset of the scene animation in ms' : 'Offset of the transition in ms'} onCommit={e => set('animMs', Math.max(-5000, Math.min(5000, Math.round(+e.target.value || 0))))} /><span className="spin-u">ms</span>
+      <span className="spin-b"><button id="dlgAnimUp" title="50 ms later" aria-label="50 ms later" onClick={() => step(50)}>▲</button><button id="dlgAnimDn" title="50 ms earlier" aria-label="50 ms earlier" onClick={() => step(-50)}>▼</button></span></span>
+      <span className="sub">{side === 'in' ? '+ later, − earlier' : '+ transition later, − earlier'}</span></div>}
+    <p className="sub txan-n" id="dlgAnimNote">{when}</p></>;
+}
+
 /** OBS-style "Properties for …" dialog: a preview of the take (scene A goes out, B comes in), the settings, Defaults / Preview transition / Cancel / OK.
  *  Changes are kept in a draft and only saved with OK */
 function TxDialog({ L, F, forSc, put }: { L: L; F: TxOpts; forSc: string | null; put: (sd: 'in' | 'out', o: Partial<TxOpts>) => void }) {
@@ -124,7 +140,13 @@ function TxDialog({ L, F, forSc, put }: { L: L; F: TxOpts; forSc: string | null;
     oldL.style.zIndex = '1'; newL.style.zIndex = '2'; newL.style.opacity = '0'; K.style.opacity = '0';
     const tx: TxOpts = side === 'in' ? { ...F, ...D, out: F.out } : { ...F, out: D };
     if (wait) { await new Promise(r => setTimeout(r, wait)); if (run.current !== my) return; }
-    await playInOut(tx, { stage: stage.current!, oldL, newL, blk: K, alive: () => run.current === my, hideOld: () => Promise.resolve(0), showNew: () => {} }); };
+    // the bar under each letter stands for the scene's own animation (Overlay Studio events): it goes out / comes in at the time Scene animation sets
+    const barO = oldL.querySelector<HTMLElement>('.txpv-an')!, barN = newL.querySelector<HTMLElement>('.txpv-an')!;
+    [barO, barN].forEach(x => x.getAnimations().forEach(a => a.cancel()));
+    barN.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' });
+    await playInOut(tx, { stage: stage.current!, oldL, newL, blk: K, alive: () => run.current === my,
+      hideOld: () => { barO.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(60%)', opacity: 0 }], { duration: AN_MS, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }); return Promise.resolve(AN_MS); },
+      showNew: (delay: number) => { barN.getAnimations().forEach(a => a.cancel()); barN.animate([{ transform: 'translateY(60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: AN_MS, delay, easing: 'cubic-bezier(0,.55,.45,1)', fill: 'both' }); return Promise.resolve(AN_MS); } }); };
   const first = useRef(true);
   useEffect(() => { preview(first.current ? 350 : 0); first.current = false; }, [JSON.stringify(D)]);   // plays again after each change, like OBS
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true); }, []);
@@ -132,13 +154,14 @@ function TxDialog({ L, F, forSc, put }: { L: L; F: TxOpts; forSc: string | null;
   return <div className="txdlg-scrim" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
     <div className="txdlg" role="dialog" aria-modal="true" aria-label={`Properties for ${name}`}>
       <div className="txdlg-h">{`Properties for '${name}'`}<span className="sub">{forSc ? `${forSc} only` : 'All scenes'}</span></div>
-      <div className="txpv" ref={stage}><div className="txpv-l a" ref={a}>A</div><div className="txpv-l b" ref={b}>B</div><div className="txpv-k" ref={blk} /></div>
+      <div className="txpv" ref={stage}><div className="txpv-l a" ref={a}>A<i className="txpv-an" /></div><div className="txpv-l b" ref={b}>B<i className="txpv-an" /></div><div className="txpv-k" ref={blk} /></div>
       <p className="sub txpv-n">{side === 'in' ? 'The next letter comes in with these settings (the one on screen goes out with its Out).' : 'The letter on screen goes out with these settings (the next comes in with its In).'}{` ${F.outFirst ? 'Out, then In' : 'Together'}.`}</p>
       <div className="txdlg-b"><div className="txr"><span className="txl">Style</span><select className="field" id="dlgKind" value={D.kind === 'swipe' ? 'slide' : D.kind} onChange={e => set('kind', e.target.value)}>{SIDE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div className="txr"><span className="txl">Duration</span>{txHasLength(D.kind)
               ? <span className="spin"><SyncInput className="spin-in" id="dlgMs" value={D.ms ?? 400} aria-label={`Length in ms`} onCommit={e => set('ms', Math.max(50, Math.min(10000, +e.target.value || 0)))} /><span className="spin-u">ms</span>
                   <span className="spin-b"><button id="dlgMsUp" title="50 ms longer" aria-label="50 ms longer" onClick={() => set('ms', Math.min(10000, (D.ms ?? 400) + 50))}>▲</button><button id="dlgMsDn" title="50 ms shorter" aria-label="50 ms shorter" onClick={() => set('ms', Math.max(50, (D.ms ?? 400) - 50))}>▼</button></span></span>
               : <span className="sub">{D.kind === 'stinger' ? `Video length · cut at ${D.cut} ms` : 'None'}</span>}</div>
+        <AnimRow D={D} set={set} side={side} />
         <TxProps C={D} set={set} side={side} /></div>
       <div className="txdlg-f"><button className="btn ghost" id="dlgDefaults" onClick={() => { dlg.draft = sideFill({ kind: D.kind }); render(); }}>Defaults</button>
         <button className="btn ghost" id="dlgPreview" onClick={() => preview()}>Preview transition</button><span className="sp" />
@@ -173,12 +196,12 @@ function CtlView({ L }: { L: L }) {
     if (forSc) return setTxScene(forSc, { ...ov, out: { ...(ov?.out || {}), [k]: v } });
     L.txs = { ...(L.txs || {}), out: { ...(L.txs?.out || {}), [k]: v } }; render(); };
   /** writes a whole side at once (OK in Properties) */
-  const putSide = (sd: 'in' | 'out', o: Partial<TxOpts>) => { const { kind, ms, dir, cut, color, shape, soft, luma, invert } = o, v = { kind, ms, dir, cut, color, shape, soft, luma, invert };
+  const putSide = (sd: 'in' | 'out', o: Partial<TxOpts>) => { const { kind, ms, dir, cut, color, shape, soft, luma, invert, anim, animMs } = o, v = { kind, ms, dir, cut, color, shape, soft, luma, invert, anim, animMs };
     if (sd === 'out') { if (forSc) setTxScene(forSc, { ...ov, out: v }); else { L.txs = { ...(L.txs || {}), out: v }; render(); } return; }
     if (forSc) return setTxScene(forSc, { ...ov, ...v });
-    L.trans = kind; L.ms = ms; L.dir = dir; L.stingCut = cut; L.txs = { ...(L.txs || {}), color, shape, soft, luma, invert }; render(); };
+    L.trans = kind; L.ms = ms; L.dir = dir; L.stingCut = cut; L.txs = { ...(L.txs || {}), color, shape, soft, luma, invert, anim, animMs }; render(); };
   const openProps = () => { L.coOpen = false; L.txDlg = { side, draft: { ...C } }; render(); };
-  const own = () => { const { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst, out } = txOf(L); setTxScene(forSc!, { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst, out }); };
+  const own = () => { const { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst, out, anim, animMs } = txOf(L); setTxScene(forSc!, { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst, out, anim, animMs }); };
   const ds: string = detState(L), lost = ds === 'lost', live = L.stream && pv === pg;
   const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : 'Detecting now';
   const pick = (p: string) => { if (p === L.preview && !L.pvTx) return;

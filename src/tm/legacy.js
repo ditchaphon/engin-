@@ -3,7 +3,7 @@
 // Not type-checked yet. Every page is a React component in pages/; this file keeps what they call: data, modals,
 // import flows, the Match Controller's transitions and clean output window, and the once-a-second clock.
 import { S, bump, lib } from './store';
-import { TX_KINDS as SCENE_TX, TX_DEFAULTS, OUT_DEFAULT, playTx, playOut, playInOut, outLen, txFill, sideFill } from '../shared/transitions';
+import { TX_KINDS as SCENE_TX, TX_DEFAULTS, OUT_DEFAULT, playTx, playOut, playInOut, outLen, inLen, txFill, sideFill } from '../shared/transitions';
 import { PARENT, hue, todayISO, niceDate, plural, daysBetween, tourStatus, initials, tourInitials } from './util';
 
 /* =================================================================== data */
@@ -1044,9 +1044,10 @@ async function runTx(L, w = 'pg'){
   const { scr, oldL, newL, blk } = P; tx.started = true;
   const post = (lay, m) => { try { lay.querySelector('iframe').contentWindow.postMessage(m, '*'); } catch {} };
   if (tx.out) {   // In / Out mode: each scene comes in and goes out on its own layer
+    newL.style.visibility = 'hidden';   // stays hidden while the old scene leaves (React drops its opacity:0 on the next redraw); playSide shows it
     await playInOut(tx, { stage: scr, oldL, newL, blk, alive: () => L[key] === tx,
       hideOld: () => w === 'pg' ? outLen(oldL.querySelector('iframe')?.contentWindow, () => post(oldL, { type:'hide', stay:true })) : Promise.resolve(0),
-      showNew: () => post(newL, { type:'show', page: tx.to, animate: w !== 'pv' }) });
+      showNew: delay => inLen(newL.querySelector('iframe')?.contentWindow, () => post(newL, { type:'show', page: tx.to, animate: w !== 'pv', delay })) });
     if (L[key] !== tx) return; L[key] = null; newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); bump(); return; }
   let outEnd = Promise.resolve(0);   // Together: when the old scene's exit has played (it stays on screen until then)
   if (oldL && w === 'pg') { const win = oldL.querySelector('iframe')?.contentWindow;

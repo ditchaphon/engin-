@@ -1,7 +1,7 @@
 // Types for the public part of renderer.js (the file itself is plain JavaScript shared with other systems).
 export interface OverlayPage { id: string; name?: string; dur?: number; els: unknown[] }
 export interface OverlayLayout { width?: number; height?: number; pages: OverlayPage[]; [k: string]: unknown }
-export interface ShowOptions { animate?: boolean }
+export interface ShowOptions { animate?: boolean; /** show(): ms before the scene's own animation starts */ delay?: number }
 export interface OverlayPlayer {
   setLayout(layout: OverlayLayout): OverlayPlayer;
   setSnapshot(snapshot: unknown): OverlayPlayer;
@@ -12,6 +12,8 @@ export interface OverlayPlayer {
   hide(opts?: ShowOptions & { stay?: boolean }): OverlayPlayer;
   /** after hide(): how long the exit plays, in ms (0 = none) */
   outMs: number;
+  /** after show(): how long the scene's own animation plays, in ms (0 = none) */
+  inMs: number;
   fit(): void;
   element: HTMLElement;
 }

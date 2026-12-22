@@ -16,7 +16,22 @@ export type TxOpts = {
   invert?: boolean;     // luma wipe: play the pattern the other way (bright parts first)
   outFirst?: boolean;   // Out, then In: the old scene leaves completely (its Out and its "when scene ends" events), then the new one comes in
   out?: Partial<TxOpts>; // how the old scene leaves (In / Out mode). Without it a take mixes the two scenes (the older behaviour)
+  anim?: string;        // In / Out mode, the scene's own animation (Overlay Studio events and keyframes) against this side's transition:
+                        //   In: with (starts with the transition) · after (starts when it ends) · instead (no transition when the scene has its own animation)
+                        //   Out: before (the transition starts when it ends) · with · instead
+  animMs?: number;      // moves the scene's animation (In) or the transition (Out) later (+) or earlier (−), ms
 };
+/** Scene animation choices per side: [value, label, tip] */
+export const ANIM_IN: [string, string, string][] = [
+  ['with', 'With the transition', 'The scene\'s own animation starts when the transition starts'],
+  ['after', 'After the transition', 'The scene\'s own animation starts when the transition has finished'],
+  ['instead', 'Instead of it', 'A scene with its own animation comes in with that alone; a scene without one uses this transition'],
+];
+export const ANIM_OUT: [string, string, string][] = [
+  ['before', 'Before the transition', 'The scene\'s own exit plays first; the transition starts when it ends'],
+  ['with', 'With the transition', 'The scene\'s own exit and the transition start together'],
+  ['instead', 'Instead of it', 'A scene with its own exit goes out with that alone; a scene without one uses this transition'],
+];
 
 export const TX_KINDS: [string, string, string][] = [
   ['cut', 'Cut', 'Switch instantly'],
@@ -33,7 +48,7 @@ export const TX_SHAPES: [string, string, string][] = [
   ['right', '→', 'Edge moves to the right'], ['left', '←', 'Edge moves to the left'], ['down', '↓', 'Edge moves down'], ['up', '↑', 'Edge moves up'],
   ['circle', '◯', 'Circle opens from the centre'], ['iris', '◎', 'Circle closes in from the edges'],
 ];
-export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: true };
+export const TX_DEFAULTS = { color: '#000000', point: 50, swipeIn: true, shape: 'right', soft: 20, luma: 'linear-h', invert: false, outFirst: true, anim: 'with', animMs: 0 };
 /** In / Out mode: a scene comes in or goes out on its own layer (Swipe is the same as Slide there, so it is left out) */
 export const SIDE_KINDS: [string, string, string][] = [
   ['cut', 'Cut', 'At once'],
@@ -44,7 +59,7 @@ export const SIDE_KINDS: [string, string, string][] = [
   ['luma', 'Luma wipe', 'Shows / hides the scene following a pattern: dark parts first'],
   ['stinger', 'Stinger', 'Plays the stinger video; the scene appears / goes at the cut point'],
 ];
-export const OUT_DEFAULT: Partial<TxOpts> = { kind: 'fade', ms: 400, dir: 'left', cut: 600, color: '#000000', shape: 'right', soft: 20, luma: 'linear-h', invert: false };
+export const OUT_DEFAULT: Partial<TxOpts> = { kind: 'fade', ms: 400, dir: 'left', cut: 600, color: '#000000', shape: 'right', soft: 20, luma: 'linear-h', invert: false, anim: 'with', animMs: 0 };
 export const sideFill = (o?: Partial<TxOpts>): TxOpts => ({ ...OUT_DEFAULT, ...(o || {}) } as TxOpts);
 /** full settings for a scene override (only kind is needed) */
 export const txFill = (o: Partial<TxOpts>): TxOpts => ({ kind: 'fade', ms: 400, dir: 'left', cut: 600, ...TX_DEFAULTS, ...o, out: sideFill(o.out) });
@@ -57,6 +72,17 @@ export function outLen(win: Window | null | undefined, post: () => void): Promis
     const on = (e: MessageEvent) => { const d = e.data; if (e.source !== win || !d || d.type !== 'overlay-player' || d.event !== 'out') return;
       removeEventListener('message', on); clearTimeout(t); res(Math.min(5000, Math.max(0, Number(d.ms) || 0))); };
     addEventListener('message', on); t = window.setTimeout(() => { removeEventListener('message', on); res(0); }, 600);   // an old player that does not answer
+    post();
+  });
+}
+/** tells the new scene's player to show; resolves with how long its own animation plays (ms, at most 10 s; 0 if none or no answer) */
+export function inLen(win: Window | null | undefined, post: () => void): Promise<number> {
+  return new Promise(res => {
+    if (!win) { post(); return res(0); }
+    let t = 0;
+    const on = (e: MessageEvent) => { const d = e.data; if (e.source !== win || !d || d.type !== 'overlay-player' || (d.event !== 'shown' && d.event !== 'error')) return;
+      removeEventListener('message', on); clearTimeout(t); res(Math.min(10000, Math.max(0, Number(d.ms) || 0))); };
+    addEventListener('message', on); t = window.setTimeout(() => { removeEventListener('message', on); res(0); }, 600);
     post();
   });
 }
@@ -267,11 +293,25 @@ export function playSide(o: Partial<TxOpts>, side: 'in' | 'out', p: SideParts): 
 /** a take in In / Out mode: the old scene leaves with its Out (and its own exit, which the player times), the new one comes in with its In.
  *  Out, then In (outFirst) waits until the old scene has gone; Together starts both at once. Resolves when both have finished */
 export async function playInOut(tx: TxOpts, p: { stage: HTMLElement; oldL: HTMLElement | null; newL: HTMLElement; blk: HTMLElement | null; alive: () => boolean;
-  hideOld: () => Promise<number>; showNew: () => void }) {
-  const { stage, oldL, newL, blk, alive } = p;
-  const leaving = oldL ? Promise.all([p.hideOld(), playSide(sideFill(tx.out), 'out', { stage, layer: oldL, blk, alive })])
-    .then(([exit]) => new Promise<void>(r => setTimeout(r, alive() ? Math.max(0, exit - sideLen(sideFill(tx.out))) : 0))) : Promise.resolve();
+  hideOld: () => Promise<number>; showNew: (delay: number) => Promise<number> | void }) {
+  const { stage, oldL, newL, blk, alive } = p, wait = (ms: number) => new Promise<void>(r => setTimeout(r, alive() ? Math.max(0, ms) : 0));
+  // Out: the old scene's own exit ("when scene ends" events) against its Out transition (Scene animation: before / with / instead, + offset)
+  const leave = async () => { if (!oldL) return;
+    const o = sideFill(tx.out), mode = o.anim || 'with', off = Number(o.animMs) || 0, trans = (x: Partial<TxOpts>) => playSide(x, 'out', { stage, layer: oldL, blk, alive });
+    if (mode === 'with') {   // + offset = the transition starts later than the exit; − = earlier
+      await Promise.all([(async () => { await wait(-off); const ms = await p.hideOld(); await wait(ms); })(), (async () => { await wait(off); if (alive()) await trans(o); })()]); return; }
+    const ms = await p.hideOld();
+    if (mode === 'instead' && ms > 0) { await wait(ms); if (alive()) await trans({ kind: 'cut' }); return; }
+    if (mode === 'before') await wait(ms + off);
+    if (alive()) await trans(o); };
+  const leaving = leave();
   if (tx.outFirst) { await leaving; if (!alive()) return; }
-  p.showNew();
-  await Promise.all([leaving, playSide(tx, 'in', { stage, layer: newL, blk, alive })]);
+  // In: the new scene's own animation against its In transition (with / after / instead, + offset)
+  const mode = tx.anim || 'with', off = Number(tx.animMs) || 0, len = sideLen(tx);
+  const comeIn = async () => {
+    if (mode === 'instead') { const ms = await Promise.resolve(p.showNew(0)) || 0; if (alive()) await playSide(ms > 0 ? { kind: 'cut' } : tx, 'in', { stage, layer: newL, blk, alive }); return; }
+    const start = (mode === 'after' ? len : 0) + off;   // when the scene's animation starts, from the start of the transition
+    if (start >= 0) { p.showNew(start); await playSide(tx, 'in', { stage, layer: newL, blk, alive }); return; }
+    p.showNew(0); await wait(-start); if (alive()) await playSide(tx, 'in', { stage, layer: newL, blk, alive }); };
+  await Promise.all([leaving, comeIn()]);
 }
