@@ -3,6 +3,7 @@
 // Not type-checked yet. Every page is a React component in pages/; this file keeps what they call: data, modals,
 // import flows, the Match Controller's transitions and clean output window, and the once-a-second clock.
 import { S, bump, lib } from './store';
+import { TX_KINDS as SCENE_TX, TX_DEFAULTS, playTx } from '../shared/transitions';
 import { PARENT, hue, todayISO, niceDate, plural, daysBetween, tourStatus, initials, tourInitials } from './util';
 
 /* =================================================================== data */
@@ -887,7 +888,7 @@ function startGame(restore){
   let aBlue = n % 2 === 1; if (st.swap) aBlue = !aBlue;
   S.lastScenes = st.scenes.slice();
   S.live = { sid:s.id, n, blue: aBlue ? s.a : s.b, red: aBlue ? s.b : s.a, scenes: st.scenes.slice(), det:'wait', detAt:0, detScene:0, stream:false,
-    preview: st.scenes[0] || null, program:null, trans:'fade', dir:'left', ms:400, tx:null, stingCut:600, clickAir:false, sec:0, tab:'ctl', saved:0, stinging:false,
+    preview: st.scenes[0] || null, program:null, trans:'fade', dir:'left', ms:400, txs:{ ...TX_DEFAULTS }, tx:null, stingCut:600, clickAir:false, sec:0, tab:'ctl', saved:0, stinging:false,
     snap:null, matchIds:[], winner:null, stopDetect:true, chosenMatch:0 };
   S.setup = null; toast(`Game ${n} created`); go('live');
 }
@@ -945,8 +946,8 @@ const DET_FRESH = 5;
 const detState = L => S.sim.detectLost ? 'lost' : L.det || 'wait';
 const detQuiet = L => S.sim.detectLost ? 14 : Math.max(0, Math.round((Date.now() - (L.detAt || Date.now())) / 1000));   // seconds since Detection Studio last wrote
 function frameSrc(p){ if (MEM_OV[S.tour.ovFrom]) return 'player.html?layout=none&page=' + encodeURIComponent(p) + '" data-mem="' + esc(p); return 'player.html?tour=' + encodeURIComponent(S.tour.ovFrom || S.tour.id) + '&page=' + encodeURIComponent(p) + '&data=api/snapshot&poll=1000'; }
-const SCENE_TX = [['cut','Cut','Switch instantly'],['fade','Fade','Cross-fade: the new scene fades in over the old one'],['fadeblack','Fade to black','The old scene fades to black, then the new scene fades up'],['slide','Slide','The new scene pushes the old one out'],['stinger','Stinger','Play the stinger video and switch under it']];
-const TX_V = { left:[-1,0], right:[1,0], up:[0,-1], down:[0,1], 'up-left':[-1,-1], 'up-right':[1,-1], 'down-left':[-1,1], 'down-right':[1,1] };
+/** the transition settings a take carries (output.html 'take' fields), from the Transition popover */
+const txOf = L => ({ kind: L.trans, ms: L.ms, dir: L.dir, cut: L.stingCut, ...TX_DEFAULTS, ...(L.txs || {}) });
 // plays the chosen transition on the Output screen; waits until the new scene has loaded so nothing flashes
 async function runTx(L, w = 'pg'){
   const key = w === 'pv' ? 'pvTx' : 'tx', sel = w === 'pv' ? '.scr.pv' : '.scr.pgm', tx = L[key]; if (!tx) return;
@@ -959,30 +960,13 @@ async function runTx(L, w = 'pg'){
   const post = (lay, m) => { try { lay.querySelector('iframe').contentWindow.postMessage(m, '*'); } catch {} };
   if (oldL && w === 'pg') post(oldL, { type:'hide' });
   post(newL, { type:'show', page: tx.to, animate: w !== 'pv' });
-  const ms = Math.max(120, +tx.ms || 400), smooth = 'cubic-bezier(.4,0,.2,1)';
   const finish = () => { if (L[key] !== tx) return; L[key] = null;   // React then drops the old layer and parks its frame
     newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); if (blk) blk.style.opacity = 0; bump(); };
-  const show = () => { newL.style.opacity = 1; };
-  if (tx.kind === 'cut' || !oldL && tx.kind !== 'fade' && tx.kind !== 'fadeblack' && tx.kind !== 'slide' && tx.kind !== 'stinger') { show(); finish(); return; }
-  if (tx.kind === 'fade') { newL.animate([{ opacity:0 }, { opacity:1 }], { duration: ms, easing: smooth, fill:'forwards' }); setTimeout(finish, ms + 20); return; }
-  if (tx.kind === 'fadeblack') { const half = ms / 2;
-    blk.animate([{ opacity:0 }, { opacity:1 }], { duration: half, easing:'ease-in', fill:'forwards' });
-    setTimeout(() => { if (L[key] !== tx) return; show(); if (oldL) oldL.style.visibility = 'hidden';
-      blk.animate([{ opacity:1 }, { opacity:0 }], { duration: half, easing:'ease-out', fill:'forwards' }); setTimeout(finish, half + 20); }, half); return; }
-  if (tx.kind === 'slide') { const [x, y] = TX_V[tx.dir] || TX_V.left, ease = 'cubic-bezier(.77,0,.18,1)'; show();
-    newL.animate([{ transform:`translate(${-x*100}%,${-y*100}%)` }, { transform:'translate(0,0)' }], { duration: ms, easing: ease });
-    if (oldL) oldL.animate([{ transform:'translate(0,0)', filter:'brightness(1)' }, { transform:`translate(${x*35}%,${y*35}%)`, filter:'brightness(.35)' }], { duration: ms, easing: ease, fill:'forwards' });
-    setTimeout(finish, ms + 20); return; }
-  if (tx.kind === 'stinger') { const total = 1000, cut = Math.min(Math.max(+tx.cut || 600, 200), 900);
-    const st = document.createElement('div'); st.className = 'stg'; st.innerHTML = '<i></i><i></i><i></i>'; scr.appendChild(st);
-    [...st.children].forEach((b, k) => b.animate([{ transform:'translateX(-130%) skewX(-18deg)' }, { transform:'translateX(-4%) skewX(-18deg)', offset: cut / total }, { transform:'translateX(-4%) skewX(-18deg)', offset: Math.min(.95, cut / total + .08) }, { transform:'translateX(130%) skewX(-18deg)' }], { duration: total, delay: k * 45, easing:'cubic-bezier(.65,0,.35,1)', fill:'both' }));
-    setTimeout(() => { if (L[key] === tx) { show(); if (oldL) oldL.style.visibility = 'hidden'; } }, cut + 45);
-    setTimeout(() => { st.remove(); finish(); }, total + 140); return; }
-  show(); finish();
+  playTx(tx, { stage: scr, oldL, newL, blk, alive: () => L[key] === tx, done: finish });
 }
 function goAir(L, p){ if (!p || (p === L.program && !L.tx)) return;
-  L.tx = { kind: L.trans, dir: L.dir, ms: L.ms, cut: L.stingCut, from: L.program, to: p }; L.program = p;
-  if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), kind:L.trans, ms:L.ms, dir:L.dir, cut:L.stingCut }); }
+  L.tx = { ...txOf(L), from: L.program, to: p }; L.program = p;
+  if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), ...txOf(L) }); }
   render(); requestAnimationFrame(() => runTx(L)); }
 const sideOf = sd => (S.live.snap?.players || []).filter(p => p.team === sd || String(p.slot || '').startsWith(sd)).sort((a, b) => String(a.slot).localeCompare(String(b.slot)));
 function snapBans(snap, sd){
@@ -1228,7 +1212,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
   addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
-export { OBS_URL, ONAIR_ON, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
+export { OBS_URL, ONAIR_ON, txOf, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
   ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */

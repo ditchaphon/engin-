@@ -5,6 +5,11 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: OBS-style transition settings (SYSTEM-DOC 4) (62)
+- **Fade to black → Fade to colour**: colour + **Switch at** (% of the length). New **Swipe** (Direction, Swipe in / Swipe out) and **Wipe** (edge → ← ↓ ↑, circle ◯ / ◎, Softness). Slide's row is now **Direction** (it was "From", but the arrows always gave the way the scenes move).
+- One transition player for the Match Controller monitors and output.html (`src/shared/transitions.ts`), so Output, Clean output and OBS match. The `take` message gains `color`, `point`, `swipeIn`, `shape`, `soft` (added fields only; `kind:'fadeblack'` keeps its name).
+- Fix: a take made before the last transition ended could leave a mask or layer order on the reused scene.
+
 ### Match Controller: no AUTO switch on the Detection bar (SYSTEM-DOC 4) (61)
 - Removed **AUTO** and clicking a step. The steps always follow Detection Studio.
 - **End & save** before the Summary screen now asks "End & save before the Summary screen?" instead of refusing, because clicking the Summary step was the only way to unlock it when detection missed that screen.

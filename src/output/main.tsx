@@ -7,13 +7,13 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './styles.css';
+import { playTx, type TxOpts } from '../shared/transitions';
 
 type Layer = HTMLDivElement & { ready: Promise<void>; page: string };
-type TakeMsg = { type: 'take'; src: string; page: string; kind: string; ms?: number; dir?: string; cut?: number };
+type TakeMsg = TxOpts & { type: 'take'; src: string; page: string };
 type FeedMsg = { type: 'data'; data: Record<string, unknown> } | { type: 'assets'; heroes?: unknown; items?: unknown };
 type OutMsg = { type: 'cfg'; w?: number; h?: number; layout?: unknown; bg?: string } | TakeMsg | { type: 'clear' } | FeedMsg;
 
-const TX_V: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
 function Output() {
   const stageRef = useRef<HTMLDivElement>(null), blkRef = useRef<HTMLDivElement>(null);
@@ -43,24 +43,8 @@ function Output() {
     async function take(m: TakeMsg) {
       const old = cur, nl = layer(m.src, m.page); cur = nl; const my = busy = {};
       await nl.ready; if (busy !== my) { nl.remove(); return; }
-      const ms = Math.max(120, +(m.ms || 0) || 400), ease = 'cubic-bezier(.4,0,.2,1)';
       const end = () => { if (old) old.remove(); nl.style.opacity = '1'; nl.getAnimations().forEach(a => a.cancel()); blk.style.opacity = '0'; };
-      const show = () => { nl.style.opacity = '1'; };
-      const k = old ? m.kind : (m.kind === 'cut' ? 'cut' : 'fade');
-      if (k === 'cut') { show(); end(); return; }
-      if (k === 'fade') { nl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: ease, fill: 'forwards' }); setTimeout(end, ms + 20); return; }
-      if (k === 'fadeblack') { const h = ms / 2; blk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: h, easing: 'ease-in', fill: 'forwards' });
-        setTimeout(() => { show(); if (old) old.style.visibility = 'hidden'; blk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: h, easing: 'ease-out', fill: 'forwards' }); setTimeout(end, h + 20); }, h); return; }
-      if (k === 'slide') { const [x, y] = TX_V[m.dir || ''] || TX_V.left, e2 = 'cubic-bezier(.77,0,.18,1)'; show();
-        nl.animate([{ transform: `translate(${-x * 100}%,${-y * 100}%)` }, { transform: 'none' }], { duration: ms, easing: e2 });
-        if (old) old.animate([{ transform: 'none', filter: 'brightness(1)' }, { transform: `translate(${x * 35}%,${y * 35}%)`, filter: 'brightness(.35)' }], { duration: ms, easing: e2, fill: 'forwards' });
-        setTimeout(end, ms + 20); return; }
-      if (k === 'stinger') { const total = 1000, cut = Math.min(Math.max(+(m.cut || 0) || 600, 200), 900);
-        const st = document.createElement('div'); st.className = 'stg'; st.innerHTML = '<i></i><i></i><i></i>'; stage.appendChild(st);
-        [...st.children].forEach((b, i) => b.animate([{ transform: 'translateX(-130%) skewX(-18deg)' }, { transform: 'translateX(-4%) skewX(-18deg)', offset: cut / total }, { transform: 'translateX(-4%) skewX(-18deg)', offset: Math.min(.95, cut / total + .08) }, { transform: 'translateX(130%) skewX(-18deg)' }], { duration: total, delay: i * 45, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' }));
-        setTimeout(() => { show(); if (old) old.style.visibility = 'hidden'; }, cut + 45);
-        setTimeout(() => { st.remove(); end(); }, total + 140); return; }
-      show(); end();
+      playTx({ ...m, kind: old ? m.kind : (m.kind === 'cut' ? 'cut' : 'fade') }, { stage, oldL: old, newL: nl, blk, alive: () => busy === my, done: end });
     }
 
     function clear() { busy = null; const o = cur; cur = null; if (!o) return;

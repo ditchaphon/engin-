@@ -465,7 +465,8 @@ h2 .mst{font-size:12px;margin-left:4px}
 .setl{display:flex;flex-direction:column;gap:3px}.setl .sub{font-size:12px}
 .sethint{margin:8px 0 0;font-size:12px}
 .txpop{position:absolute;right:0;top:calc(100% + 8px);z-index:20;display:flex;flex-direction:column;gap:10px;min-width:460px;padding:14px;border-radius:10px;background:#1f1f1f;border:1px solid #444;box-shadow:0 12px 32px #0009}
-.txr{display:flex;align-items:center;gap:10px}.txpop .seg button{white-space:nowrap}.txl{width:52px;flex:none;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.txr{display:flex;align-items:center;gap:10px}.txpop .seg button{white-space:nowrap}.txl{width:72px;flex:none;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.txcol{width:44px;height:30px;padding:2px;border:1px solid #444;border-radius:5px;background:#2a2a2a;cursor:pointer}
 .dir4{display:inline-flex;gap:4px}.dir4 button{width:32px;height:28px;border-radius:5px;border:1px solid #444;background:#2a2a2a;color:#ddd;font-size:14px;cursor:pointer}.dir4 button.on{background:var(--acc);border-color:var(--acc);color:#111}
 /* Scenes header: title + Clean output on the left, Output button in the top-right corner; Transition at the bottom */
 .scn-h{display:flex;align-items:center;gap:14px;margin-bottom:12px}.scn-h h3{margin:0}.scn-h .sp{flex:1}

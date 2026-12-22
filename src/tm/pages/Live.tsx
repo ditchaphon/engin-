@@ -6,10 +6,11 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'rea
 import { S, lib, useS, type Live as LiveState } from '../store';
 import {
   go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
-  endReady, openEnd, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet,
+  endReady, openEnd, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON, detState, detQuiet, txOf,
   clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
+import { TX_DIRS, TX_SHAPES, txHasLength } from '../../shared/transitions';
 import { Hc, Ini, Itm, SyncInput } from '../ui';
 
 type L = LiveState & Record<string, any>;
@@ -89,11 +90,13 @@ function Monitor({ L, which }: { L: L; which: 'pv' | 'pgm' }) {
 
 function CtlView({ L }: { L: L }) {
   const pv: string | null = L.preview, pg: string | null = L.program, tx = (SCENE_TX as string[][]).find(x => x[0] === L.trans) || SCENE_TX[0];
-  const txText = tx[1] + (['fade', 'fadeblack', 'slide'].includes(L.trans) ? ` · ${L.ms} ms` : L.trans === 'stinger' ? ` · cut ${L.stingCut} ms` : '');
+  const txText = tx[1] + (txHasLength(L.trans) ? ` · ${L.ms} ms` : L.trans === 'stinger' ? ` · cut ${L.stingCut} ms` : '');
+  const T = txOf(L), setT = (k: string, v: unknown) => { L.txs = { ...(L.txs || {}), [k]: v }; render(); };
+  const dirRow = <div className="txr"><span className="txl">Direction</span><span className="dir4">{(TX_DIRS as string[][]).map(([d, a]) => <button key={d} data-dir={d} className={L.dir === d ? 'on' : ''} title={`Move ${d}`} aria-label={`Move ${d}`} onClick={() => { L.dir = d; render(); }}>{a}</button>)}</span></div>;
   const ds: string = detState(L), lost = ds === 'lost', live = L.stream && pv === pg;
   const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : 'Detecting now';
   const pick = (p: string) => { if (p === L.preview && !L.pvTx) return;
-    L.pvTx = { kind: L.trans, dir: L.dir, ms: L.ms, cut: L.stingCut, from: L.preview, to: p }; L.preview = p;
+    L.pvTx = { ...txOf(L), from: L.preview, to: p }; L.preview = p;
     render(); requestAnimationFrame(() => runTx(L, 'pv')); };
   const out = (act: string) => { if (act === 'clear') return clearAir(L); if (!L.preview) return;
     if (!coLive()) { S.cout.mode = 'full'; if (openCleanOutput()) toast(`Clean output opened full screen · Display ${S.cout.display + 1}`); }
@@ -119,8 +122,13 @@ function CtlView({ L }: { L: L }) {
         <span className="txwrap"><button className="btn ghost sm" id="txOpen" aria-expanded={!!L.txOpen} aria-haspopup="dialog" onClick={() => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }}>{`${txText} ▾`}</button>
           {L.txOpen ? <div className="txpop" role="dialog" aria-label="Transition">
             <div className="txr"><span className="txl">Style</span><div className="seg">{(SCENE_TX as string[][]).map(([k, l, t]) => <button key={k} data-tr={k} className={L.trans === k ? 'on' : ''} title={t} onClick={() => { L.trans = k; render(); }}>{l}</button>)}</div></div>
-            {L.trans === 'slide' ? <div className="txr"><span className="txl">From</span><span className="dir4">{[['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']].map(([d, a]) => <button key={d} data-dir={d} className={L.dir === d ? 'on' : ''} title={`Slide in from the ${d}`} aria-label={`From the ${d}`} onClick={() => { L.dir = d; render(); }}>{a}</button>)}</span></div> : null}
-            {['fade', 'fadeblack', 'slide'].includes(L.trans) ? <div className="txr"><span className="txl">Length</span><SyncInput className="field ms" id="ms" value={L.ms} aria-label="Transition length in ms" onCommit={e => { L.ms = +e.target.value || 0; render(); }} /> <span className="sub">ms</span></div> : null}
+            {L.trans === 'slide' || L.trans === 'swipe' ? dirRow : null}
+            {L.trans === 'swipe' ? <div className="txr"><span className="txl">Mode</span><div className="seg">{[[true, 'Swipe in', 'The new scene moves in over the old one'], [false, 'Swipe out', 'The old scene moves away and uncovers the new one']].map(([v, l, t]) => <button key={String(v)} data-swipe={v ? 'in' : 'out'} className={T.swipeIn === v ? 'on' : ''} title={t as string} onClick={() => setT('swipeIn', v)}>{l as string}</button>)}</div></div> : null}
+            {L.trans === 'wipe' ? <><div className="txr"><span className="txl">Shape</span><span className="dir4">{(TX_SHAPES as string[][]).map(([d, a, t]) => <button key={d} data-shape={d} className={T.shape === d ? 'on' : ''} title={t} aria-label={t} onClick={() => setT('shape', d)}>{a}</button>)}</span></div>
+              <div className="txr"><span className="txl">Softness</span><SyncInput className="field ms" id="txSoft" value={T.soft} aria-label="Edge softness, 0 to 100" onCommit={e => setT('soft', Math.min(100, Math.max(0, +e.target.value || 0)))} /> <span className="sub">0–100</span></div></> : null}
+            {L.trans === 'fadeblack' ? <><div className="txr"><span className="txl">Colour</span><input type="color" className="txcol" id="txColor" value={T.color} aria-label="Colour in between" onChange={e => setT('color', e.target.value)} /><span className="sub">{T.color.toUpperCase()}</span></div>
+              <div className="txr"><span className="txl">Switch at</span><SyncInput className="field ms" id="txPoint" value={T.point} aria-label="Switch point, percent of the length" onCommit={e => setT('point', Math.min(90, Math.max(10, +e.target.value || 50)))} /> <span className="sub">% of the length</span></div></> : null}
+            {txHasLength(L.trans) ? <div className="txr"><span className="txl">Length</span><SyncInput className="field ms" id="ms" value={L.ms} aria-label="Transition length in ms" onCommit={e => { L.ms = +e.target.value || 0; render(); }} /> <span className="sub">ms</span></div> : null}
             {L.trans === 'stinger' ? <><div className="txr"><span className="txl">Video</span><button className="btn txt" id="stFile" title="Choose the stinger video" onClick={() => { S.stingerFile = S.stingerFile === 'stinger_nrel.webm' ? 'stinger_logo.mp4' : 'stinger_nrel.webm'; render(); toast('Stinger chosen – remembered for next time'); }}>{`📁 ${S.stingerFile}`}</button></div>
               <div className="txr"><span className="txl">Cut at</span><SyncInput className="field ms" id="stCut" value={L.stingCut} onCommit={e => { L.stingCut = +e.target.value || 0; render(); }} /> <span className="sub">ms</span></div></> : null}
           </div> : null}</span>

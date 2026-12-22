@@ -64,6 +64,7 @@ player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'sho
 ใส่ `http://127.0.0.1:5600/output.html?remote=1` ใน OBS เป็น Browser Source ครั้งเดียว (ขนาดเท่า Clean output เช่น 1920 × 1080) หน้านี้ทำงานเหมือนหน้าต่าง Clean output แต่รับคำสั่งจาก `server.js` แทนหน้าต่างที่เปิดมัน
 
 - Match Controller ส่ง message ชุดเดียวกับหน้าต่าง Clean output (`cfg`, `take`, `clear`, `data`, `assets`) ไปที่ `POST /api/onair` ทีละอันตามลำดับ
+- message `take`: `{type:'take', page, src, kind, ms, dir, cut, color, point, swipeIn, shape, soft}` · `kind` = `cut` · `fade` · `fadeblack` (Fade to colour) · `slide` · `swipe` · `wipe` · `stinger` ช่องอื่นไม่บังคับ (ค่าเริ่มต้นใน `TX_DEFAULTS` ของ `src/shared/transitions.ts`) ระบบเก่าที่ส่งแค่ `kind`/`ms`/`dir`/`cut` ยังใช้ได้เหมือนเดิม
 - หน้า `?remote=1` ต่อ `GET /api/onair/stream` (server-sent events) ได้สถานะล่าสุดก่อน (cfg, assets, data, scene ที่ขึ้นจออยู่แบบ cut) แล้วตามด้วยทุก message ใหม่ เชื่อมต่อใหม่เองถ้า server หลุด
 - พื้นหลังโปร่งใสเสมอ (Browser Source ของ OBS รองรับ alpha) ไม่มีข้อความแนะนำบนจอ
 - `server.js` รีสตาร์ต: `GET /api/onair` ให้ `boot` ใหม่ Match Controller เห็นแล้วส่งสถานะทั้งหมดให้ใหม่ (เช็กทุก 5 วินาที)
