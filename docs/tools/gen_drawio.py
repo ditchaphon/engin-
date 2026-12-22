@@ -561,6 +561,55 @@ p.node('note', 20, 620, 1500, 200, '', raw=(
     '<b>ไม่มี mock บนจอ</b>: mockSnap() ใช้แค่แท็บ Live data · frame อ่าน api/snapshot จริงเท่านั้น<br>'
     '<b>ยังไม่ทำ</b>: ตัวสำรองลงเล่น (ใช้ลำดับ roster) · วิดีโอใน Overlays Asset · การส่งชื่อทีม/ผู้เล่นให้ Detection Studio (placeholder)'))
 
+# ---------- Page 10: Output -> OBS URL (output.html?remote=1, commit ba3869f) ----------
+p = Page('10 Output → OBS URL', 'ob')
+pages.append(p)
+p.node('title', 20, 10, 1400, 40, '', raw='กด Output → สร้าง URL → ขึ้นจอใน OBS (output.html?remote=1)')
+w, h = 240, 70
+n = {
+    'go': p.node('start', 20, 90, w, h, 'กด Output ▶ / Space', 'Match Controller · scene ใน Preview'),
+    'air': p.node('live', 300, 90, w, h, 'goAir(L, p)', 'L.program = p · ทำ take {page, src, kind, ms}'),
+    'src': p.node('page', 300, 230, w, 80, 'สร้าง URL ของ scene', 'coSrc(p) → frameSrc(p)'),
+    'cs': p.node('hub', 580, 90, w, h, 'coSend(m)', 'ส่ง message เดียวกัน 2 ทาง'),
+    'win': p.node('win', 860, 90, w, h, 'หน้าต่าง Clean output', 'coWinSend · postMessage (ถ้าเปิดอยู่)'),
+    'dec': p.node('dec', 600, 220, 200, 110, 'ONAIR_ON?', 'เปิดผ่าน server.js'),
+    'web': p.node('err', 580, 400, w, h, 'github.io: ไม่ส่ง', 'sw.js ตอบ 404 · เมนูไม่มี OBS URL'),
+    'post': p.node('page', 860, 240, w, h, 'POST /api/onair', 'onairPost · คิวทีละอันตามลำดับ'),
+    'srv': p.node('page', 1140, 240, w, h, 'server.js · ONAIR', 'เก็บ cfg · assets · data · take · clear → take = null'),
+    'sse': p.node('page', 1140, 400, w, h, 'GET /api/onair/stream', 'SSE: สถานะล่าสุดก่อน (take แบบ cut) แล้วทุก message ใหม่'),
+    'out': p.node('win', 1420, 400, w, h, 'output.html?remote=1', 'OBS Browser Source · EventSource → take()'),
+    'ply': p.node('win', 1420, 560, w, h, 'player.html (layer ใหม่)', 'โหลด URL จาก src · transition'),
+    'obs': p.node('ext', 1420, 720, w, h, 'OBS', 'ภาพขึ้นสตรีม'),
+    'chk': p.node('win', 860, 560, w, 80, 'onairCheck() ทุก 5 วิ', 'boot เปลี่ยน = server รีสตาร์ต → ส่ง cfg · data · assets · take ใหม่'),
+    'sync': p.node('page', 580, 560, w, 80, 'ovSync() ทุก 1 วิ', 'cfg (เมื่อเปลี่ยน) · data · assets → coSend'),
+}
+p.edge(n['go'], n['air'])
+p.edge(n['air'], n['src'], 'src', extra='exitX=0.5;exitY=1;entryX=0.5;entryY=0;')
+p.edge(n['air'], n['cs'], "{type:'take'}")
+p.edge(n['cs'], n['win'], 'postMessage', 'g')
+p.edge(n['cs'], n['dec'], '', extra='exitX=0.5;exitY=1;entryX=0.5;entryY=0;')
+p.edge(n['dec'], n['post'], 'ใช่', extra='exitX=1;exitY=0.5;entryX=0;entryY=0.5;')
+p.edge(n['dec'], n['web'], 'ไม่ (เว็บ)', 'r', extra='exitX=0.5;exitY=1;entryX=0.5;entryY=0;')
+p.edge(n['post'], n['srv'])
+p.edge(n['srv'], n['sse'], 'ส่งต่อทุก follower', 'g', extra='exitX=0.5;exitY=1;entryX=0.5;entryY=0;')
+p.edge(n['sse'], n['out'], 'server-sent events', 'g')
+p.edge(n['out'], n['ply'], 'สร้าง layer จาก src', extra='exitX=0.5;exitY=1;entryX=0.5;entryY=0;')
+p.edge(n['ply'], n['obs'], 'capture', 'g', extra='exitX=0.5;exitY=1;entryX=0.5;entryY=0;')
+p.edge(n['sync'], n['cs'], 'cfg · data · assets', 'g', extra='exitX=0.5;exitY=0;entryX=0.25;entryY=1;', pts=[(700, 520), (640, 520)])
+p.edge(n['chk'], n['post'], 'ส่งใหม่', 'r', extra='exitX=0.5;exitY=0;entryX=0.5;entryY=1;')
+p.node('note', 20, 380, 540, 330, '', raw=(
+    '<b>URL ที่ระบบสร้าง</b><br><br>'
+    '<b>1. URL ของ scene</b> (src ใน take) · coSrc(p) → frameSrc(p)<br>'
+    'player.html?tour=&lt;ovFrom หรือ tour id&gt;&amp;page=&lt;scene&gt;&amp;data=api/snapshot&amp;poll=1000<br>'
+    'โปรเจกต์ตัวอย่างในหน่วยความจำ: player.html?layout=none&amp;page=&lt;scene&gt; (layout มากับ cfg)<br><br>'
+    '<b>2. OBS URL</b> · OBS_URL() = new URL(\'output.html?remote=1\', location.href)<br>'
+    '→ http://127.0.0.1:5600/output.html?remote=1<br>'
+    'แสดงใน Clean output ▾ › OBS URL + Copy (เฉพาะตอนเปิดผ่าน server.js)<br>'
+    'ใส่ใน OBS เป็น Browser Source ครั้งเดียว · ขนาดเท่า Clean output · พื้นโปร่งใสเสมอ<br><br>'
+    '<b>3. ทางรับของ OBS</b> · api/onair/stream (relative กับ output.html)<br><br>'
+    '<b>Esc</b> = clearAir → coSend({type:\'clear\'}) → server ตั้ง take = null → OBS เฟดออก<br>'
+    '<b>เปิด OBS ทีหลัง</b> → stream ส่ง cfg · assets · data · take ปัจจุบัน (cut) ให้ก่อน'))
+
 with open(OUT, 'w', encoding='utf-8') as f:
     f.write('<mxfile host="app.diagrams.net" agent="Claude" version="24.0.0">' + ''.join(pg.xml() for pg in pages) + '</mxfile>')
 print(OUT, len(pages), 'pages')
