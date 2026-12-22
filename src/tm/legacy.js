@@ -908,15 +908,28 @@ let coWin = null;
 const coLive = () => !!(coWin && !coWin.closed);
 function coSrc(p){ return MEM_OV[S.tour?.ovFrom] ? 'player.html?layout=none&page=' + encodeURIComponent(p) : frameSrc(p); }
 function coCfg(){ return { type:'cfg', w:S.cout.w, h:S.cout.h, bg:S.cout.bg, layout: MEM_OV[S.tour?.ovFrom] || null }; }
-function coSend(m){ try { if (coLive()) coWin.postMessage(m, '*'); } catch {} }
+function coWinSend(m){ try { if (coLive()) coWin.postMessage(m, '*'); } catch {} }
+// every on-air message goes to the clean output window and, on this computer (server.js), to output.html?remote=1 in OBS
+function coSend(m){ coWinSend(m); onairPost(m); }
+const ONAIR_ON = !window.NREL_WEB?.on;   // the web version has no server to pass messages to OBS
+let onairQ = Promise.resolve(), onairCfg = '', onairBoot = '', onairTick = 0;
+function onairPost(m){ if (!ONAIR_ON) return; const b = JSON.stringify(m);   // one at a time, so a take never overtakes the data before it
+  onairQ = onairQ.then(() => fetch('api/onair', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: b }).catch(() => {})); }
+// server.js restarted (new boot id): it has forgotten what is on air, so send it all again
+async function onairCheck(){ if (!ONAIR_ON || ++onairTick % 5) return;
+  const j = await fetch('api/onair', { cache:'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null); if (!j?.boot) return;
+  const was = onairBoot; onairBoot = j.boot; if (!was || was === j.boot) return;
+  if (onairCfg) onairPost(JSON.parse(onairCfg)); ovMsgs().forEach(onairPost);
+  const L = S.live; if (L?.stream && L.program) onairPost({ type:'take', page:L.program, src:coSrc(L.program), kind:'cut' }); }
+const OBS_URL = () => new URL('output.html?remote=1', location.href).href;
 function openCleanOutput(){ const c = S.cout; if (coLive()) { coWin.focus(); c.on = true; return true; }
   const sw = screen.width, sh = screen.height, x0 = screen.availLeft || 0, full = c.mode === 'full', left = x0 + (full && c.display === 1 ? sw : 0);
   coWin = window.open('output.html', 'nrelCleanOutput', full ? `popup,left=${left},top=0,width=${sw},height=${sh}` : `popup,left=${left + 80},top=80,width=960,height=540`);
   if (!coWin) { c.on = false; toast('The browser blocked the clean output window – allow pop-ups for this page'); return false; }
   c.on = true; return true; }
 function closeCleanOutput(){ try { coWin?.close(); } catch {} coWin = null; S.cout.on = false; }
-addEventListener('message', e => { if (e.data?.type !== 'clean-output' || e.data.event !== 'ready') return; coSend(coCfg()); ovMsgs().forEach(coSend);
-  const L = S.live; if (L?.stream && L.program) coSend({ type:'take', page:L.program, src:coSrc(L.program), kind:'fade', ms:300 }); });
+addEventListener('message', e => { if (e.data?.type !== 'clean-output' || e.data.event !== 'ready') return; coWinSend(coCfg()); ovMsgs().forEach(coWinSend);
+  const L = S.live; if (L?.stream && L.program) coWinSend({ type:'take', page:L.program, src:coSrc(L.program), kind:'fade', ms:300 }); });
 setInterval(() => { if (S.cout.on && !coLive()) { S.cout.on = false; coWin = null; if (S.page === 'live') render(); } }, 1000);
 addEventListener('keydown', e => { const L = S.live; if (S.page !== 'live' || !L || L.tab !== 'ctl' || $('#scrim').classList.contains('show')) return;
   if (e.target.closest('input,select,textarea,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1054,13 +1067,14 @@ let ovNow = { data: '', assets: '' };
 const ovMsgs = () => [JSON.parse(ovNow.assets || '{"type":"assets"}'), { type:'data', data: JSON.parse(ovNow.data || '{}') }];
 const ovFrames = () => $$('iframe').filter(f => /player\.html/.test(f.getAttribute('src') || ''));
 function ovFeed(f){ if (!ovNow.data) ovSync(); const w = f.contentWindow; if (w) ovMsgs().forEach(m => { try { w.postMessage(m, '*'); } catch {} }); }
-function ovSync(){ const d = JSON.stringify(ovData()), a = JSON.stringify(ovAssets()), msgs = [];
+function ovSync(){ const c = JSON.stringify(coCfg()); if (c !== onairCfg) { onairCfg = c; onairPost(JSON.parse(c)); }   // OBS follower: size, background, layout
+  const d = JSON.stringify(ovData()), a = JSON.stringify(ovAssets()), msgs = [];
   if (a !== ovNow.assets) { ovNow.assets = a; msgs.push(JSON.parse(a)); }
   if (d !== ovNow.data) { ovNow.data = d; msgs.push({ type:'data', data: JSON.parse(d) }); }
   if (!msgs.length) return;
   ovFrames().forEach(f => { const w = f.contentWindow; if (w) msgs.forEach(m => { try { w.postMessage(m, '*'); } catch {} }); });
   msgs.forEach(coSend); }
-setInterval(ovSync, 1000);
+setInterval(() => { ovSync(); onairCheck(); }, 1000);
 
 /* end & save */
 function openEnd(){
@@ -1206,7 +1220,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
   addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
-export { HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
+export { OBS_URL, ONAIR_ON, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
   ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, refreshDetection, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */

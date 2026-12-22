@@ -263,9 +263,11 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 | ปุ่ม scene | ภาพย่อของ scene ที่เลือกไว้ ขึ้นแถวใหม่เมื่อไม่พอ ปุ่มลัด **1–9** คลิก = โหลดเข้า Preview (ด้วย transition ที่ตั้งไว้) |
 | ปุ่ม Output | อยู่ท้ายแถว Transition เป็นบรรทัดเดียว แถวนี้ติดขอบล่างของหน้าต่าง จึงกด Output ได้ตลอด ตอนพร้อม: สีเขียวสีหลัก (`--acc` ตัวอักษรสีเข้ม) `Output ▶ <scene>` **Space** ส่ง Preview ขึ้นจอ ขณะสด: สีแดงเต็มปุ่ม (`--live` ตัวอักษรขาว จุดขาวกะพริบ) `● On air <scene> · Clear Esc` เอาลง ใช้สีแดงเฉพาะตอนออกอากาศเท่านั้น ถ้า Clean output ยังไม่เปิด จะเปิดเต็มจอให้ก่อน |
 | Transition ▾ | อยู่ล่างสุดของกล่อง Scenes ใต้ปุ่ม scene ทางซ้ายของแถว Output ที่ติดขอบล่าง เปิดขึ้นด้านบน (ทับปุ่ม scene) เพื่อไม่ให้ล้นจอ Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (ไฟล์วิดีโอ, Cut at ms) และ Length (ms) สำหรับ Fade / Fade to black / Slide |
-| Clean output ▾ | ชิป `Clean output · Window / Display 2` หรือ `Clean output off` กล่องที่เปิดขึ้น: Running / Not running, **Show as** In a window / Full screen, **Monitor** (เมื่อเต็มจอ), ขนาด · พื้นหลัง · **Change** (→ Settings), **Start clean output / Stop** |
+| Clean output ▾ | ชิป `Clean output · Window / Display 2` หรือ `Clean output off` กล่องที่เปิดขึ้น: Running / Not running, **Show as** In a window / Full screen, **Monitor** (เมื่อเต็มจอ), **OBS URL** พร้อม **Copy** (เฉพาะตอนเปิดผ่าน `server.js` ไม่มีในเวอร์ชันเว็บ), ขนาด · พื้นหลัง · **Change** (→ Settings), **Start clean output / Stop** |
 
 **Clean output** = `output.html` หน้าต่างแยก ("NREL Engine – Clean output") แสดงเฉพาะ scene ที่ขึ้นจอ ให้ OBS จับด้วย Window Capture พื้นหลังและขนาดมาจาก Settings ถ้าเบราว์เซอร์บล็อกหน้าต่าง: toast "allow pop-ups for this page"
+
+**OBS URL** = `output.html?remote=1` (เช่น `http://127.0.0.1:5600/output.html?remote=1`): ใส่ใน OBS ครั้งเดียวเป็น Browser Source ขนาดเท่า Clean output แสดง scene เดียวกับ Output ทุก TAKE และ transition โดยไม่ต้องเปิดหน้าต่าง Clean output พื้นหลังโปร่งใสเสมอ รับคำสั่งผ่าน `server.js` (`/api/onair`) จึงใช้ได้เฉพาะในเครื่องนี้ เมื่อ OBS เชื่อมต่อ (ใหม่) จะแสดง scene ที่ขึ้นจออยู่ก่อน ถ้า `server.js` รีสตาร์ต Match Controller ส่งสถานะขึ้นจอให้ใหม่ภายใน 5 วินาที Copy: toast "OBS URL copied"
 
 **แท็บ Live data** (อัปเดตทุกวินาที)
 
@@ -531,6 +533,8 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | `/api/tm/pick` | POST `{kind, title, start, ext}` | เปิดหน้าต่างเลือกไฟล์/โฟลเดอร์ของ Windows (`pick.ps1`) |
 | `/api/tm/reveal` | POST `{path}` | เปิดโฟลเดอร์ทัวร์ใน File Explorer |
 | `/api/tm/detect` | GET | สถานะ Detection Studio (scenes, profile) จาก `NREL/control/detect_status.json` |
+| `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets', …}` · GET | Match Controller → OBS: message เดียวกับที่ส่งให้หน้าต่าง Clean output GET ได้ `{boot, followers, onAir, page}` เวอร์ชันเว็บตอบ 404 |
+| `/api/onair/stream` | GET (server-sent events) | `output.html?remote=1` ต่อเข้ามา ได้ cfg, assets, data และ scene ที่ขึ้นจออยู่ (แบบ cut) ก่อน แล้วตามด้วยทุก message ใหม่ |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | ของ Overlay Studio และ player ดู INTEGRATION.md |
 
 หน้า: `/`, `/studio.html`, `/player.html` (หรือ `/player`, `/output`), `/output.html` และ `/renderer.js` มาจากไฟล์ที่ build แล้วใน `dist/` (`npm run build`) ส่วน `/asset/…`, `/project/…` และ `/tours/…` มาจากโฟลเดอร์ repo และโฟลเดอร์ทัวร์ URL ทั้งหมดเหมือนเดิมหลังย้ายไป React

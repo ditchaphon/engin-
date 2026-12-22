@@ -59,6 +59,16 @@ player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'sho
 - ส่งคลังรูปฮีโร่/ไอเทม: `f.postMessage({ type: 'assets', heroes: { profiles: [{ id: 'Default', name, entries: [{ key, label, src }] }] }, items: { entries: [...] } }, '*')`
 - `output.html` (หน้าต่าง clean output) รับ `data` และ `assets` แบบเดียวกัน แล้วส่งต่อให้ทุก scene ที่ขึ้นจอ ทั้งตอนนี้และ scene ที่ TAKE ทีหลัง
 
+## OBS Browser Source ที่ใส่ทิ้งไว้ได้ (`output.html?remote=1`)
+
+ใส่ `http://127.0.0.1:5600/output.html?remote=1` ใน OBS เป็น Browser Source ครั้งเดียว (ขนาดเท่า Clean output เช่น 1920 × 1080) หน้านี้ทำงานเหมือนหน้าต่าง Clean output แต่รับคำสั่งจาก `server.js` แทนหน้าต่างที่เปิดมัน
+
+- Match Controller ส่ง message ชุดเดียวกับหน้าต่าง Clean output (`cfg`, `take`, `clear`, `data`, `assets`) ไปที่ `POST /api/onair` ทีละอันตามลำดับ
+- หน้า `?remote=1` ต่อ `GET /api/onair/stream` (server-sent events) ได้สถานะล่าสุดก่อน (cfg, assets, data, scene ที่ขึ้นจออยู่แบบ cut) แล้วตามด้วยทุก message ใหม่ เชื่อมต่อใหม่เองถ้า server หลุด
+- พื้นหลังโปร่งใสเสมอ (Browser Source ของ OBS รองรับ alpha) ไม่มีข้อความแนะนำบนจอ
+- `server.js` รีสตาร์ต: `GET /api/onair` ให้ `boot` ใหม่ Match Controller เห็นแล้วส่งสถานะทั้งหมดให้ใหม่ (เช็กทุก 5 วินาที)
+- ใช้ได้เฉพาะในเครื่องที่รัน `server.js` เวอร์ชันเว็บ (github.io) ไม่มี server กลาง `sw.js` ตอบ 404 และเมนู Clean output ไม่แสดง OBS URL
+
 ## ข้อมูลจาก Tournament Manager (ทำแล้ว)
 
 Match Controller ส่งข้อมูลของทัวร์เข้าทุก iframe ของ `player.html` (จอพรีวิว, จอ Output, ปุ่ม scene) และหน้าต่าง clean output เอง

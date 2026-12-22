@@ -262,9 +262,11 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 | Scene buttons | Thumbnail per selected scene, wrapping onto more rows when they don't fit, keys **1–9**; click = load into Preview (with the chosen transition) |
 | Output button | On the Transition row (right end), one line. That row is pinned to the bottom of the window, so Output is always in reach. Ready: accent green (`--acc`, dark text) `Output ▶ <scene>` **Space** puts Preview on air. On air: solid red (`--live`, white text, pulsing white dot) `● On air <scene> · Clear Esc` takes it off. Red is used only while on air. If Clean output isn't running, it opens full screen first |
 | Transition ▾ | At the bottom of the Scenes box, under the scene buttons, on the left of the pinned Output row. Opens upward (over the scene buttons) so it stays on screen. Style: Cut · Fade · Fade to black · Slide (From ← ↑ ↓ →) · Stinger (Video file, Cut at ms). Length in ms for Fade / Fade to black / Slide |
-| Clean output ▾ | Chip `Clean output · Window / Display 2` or `Clean output off`. Popover: Running / Not running, **Show as** In a window / Full screen, **Monitor** (full screen), size · background · **Change** (→ Settings), **Start clean output / Stop** |
+| Clean output ▾ | Chip `Clean output · Window / Display 2` or `Clean output off`. Popover: Running / Not running, **Show as** In a window / Full screen, **Monitor** (full screen), **OBS URL** with **Copy** (only when served by `server.js`, not in the web version), size · background · **Change** (→ Settings), **Start clean output / Stop** |
 
 **Clean output** = `output.html`, a separate window ("NREL Engine – Clean output") that shows only the on-air scene for OBS Window Capture. Background and size come from Settings. If the browser blocks the window: toast "allow pop-ups for this page".
+
+**OBS URL** = `output.html?remote=1` (e.g. `http://127.0.0.1:5600/output.html?remote=1`): add it to OBS once as a Browser Source at the Clean output size. It shows the same scenes as Output, with every TAKE and transition, without the Clean output window being open, and its background is always see-through. It gets the messages through `server.js` (`/api/onair`), so it works on this computer only. When OBS (re)connects it first shows what is on air; when `server.js` restarts, the Match Controller sends the on-air state again within 5 seconds. Copy: toast "OBS URL copied".
 
 **Live data tab** (refreshes every second)
 
@@ -530,6 +532,8 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | `/api/tm/pick` | POST `{kind, title, start, ext}` | Opens the Windows file/folder picker (`pick.ps1`) |
 | `/api/tm/reveal` | POST `{path}` | Opens the tournament folder in File Explorer |
 | `/api/tm/detect` | GET | Detection Studio status (scenes, profile) from `NREL/control/detect_status.json` |
+| `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets', …}` · GET | Match Controller → OBS: the same messages as the Clean output window; GET gives `{boot, followers, onAir, page}`. The web version answers 404 |
+| `/api/onair/stream` | GET (server-sent events) | Followed by `output.html?remote=1`; replays cfg, assets, data and the scene on air (as a cut), then every new message |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | Used by Overlay Studio and the player; see [INTEGRATION.md](docs/INTEGRATION.md) |
 
 Pages: `/`, `/studio.html`, `/player.html` (also `/player`, `/output`), `/output.html` and `/renderer.js` come from the build in `dist/` (`npm run build`); `/asset/…`, `/project/…` and `/tours/…` come from the repo and tournament folders. The URLs did not change with the move to React.

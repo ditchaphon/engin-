@@ -458,6 +458,7 @@ h2 .mst{font-size:12px;margin-left:4px}
 .co-h{display:flex;align-items:center;justify-content:space-between}.co-h b{font-size:15px}
 .co-st{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:4px;background:#333;color:var(--mute)}.co-st.on{background:#d7ff6a22;color:var(--acc)}
 .co-p{margin:-6px 0 0;font-size:12px}
+.co-obs{display:flex;flex-direction:column;gap:12px;padding-top:12px;border-top:1px solid #333}.co-obs .field{flex:1;min-width:0;font-size:12px}
 .copop select.field{flex:1;min-width:0}.copop .txl{white-space:nowrap;min-width:70px}
 .co-f{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid #333}.co-f .sub{font-size:12px}.co-f .btn.txt{padding:0;height:auto;font-size:12px}
 .setbox{max-width:860px}

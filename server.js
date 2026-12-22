@@ -96,6 +96,13 @@ function heroFolders() {
     pick: path.join(asset, 'Detection asset', 'Pick 45x45'), ban: path.join(asset, 'Detection asset', 'Ban 30x30'),
     item: client ? path.join(client, 'rovdetect', 'Item') : '' };
 }
+// On-air relay for output.html?remote=1 (an OBS Browser Source that stays in OBS): the Match Controller posts here the
+// same messages it sends to the clean output window (cfg, take, clear, data, assets); followers get them as server-sent
+// events. A follower that connects late (OBS started after the game) first gets the latest state.
+const ONAIR = { cfg: null, assets: null, data: null, take: null }, FOLLOWERS = new Set(), ONAIR_TYPES = ['cfg', 'take', 'clear', 'data', 'assets'];
+let onairSeq = 0; const BOOT = Date.now().toString(36);   // a restart empties ONAIR; the Match Controller sees a new BOOT and sends it again
+const sse = (r, m) => r.write(`id: ${++onairSeq}\ndata: ${JSON.stringify(m)}\n\n`);
+setInterval(() => { for (const r of FOLLOWERS) r.write(': keep-alive\n\n'); }, 15000).unref();
 // Only browser pages from this machine may write.
 const localOrigin = req => { const o = req.headers.origin; return !o || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(o); };
 
@@ -195,6 +202,22 @@ async function api(req, res, url) {
       const f = path.join(TOURS, d.name, 'project.json'); let st = null; try { st = fs.statSync(f); } catch {}
       return { id: d.name, saved: !!st, modified: st ? st.mtime.toISOString() : null }; }); } catch {}
     return json(res, 200, { dir: TOURS, tours: list });
+  }
+
+  if (route === 'onair/stream' && req.method === 'GET') {   // output.html?remote=1 follows the Match Controller
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'Access-Control-Allow-Origin': '*' });
+    res.write('retry: 1000\n\n');
+    for (const k of ['cfg', 'assets', 'data']) if (ONAIR[k]) sse(res, ONAIR[k]);
+    if (ONAIR.take) sse(res, { ...ONAIR.take, kind: 'cut' });   // what is on air now, without replaying its transition
+    FOLLOWERS.add(res); req.on('close', () => FOLLOWERS.delete(res)); return;
+  }
+  if (route === 'onair') {
+    if (req.method === 'GET') return json(res, 200, { boot: BOOT, followers: FOLLOWERS.size, onAir: !!ONAIR.take, page: ONAIR.take ? ONAIR.take.page : null });
+    if (req.method === 'POST') { const m = JSON.parse((await body(req)).toString('utf8') || '{}');
+      if (!m || !ONAIR_TYPES.includes(m.type)) return json(res, 400, { error: 'Unknown on-air message.' });
+      if (m.type === 'clear') ONAIR.take = null; else ONAIR[m.type] = m;
+      for (const r of FOLLOWERS) sse(r, m);
+      return json(res, 200, { ok: true, followers: FOLLOWERS.size }); }
   }
 
   if (route === 'snapshot') {           // ROV Detect live file (or a chosen path)
@@ -297,6 +320,7 @@ http.createServer(async (req, res) => {
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`ROV Overlay Studio: http://127.0.0.1:${PORT}/`);
   console.log(`Player (for the main system): http://127.0.0.1:${PORT}/player.html?data=/api/snapshot`);
+  console.log(`OBS Browser Source (follows the Match Controller): http://127.0.0.1:${PORT}/output.html?remote=1`);
   console.log(`Reading ROV Detect live file: ${DEFAULT_SNAPSHOT}`);
   console.log(`Tour projects: ${TOURS}  (open http://127.0.0.1:${PORT}/?tour=<id>)`);
 });

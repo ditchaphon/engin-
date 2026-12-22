@@ -180,6 +180,7 @@ async function api(rel, url, request) {
     if (m === 'PUT') { await putFile(k, await request.blob()); return json(200, { ok: true, path: k }); }
     if (m === 'DELETE') { await delFile(k); return json(200, { ok: true }); }
   }
+  if (route === 'onair' || route === 'onair/stream') return json(404, { error: 'An OBS Browser Source that follows the Match Controller needs the desktop version (server.js).' });
   if (route === 'snapshot') return json(404, { error: 'No live game data in the web version: Detection Studio runs on the desktop.' });
   if (route === 'ffmpeg') return json(200, { ok: false, path: '' });
   if (route === 'convert') return json(400, { error: 'Converting MOV needs the desktop version (start-studio.bat). Use a WebM video in the web version.' });

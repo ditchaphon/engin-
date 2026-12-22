@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'rea
 import { S, lib, useS, type Live as LiveState } from '../store';
 import {
   go, render, toast, ser, score, team, nextN, openSeries, startGame, openImportScenes, refreshScenes, mmss,
-  endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput,
+  endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, CO_BG, DISPLAYS, coLive, coWhere, openCleanOutput, closeCleanOutput, OBS_URL, ONAIR_ON,
   clearAir, goAir, runTx, refreshDetection, snapBans, snapWinner, slotName, sideOf, mockSnap, ROLES, roleL, takeFrame, parkFrame,
 } from '../legacy.js';
 import { niceDate } from '../util';
@@ -66,6 +66,11 @@ function CleanOutputChip({ L }: { L: L }) {
       <p className="sub co-p">The window with only the scene, for OBS to capture (Window Capture).</p>
       <div className="txr"><span className="txl">Show as</span><div className="seg"><button data-com="window" className={c.mode === 'window' ? 'on' : ''} onClick={() => { c.mode = 'window'; render(); }}>In a window</button><button data-com="full" className={c.mode === 'full' ? 'on' : ''} onClick={() => { c.mode = 'full'; render(); }}>Full screen</button></div></div>
       {c.mode === 'full' ? <div className="txr"><span className="txl">Monitor</span><select className="field" id="coDisp" value={c.display} onChange={e => { c.display = +e.target.value; render(); }}>{(DISPLAYS as string[]).map((d, i) => <option key={i} value={i}>{d}</option>)}</select></div> : null}
+      {ONAIR_ON ? <div className="co-obs">
+        <div className="txr"><span className="txl">OBS URL</span><input className="field sm" id="coUrl" readOnly value={OBS_URL()} onFocus={e => e.currentTarget.select()} aria-label="OBS Browser Source URL" />
+          <button className="btn ghost sm" id="coCopy" onClick={() => navigator.clipboard.writeText(OBS_URL()).then(() => toast('OBS URL copied'), () => toast('Could not copy – select the URL and copy it'))}>Copy</button></div>
+        <p className="sub co-p">{`Or add this URL to OBS as a Browser Source (${c.w} × ${c.h}). It follows Output here, has a see-through background and can stay in OBS.`}</p>
+      </div> : null}
       <div className="co-f"><span className="sub">{`${c.w + ' × ' + c.h} · ${(CO_BG as string[][]).find(b => b[0] === c.bg)![1]} background · `}<button className="btn txt" id="coSet" onClick={() => { L.coOpen = false; go('settings'); }}>Change</button></span>
         <button className={`btn ${c.on ? 'ghost' : 'pri'} sm`} id="coRun" onClick={run}>{c.on ? 'Stop' : 'Start clean output'}</button></div>
     </div> : null}</span>;

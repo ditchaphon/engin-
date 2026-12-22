@@ -3,6 +3,14 @@
 What changed in the prototype, newest first. Each entry says what to build differently in the real app.
 Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are in [UX-REVIEW.md](UX-REVIEW.md) (item numbers in brackets).
 
+## 2026-12-22
+
+### OBS Browser Source URL (SYSTEM-DOC 4 Match Controller, 8; docs/INTEGRATION.md)
+- **`output.html?remote=1` can stay in OBS as a Browser Source.** It shows the same scenes as Output (every TAKE, transition and clear) without the Clean output window being open, with a see-through background. The Clean output popover shows the URL with **Copy** when the app runs on `server.js`. (58)
+- **New routes in `server.js`**: `POST /api/onair` (the Match Controller sends the Clean output messages there too), `GET /api/onair` (`{boot, followers, onAir, page}`) and `GET /api/onair/stream` (server-sent events with the current state first). `sw.js` answers 404: the web version has no server to pass messages to OBS.
+- When OBS connects late it gets what is on air; when `server.js` restarts, the Match Controller sends the on-air state again within 5 seconds.
+- Real app: the same relay, or a local WebSocket, between the controller and the OBS page.
+
 ## 2026-12-21
 
 ### Tournament data on the overlays (SYSTEM-DOC 12.7, docs/INTEGRATION.md)
