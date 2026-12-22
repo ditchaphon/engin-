@@ -5,6 +5,12 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Detection Asset is linked to ROV Detect (SYSTEM-DOC 4.6, 8) (79)
+- The page reads ROV Detect's asset groups from `config/<profile>.json` with the real pictures in each group's folders, and writes every change back (name, ID, type, compare size, empty-slot names, folders), keeping scenes, regions and settings. The profile picker lists ROV Detect's profile files.
+- + Add pictures writes into the group's capture folder; deleting a picture moves it to ROV Detect's `backup/`. The profile file is copied to `backup/` before the first change of a run.
+- Without ROV Detect (web version, a developer machine) a "ROV Detect not found" chip says the sample bundles are not saved. `ROV_DETECT` points the server at the folder.
+- New API `/api/tm/detassets` and `/api/tm/detpic` in `server.js`; `sw.js` answers that there is no ROV Detect.
+
 ### Overlays Asset is saved to disk (SYSTEM-DOC 4.7, 8) (78)
 - Every change on the Overlays Asset page (pictures, videos, names, Detected as, new / renamed / duplicated / deleted bundles, Import) is written to `Documents/NREL Tournaments/Overlay assets/<profile>.json`, one file per Overlay Studio profile, so it is still there after reload. Before, "Saved ✓" showed but everything was lost on reload.
 - Switching the Overlay Studio profile shows that profile's bundles; a profile never saved starts from the pictures that ship with the app.

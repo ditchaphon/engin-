@@ -1,11 +1,11 @@
 // Detection asset: picture bundles that Detection compares against (SYSTEM-DOC 4.6). It was PAGES.detasset.
 import type { MouseEvent } from 'react';
 import { S, useS } from '../store';
-import { DET_GROUPS, dupesOf, shortFolder, flashSaved, render, toast, pop, confirmBox, esc, choosePath, pickImage } from '../legacy.js';
+import { DET_GROUPS, DET_ROOT, detSave, detAddPic, detDelPic, dupesOf, shortFolder, render, toast, pop, confirmBox, esc, choosePath, pickImage } from '../legacy.js';
 import { Options, SyncInput, objKey } from '../ui';
 import { ProfileBar } from './AssetBar';
 
-interface Pic { name: string; src: string; folder: string }
+interface Pic { name: string; src: string; folder: string; file?: string }
 interface Group { name: string; id: string; type: string; size: string; empty: string; folders: string[]; pics: Pic[]; [k: string]: unknown }
 
 export function DetAssetPage() {
@@ -15,20 +15,22 @@ export function DetAssetPage() {
   const dup: Map<number, string> = g.type === 'pictures' ? dupesOf(g.pics) : new Map();
   const shown = g.pics.map((p, i) => [p, i] as const).filter(([p]) => (!flt || p.folder === flt) && (!q || p.name.toLowerCase().includes(q)) && (!u.picDup || dup.has(g.pics.indexOf(p))));
   const cnt = (f: string) => g.pics.filter(p => p.folder === f).length;
-  const saved = () => flashSaved();
+  const saved = () => detSave(), real = !!DET_ROOT;
   const more = (e: MouseEvent<HTMLButtonElement>, i: number) => { e.stopPropagation(); const x = groups[i]!;
-    pop(e.currentTarget, [{ label: 'Duplicate bundle', run: () => { groups.splice(i + 1, 0, { ...x, name: x.name + ' copy', id: x.id + '_copy', folders: [...x.folders], pics: x.pics.map(p => ({ ...p })) }); u.assetSel = i + 1; render(); toast('Bundle duplicated'); } },
-      { label: 'Delete bundle', danger: true, sep: true, run: () => confirmBox('Delete bundle?', `<b>${esc(x.name)}</b> and its settings leave the profile. Picture files stay on disk.`, 'Delete', () => { groups.splice(i, 1); u.assetSel = 0; render(); toast('Bundle deleted'); }) }]); };
+    pop(e.currentTarget, [{ label: 'Duplicate bundle', run: () => { groups.splice(i + 1, 0, { ...x, name: x.name + ' copy', id: x.id + '_copy', folders: [...x.folders], pics: x.pics.map(p => ({ ...p })) }); u.assetSel = i + 1; render(); saved(); toast('Bundle duplicated'); } },
+      { label: 'Delete bundle', danger: true, sep: true, run: () => confirmBox('Delete bundle?', `<b>${esc(x.name)}</b> and its settings leave the profile. Picture files stay on disk.`, 'Delete', () => { groups.splice(i, 1); u.assetSel = 0; render(); saved(); toast('Bundle deleted'); }) }]); };
   const setG = (k: string) => (e: { target: { value: string } }) => { g[k] = e.target.value; render(); saved(); };
   const gk = objKey(g);
   const tabs = groups.map((x, i) => <div key={objKey(x)} className={`aopt-w ${i === u.assetSel ? 'on' : ''}`}><button className={`aopt ${i === u.assetSel ? 'on' : ''}`} data-ag={i} onClick={() => { u.assetSel = i; u.picFolder = ''; u.picQ = ''; u.picDup = false; render(); }}>{x.name}<small>{x.pics.length}</small></button><button className="aopt-m" data-agm={i} aria-label={`More for ${x.name}`} aria-haspopup="menu" onClick={e => more(e, i)}>···</button></div>);
   const addFolder = async () => { const pth = await choosePath({ kind: 'folder', title: 'Add a picture folder', hint: 'Every picture inside becomes a name Detection can find. The file name is the name.' }); if (!pth) return; g.folders.push(pth); render(); saved(); };
   const rmFolder = (i: number) => { const f = g.folders[i]!; confirmBox('Remove folder?', `<b>${esc(f)}</b> is no longer read for this bundle. Its files stay on disk.`, 'Remove', () => { g.folders.splice(i, 1); g.pics = g.pics.filter(p => p.folder !== f); render(); saved(); }); };
-  const addPic = () => pickImage((url: string, name: string) => { g.pics.push({ name: name.replace(/\.[^.]+$/, ''), src: url, folder: flt || g.folders[0] || '' }); render(); saved(); toast('Picture copied into the bundle'); });
-  const delPic = (i: number) => confirmBox('Delete picture?', `<b>${esc(g.pics[i]!.name)}</b> is deleted from the bundle folder.`, 'Delete', () => { g.pics.splice(i, 1); render(); saved(); });
-  const newBundle = () => { groups.push({ name: 'New bundle', id: 'bundle' + groups.length, type: 'pictures', size: '32 × 32', empty: '', folders: [], pics: [] }); u.assetSel = groups.length - 1; render(); };
+  const addPic = () => pickImage((url: string, name: string) => detAddPic(g, url, name.replace(/\.[^.]+$/, '')));
+  const delPic = (i: number) => confirmBox('Delete picture?', `<b>${esc(g.pics[i]!.name)}</b> is deleted from the bundle folder${real ? '. A copy goes to ROV Detect’s backup folder' : ''}.`, 'Delete', () => detDelPic(g, i));
+  const newBundle = () => { let n = groups.length; while (groups.some(x => x.id === 'bundle' + n)) n++; groups.push({ name: 'New bundle', id: 'bundle' + n, type: 'pictures', size: '32 × 32', empty: '', folders: [], pics: [] }); u.assetSel = groups.length - 1; render(); saved(); };
   return <>
     <h2>Detection asset</h2>
+    {real ? <p className="sub" id="detSrc" title={DET_ROOT}>{`ROV Detect · ${DET_ROOT}. Changes are saved into its profile; reopen the profile in ROV Detect to use them.`}</p>
+      : <p className="sub" id="detSrc"><span className="chip warn"><i />ROV Detect not found</span>{' Sample bundles. Changes are not saved. Set ROV_DETECT to the ROV Detect folder (the one with config and rovdetect.exe).'}</p>}
     <ProfileBar kind="det" tabs={tabs} newId="agNew" onNew={newBundle} />
     <div className="assets">
       <div className="grid">

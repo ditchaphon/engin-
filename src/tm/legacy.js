@@ -218,7 +218,8 @@ addEventListener('storage', e => { if (S.tour && e.key === 'rovStudio.project:' 
   if (S.page === 'live') render(); toast('Scenes updated from Overlay Studio'); } });
 
 function render(){
-  if (ovReady) ovUse(S.tour?.ovProfile || 'Default');   // the tournament's Overlay Studio profile picks the Overlays Asset bundles
+  if (ovReady) ovUse(S.tour?.ovProfile || 'Default');
+  if (DET_ROOT && !detBusy && S.tour && detLoaded !== detCur()) detLoad(detCur());   // the tournament's Detection profile picks ROV Detect's config file   // the tournament's Overlay Studio profile picks the Overlays Asset bundles
   if (S.tour && S.page === 'live') prepLive();
   bump();   // React draws the shell and the page (pages/)
   wireFind();
@@ -842,6 +843,36 @@ function ovUse(p){ if (p === ovProfileNow) return; ovProfileNow = p;
 const ovDirty = () => !!ovProfileNow && JSON.stringify(OV_BUNDLES) !== ovSavedJ[ovProfileNow];
 async function ovLoadAll(){ await Promise.all(OV_PROFILES.map(async p => { try { const r = await fetch('api/tm/ovassets?profile=' + encodeURIComponent(p), { cache:'no-store' });
   if (!r.ok) return; const j = await r.json(); if (Array.isArray(j.bundles)) { OV_STORE[p] = j.bundles; ovSavedJ[p] = JSON.stringify(j.bundles); } } catch {} })); }
+/* Detection asset = ROV Detect's asset groups (config/<profile>.json, api/tm/detassets, SYSTEM-DOC 4.6 and 8).
+   Without ROV Detect (web version, a developer machine) the page keeps the sample bundles from buildAssets() and saves nothing. */
+let DET_ROOT = '', detLoaded = '', detSaveT = 0, detSig = '', detBusy = false;
+const detCur = () => S.tour?.detProfile || DET_PROFILES[0];
+const detPicUrl = (prof, g, f) => `api/tm/detpic?profile=${encodeURIComponent(prof)}&group=${encodeURIComponent(g)}&f=${encodeURIComponent(f)}`;
+function detFrom(g, prof){ const glyph = g.kind === 'glyphs';
+  return { name: g.name || g.id, id: g.id, type: glyph ? 'digit font' : 'pictures', size: `${g.size} × ${g.size}`, empty: (g.empty_names || []).join(', '), folders: [...(g.dirs || [])],
+    recursive: !!g.recursive, capture_dir: g.capture_dir || '', saved: true,
+    pics: (g.pics || []).map(p => { const b = p.file.split(/[\\/]/).pop().replace(/\.[^.]+$/, ''); return { name: glyph ? b.split('_')[0] : b, src: detPicUrl(prof, g.id, p.file), folder: p.folder, file: p.file }; }) }; }
+const detTo = g => ({ id: String(g.id || '').trim(), name: g.name, kind: g.type === 'digit font' ? 'glyphs' : 'image', dirs: [...g.folders], recursive: !!g.recursive,
+  capture_dir: g.capture_dir || '../refs/' + String(g.id || '').trim(), size: parseInt(String(g.size), 10) || 32, empty_names: String(g.empty || '').split(',').map(x => x.trim()).filter(Boolean) });
+async function detLoad(prof, quiet){ detBusy = true;
+  try { const j = await fetch('api/tm/detassets?profile=' + encodeURIComponent(prof || ''), { cache:'no-store' }).then(r => r.json());
+    if (!j.root) { DET_ROOT = ''; return; }
+    DET_ROOT = j.root; detSig = JSON.stringify(j.groups.map(g => [g.id, g.dirs || [], !!g.recursive])); if (j.profiles?.length) DET_PROFILES = j.profiles; detLoaded = j.profile; DET_GROUPS = j.groups.map(g => detFrom(g, j.profile)); }
+  catch (e) { toast('Could not read ROV Detect’s asset groups: ' + e.message); }
+  finally { detBusy = false; } if (!quiet) render(); }
+/** every change on the Detection asset page: write the groups into ROV Detect's profile; a changed folder list re-reads the pictures */
+function detSave(){ if (!DET_ROOT) return showSaved(); clearTimeout(detSaveT);
+  detSaveT = setTimeout(async () => { const prof = detLoaded, sig = JSON.stringify(DET_GROUPS.map(g => [g.id, g.folders, g.recursive]));
+    try { const r = await fetch('api/tm/detassets?profile=' + encodeURIComponent(prof), { method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ groups: DET_GROUPS.map(detTo) }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
+      DET_GROUPS.forEach(g => { g.saved = true; }); showSaved(); if (sig !== detSig) { detSig = sig; detLoad(prof); } }
+    catch (e) { toast(`Not saved to ROV Detect: ${e.message}`); } }, 300); }
+async function detAddPic(g, data, name){ if (!DET_ROOT) { g.pics.push({ name, src: data, folder: g.folders[0] || '' }); render(); showSaved(); return toast('Picture added (sample only, ROV Detect not found)'); }
+  const r = await fetch(`api/tm/detpic?profile=${encodeURIComponent(detLoaded)}&group=${encodeURIComponent(g.id)}`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ name, data }) }).catch(e => ({ ok:false, json: async () => ({ error: e.message }) }));
+  if (!r.ok) return toast('Picture not added: ' + ((await r.json().catch(() => ({}))).error || r.status)); toast('Picture copied into the bundle'); detLoad(detLoaded); }
+async function detDelPic(g, i){ const p = g.pics[i]; if (!DET_ROOT || !p.file) { g.pics.splice(i, 1); render(); return showSaved(); }
+  const r = await fetch(detPicUrl(detLoaded, g.id, p.file), { method:'DELETE' }).catch(e => ({ ok:false, json: async () => ({ error: e.message }) }));
+  if (!r.ok) return toast('Picture not deleted: ' + ((await r.json().catch(() => ({}))).error || r.status)); toast('Picture deleted (a copy is in ROV Detect’s backup folder)'); detLoad(detLoaded); }
 function ovPersist(){ clearTimeout(ovSaveT); ovSaveT = setTimeout(async () => { const p = ovProfileNow, j = JSON.stringify(OV_BUNDLES);
   try { const r = await fetch('api/tm/ovassets?profile=' + encodeURIComponent(p), { method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ bundles: JSON.parse(j) }) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
@@ -1264,6 +1295,7 @@ async function loadReal(){
       if (det.project) S.detOpen = baseName(det.project);
       if (det.asset_groups?.length) S.detGroups = det.asset_groups;
     }
+    await detLoad(S.tour?.detProfile || '', true);
     const tm = await fetch('api/tm/tours').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     S.tours = tm.tours.filter(t => t.ok).map(mapTour);
   } catch (e) { S.loadError = e.message; }
@@ -1275,7 +1307,7 @@ Object.assign(lib, { go, render, toast, confirmBox, pop, closePop, popAnchor: ()
   addExisting, allTours, goBack, openOverlay, needDetect, esc, closeModal });
 Object.assign(window, { go, closeModal });
 // used by the React pages (pages/*.tsx, ui.tsx)
-export { OBS_URL, ONAIR_ON, txOf, txFor, setTxScene, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
+export { DET_ROOT, detSave, detAddPic, detDelPic, OBS_URL, ONAIR_ON, txOf, txFor, setTxScene, detState, detQuiet, HERO_PIC, ITEM_PIC, normName, picUrl, team, ROLES, roleL, D, go, matchKey, setupGame, toast,
   ser, score, finished, nextN, teamStats, playerStats, heroStats, pct, HERO_COLS, nextMatch, exportDashboard, filteredGames, dmy, xlsx, HEROES, ITEMS, SPELLS, ENCH, openTeamImport, NEW_TEAM, SQUADS, sortSquad, PHOTO_HINT, teamDirty, teamAbbr, pickImage, cropPhoto, takeFrame, parkFrame, openSeries, startGame, openImportScenes, refreshScenes, mmss, endReady, openEnd, markScene, DET_SCENES, DET_SCENE_IDS, SCENE_TX, coLive, coWhere, DISPLAYS, openCleanOutput, closeCleanOutput, clearAir, goAir, runTx, snapBans, snapWinner, slotName, sideOf, mockSnap, DET_GROUPS, OV_BUNDLES, DET_PROFILES, OV_PROFILES, dupesOf, shortFolder, flashSaved, choosePath, clipName, videoPicker, videoPreview, openOvImport, playedOf, gamesOf, openManual, pop, editMatch, render, confirmBox, gameLabel, esc, CO_BG, SIMS, coSend, coCfg, setSim };
 
 /** main.tsx calls this once the React shell is in the page. */

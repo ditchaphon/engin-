@@ -165,6 +165,7 @@ async function api(rel, url, request) {
       if (!o || !Array.isArray(o.bundles)) return json(400, { error: 'bundles must be a list.' });
       await setKV('ovassets:' + p, { format: 'nrel-overlay-assets', version: 1, profile: p, saved: new Date().toISOString(), bundles: o.bundles }); return json(200, { ok: true, path: 'This browser' }); }
   }
+  if (route === 'tm/detassets') return json(200, { root: null, profiles: [], groups: null });   // ROV Detect is a desktop program: the page keeps its sample bundles
   if (route === 'tm/detect') return json(404, { error: 'Detection Studio runs on the desktop only.' });
   if (route === 'tm/pick' || route === 'tm/reveal') return json(501, { error: 'Handled by the page in the web version.' });
 

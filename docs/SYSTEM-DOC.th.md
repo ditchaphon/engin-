@@ -289,6 +289,12 @@ Tournaments (หน้าแรก, ไม่มี sidebar)
 
 รูปที่ Detect ใช้เทียบ แบ่งเป็น bundle (เช่น Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18)
 
+**เชื่อมกับ ROV Detect**: bundle คือ asset groups ของ ROV Detect ใน `config/<profile>.json` (`asset_groups`) และตัวเลือก Detection profile แสดงไฟล์ profile ใน `config/` (ไม่รวม `roster.json` / `capture.json`)
+- หาโฟลเดอร์ ROV Detect (โฟลเดอร์ที่มี `config/project.json`) จาก `ROV_DETECT` ถ้าไม่มีใช้ project ที่ Detection Studio รายงานล่าสุด ถ้าไม่มีอีกใช้ `rovdetect/` ในโฟลเดอร์ NREL Engine client บรรทัดใต้หัวข้อแสดงโฟลเดอร์ ถ้าไม่เจอจะมีชิป **ROV Detect not found** บอกว่าแสดง bundle ตัวอย่างและไม่บันทึก (เว็บเวอร์ชันเป็นแบบนี้เสมอ)
+- ทุกการแก้เขียนลง profile นั้นทันที (Saved ✓): ชื่อ, ID, ชนิด (`image` / `glyphs`), compare size, ชื่อช่องว่าง, โฟลเดอร์ scene, region และ settings ในไฟล์คงเดิม ก่อนแก้ครั้งแรกของแต่ละรอบที่เปิดเซิร์ฟเวอร์ จะ copy ไฟล์ไว้ที่ `backup/<วันเวลา>/config/`
+- รูปคือไฟล์รูปในโฟลเดอร์ของ bundle (รวมโฟลเดอร์ย่อยถ้า group เป็น recursive) **+ Add pictures** เขียนรูปลงโฟลเดอร์ capture ของ group (`capture_dir`) การลบรูปจะย้ายไฟล์ไปที่ `backup/<วันเวลา>/deleted/`
+- ROV Detect อ่าน profile ตอนเปิด ต้องเปิด profile ใหม่ใน ROV Detect ถึงจะใช้ค่าที่แก้
+
 - แถบบน (กรอบเดียว): ตัวเลือก **Detection profile** | แท็บ bundle เรียงแถวเดียว (ชื่อ, จำนวนรูป, `···` Duplicate bundle / Delete bundle — ถามยืนยัน ไฟล์รูปยังอยู่บนดิสก์) | **+ New bundle** ส่วนตั้งค่าและรูปของ bundle อยู่ด้านล่างเต็มความกว้าง
 - กล่อง bundle: **Bundle name**, "Saved ✓" (บันทึกทันที)
 - **Advanced** (พับไว้ แสดงสรุป `id · type · size`)
@@ -536,6 +542,8 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | `/api/tm/reveal` | POST `{path}` | เปิดโฟลเดอร์ทัวร์ใน File Explorer |
 | `/api/tm/detect` | GET | สถานะ Detection Studio (scenes, profile) จาก `NREL/control/detect_status.json` |
 | `/api/tm/ovassets?profile=` | GET / PUT | bundle ของ Overlays Asset ของ Overlay Studio profile หนึ่ง (4.7) GET → `{format:'nrel-overlay-assets', version:1, profile, saved, bundles}` หรือ `{profile, bundles:null}` ถ้ายังไม่เคยบันทึก PUT `{bundles}` เขียนไฟล์ ชื่อ profile ใช้ A–Z a–z 0–9 เว้นวรรค _ . - |
+| `/api/tm/detassets?profile=` | GET / PUT | Detection asset = asset groups ของ ROV Detect (4.6) GET → `{root, profile, profiles, groups:[{id, name, kind, dirs, recursive, capture_dir, size, empty_names, pics:[{file, folder}]}]}` หรือ `{root:null}` ถ้าไม่มี ROV Detect (`sw.js` เป็นแบบนี้เสมอ) PUT `{groups}` เขียน `asset_groups` ลง `config/<profile>` ส่วนอื่นของไฟล์คงเดิม |
+| `/api/tm/detpic?profile=&group=` | GET / POST / DELETE | รูปหนึ่งรูปของ group: GET `&f=` แสดงรูป, POST `{name, data}` (data URL PNG/JPG/WebP) เพิ่มลง `capture_dir` (409 ถ้าชื่อซ้ำ), DELETE `&f=` ย้ายไป `backup/` ใช้ได้เฉพาะไฟล์ในโฟลเดอร์ของ group |
 | `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets', …}` · GET | Match Controller → OBS: message เดียวกับที่ส่งให้หน้าต่าง Clean output GET ได้ `{boot, followers, onAir, page}` เวอร์ชันเว็บตอบ 404 |
 | `/api/onair/stream` | GET (server-sent events) | `output.html?remote=1` ต่อเข้ามา ได้ cfg, assets, data และ scene ที่ขึ้นจออยู่ (แบบ cut) ก่อน แล้วตามด้วยทุก message ใหม่ |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | ของ Overlay Studio และ player ดู INTEGRATION.md |
@@ -600,7 +608,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | --- | --- |
 | ชื่อเรียกใน Overlay Studio ("Templates") | **ตัดสินใจแล้ว**: ใช้ชื่อเดิม |
 | `+ Video` ในทุกแถวของ Overlays Asset | **ตัดสินใจแล้ว**: แสดงตลอด (จาง สว่างเมื่อชี้) |
-| Detection Studio | **ตัดสินใจแล้ว**: ยังไม่อยู่ในงานออกแบบนี้ |
+| Detection Studio | **ตัดสินใจแล้ว**: ยังไม่อยู่ในงานออกแบบนี้ เชื่อมเฉพาะ asset groups (4.6) |
 | หน้าจอแคบ (< ~600 px) | ตาราง Overlays เลื่อนแนวนอนเล็กน้อย, "Saved ✓" ทับป้ายชนิด bundle (ยอมรับได้สำหรับเดสก์ท็อป) |
 | `Ban.png` ในโฟลเดอร์ไอคอน | ถูกเสนอเป็นฮีโร่ใหม่ตอน import ผู้ใช้ต้องเลือก Skip เอง |
 | ทดสอบบนแท็บเล็ตและทดสอบกับผู้ใช้จริง | ยังไม่ได้ทำ (ดู [UX-REVIEW.md](UX-REVIEW.md)) |

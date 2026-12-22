@@ -288,6 +288,12 @@ Two states: **Create game** (no game running) and **Live** (a game is running).
 
 Pictures Detect compares against, organized in bundles (e.g. Ban 30x30, Pick 45x45, Items 32x32, Digits 12x18).
 
+**Linked to ROV Detect**: the bundles are ROV Detect's asset groups in `config/<profile>.json` (`asset_groups`), and the Detection profile picker lists the profile files in `config/` (not `roster.json` / `capture.json`).
+- ROV Detect's folder (the one with `config/project.json`) is found from `ROV_DETECT`, else the project Detection Studio last reported, else `rovdetect/` in the NREL Engine client folder. The line under the title shows the folder; without it a **ROV Detect not found** chip says the page shows sample bundles and saves nothing (always so in the web version)
+- Every change is written into that profile at once (Saved ✓): name, ID, type (`image` / `glyphs`), compare size, empty-slot names, folders. Scenes, regions and settings in the file are kept. Before the first change of a run, the file is copied to `backup/<date-time>/config/`
+- Pictures are the image files in the bundle's folders (subfolders too when the group is recursive). **+ Add pictures** writes the picture into the group's capture folder (`capture_dir`); deleting moves the file to `backup/<date-time>/deleted/`
+- ROV Detect reads its profile when it opens it: reopen the profile in ROV Detect to use the changes
+
 - Top bar (one box): **Detection profile** picker | bundle tabs in a row (name, picture count, `···` Duplicate bundle / Delete bundle — confirm: picture files stay on disk) | **+ New bundle**. The bundle's settings and pictures fill the width below
 - Bundle box: **Bundle name**, "Saved ✓" (saves immediately)
 - **Advanced** (collapsed, summary shows `id · type · size`)
@@ -535,6 +541,8 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | `/api/tm/reveal` | POST `{path}` | Opens the tournament folder in File Explorer |
 | `/api/tm/detect` | GET | Detection Studio status (scenes, profile) from `NREL/control/detect_status.json` |
 | `/api/tm/ovassets?profile=` | GET / PUT | Overlays Asset bundles of one Overlay Studio profile (4.7). GET → `{format:'nrel-overlay-assets', version:1, profile, saved, bundles}`, or `{profile, bundles:null}` when never saved. PUT `{bundles}` writes the file. Profile names: A–Z a–z 0–9 space _ . - |
+| `/api/tm/detassets?profile=` | GET / PUT | Detection asset = ROV Detect's asset groups (4.6). GET → `{root, profile, profiles, groups:[{id, name, kind, dirs, recursive, capture_dir, size, empty_names, pics:[{file, folder}]}]}`, or `{root:null}` without ROV Detect (always in `sw.js`). PUT `{groups}` writes `asset_groups` into `config/<profile>`, keeping the rest of the file |
+| `/api/tm/detpic?profile=&group=` | GET / POST / DELETE | One picture of a group: GET `&f=` shows it, POST `{name, data}` (PNG/JPG/WebP data URL) adds it to `capture_dir` (409 if the name exists), DELETE `&f=` moves it to `backup/`. Only files inside the group's folders |
 | `/api/onair` | POST `{type:'cfg'\|'take'\|'clear'\|'data'\|'assets', …}` · GET | Match Controller → OBS: the same messages as the Clean output window; GET gives `{boot, followers, onAir, page}`. The web version answers 404 |
 | `/api/onair/stream` | GET (server-sent events) | Followed by `output.html?remote=1`; replays cfg, assets, data and the scene on air (as a cut), then every new message |
 | `/api/project`, `/api/tours`, `/api/snapshot`, `/api/asset`, `/api/convert`, `/api/ffmpeg`, `/api/program` | — | Used by Overlay Studio and the player; see [INTEGRATION.md](docs/INTEGRATION.md) |
@@ -599,7 +607,7 @@ Dates on screen are always written `18 Dec 2026` (day, short month, year). Expor
 | --- | --- |
 | Naming in Overlay Studio ("Templates") | **Decided**: keep the current names |
 | `+ Video` on each row of Overlays Asset | **Decided**: always shown (muted, brightens on hover) |
-| Detection Studio | **Decided**: not part of this design yet |
+| Detection Studio | **Decided**: not part of this design yet. Only its asset groups are linked (4.6) |
 | Narrow screens (< ~600 px) | Overlays table scrolls slightly sideways; "Saved ✓" overlaps the bundle type label (acceptable for desktop) |
 | `Ban.png` in the icon folder | Proposed as a new hero during import; the user must choose Skip |
 | Tablet testing and testing with real users | Not done yet (see [UX-REVIEW.md](docs/UX-REVIEW.md)) |

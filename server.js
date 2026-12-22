@@ -85,6 +85,32 @@ function pickPath(o) {
   });
 }
 const underAny = (p, roots) => roots.some(r => { const a = path.resolve(r).toLowerCase(), b = path.resolve(p).toLowerCase(); return b === a || b.startsWith(a + path.sep); });
+// ROV Detect's folder (the one with config/project.json and rovdetect.exe): ROV_DETECT, else the project Detection Studio last
+// reported in detect_status.json, else rovdetect/ in the NREL Engine client folder. Its asset groups are the Detection asset page (4.6).
+function detectRoot() {
+  const ok = d => d && fs.existsSync(path.join(d, 'config', 'project.json'));
+  if (process.env.ROV_DETECT) return ok(path.resolve(process.env.ROV_DETECT)) ? path.resolve(process.env.ROV_DETECT) : '';
+  try { const st = JSON.parse(fs.readFileSync(path.join(LOCAL, 'NREL', 'control', 'detect_status.json'), 'utf8'));
+    if (st.project && path.isAbsolute(st.project)) { const d = path.dirname(path.dirname(st.project)); if (ok(d)) return d; } } catch {}
+  const it = heroFolders().item; return it && ok(path.dirname(it)) ? path.dirname(it) : '';
+}
+const DET_BACKED = new Set();   // profiles already copied to backup/ in this run
+const DET_NOT_PROFILE = /^(roster|capture)\.json$/i;
+const detProfiles = root => { try { return fs.readdirSync(path.join(root, 'config')).filter(f => /\.json$/i.test(f) && !DET_NOT_PROFILE.test(f)).sort((a, b) => (b === 'project.json') - (a === 'project.json') || a.localeCompare(b)); } catch { return []; } };
+const detFile = (root, p) => p && /^[^\\/:*?"<>|]{1,120}\.json$/i.test(p) && !DET_NOT_PROFILE.test(p) ? path.join(root, 'config', p) : null;
+// a group's folders are relative to config/ (e.g. ../refs/pick), or absolute
+const detDirs = (root, g) => (g.dirs || []).map(d => path.resolve(path.join(root, 'config'), d));
+const detStamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+function detPics(root, g) {
+  const out = [], seen = new Set();
+  const walk = (abs, rel, deep) => { let es = []; try { es = fs.readdirSync(abs, { withFileTypes: true }); } catch { return; }
+    for (const e of es.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (e.isDirectory()) { if (deep) walk(path.join(abs, e.name), rel + '/' + e.name, deep); continue; }
+      if (!IMG.test(e.name)) continue; const f = path.join(abs, e.name); if (seen.has(f)) continue; seen.add(f);
+      out.push({ file: f, folder: rel }); } };
+  (g.dirs || []).forEach((d, i) => walk(detDirs(root, g)[i], d, !!g.recursive));
+  return out;
+}
 // Hero and item picture folders in the program pack, and rovdetect's item pictures in the NREL Engine client folder.
 function heroFolders() {
   const asset = path.join(PACK, 'ASSET');
@@ -207,6 +233,49 @@ async function api(req, res, url) {
       try { writeAtomic(file, Buffer.from(JSON.stringify({ format: 'nrel-overlay-assets', version: 1, profile: q.get('profile'), saved: new Date().toISOString(), bundles: o.bundles }, null, 1))); }
       catch (e) { return json(res, 500, { error: 'Could not write ' + file + ': ' + e.message }); }
       return json(res, 200, { ok: true, path: file });
+    }
+  }
+  if (route === 'tm/detassets') {   // Detection asset = ROV Detect's asset groups (config/<profile>): GET reads them with their pictures · PUT saves the groups
+    const root = detectRoot(); if (!root) return json(res, 200, { root: null, profiles: [], groups: null });
+    const profiles = detProfiles(root), prof = q.get('profile') && profiles.includes(q.get('profile')) ? q.get('profile') : profiles[0], file = detFile(root, prof);
+    let pj; try { pj = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return json(res, 500, { error: 'Could not read ' + file + ': ' + e.message }); }
+    if (req.method === 'GET') return json(res, 200, { root, profile: prof, profiles, groups: (pj.asset_groups || []).map(g => ({ ...g, pics: detPics(root, g) })) });
+    if (req.method === 'PUT') {
+      let o; try { o = JSON.parse((await body(req, 4 * 1024 * 1024)).toString('utf8')); } catch { return json(res, 400, { error: 'Not valid JSON.' }); }
+      if (!Array.isArray(o?.groups)) return json(res, 400, { error: 'groups must be a list.' });
+      const ids = o.groups.map(g => String(g.id || '')); if (ids.some(i => !/^[A-Za-z0-9_-]{1,40}$/.test(i))) return json(res, 400, { error: 'A bundle ID uses A–Z a–z 0–9 _ - only.' });
+      if (new Set(ids).size !== ids.length) return json(res, 400, { error: 'Two bundles have the same ID.' });
+      const KEEP = ['id', 'name', 'kind', 'dirs', 'recursive', 'capture_dir', 'size', 'empty_names'];
+      pj.asset_groups = o.groups.map(g => { const old = (pj.asset_groups || []).find(x => x.id === g.id) || {}, n = { ...old };
+        for (const k of KEEP) if (g[k] !== undefined) n[k] = g[k];
+        n.kind = n.kind === 'glyphs' ? 'glyphs' : 'image'; n.size = Math.max(4, Math.min(512, parseInt(n.size, 10) || 32));
+        n.dirs = (n.dirs || []).map(String); n.empty_names = (n.empty_names || []).map(String); n.recursive = !!n.recursive; n.capture_dir = n.capture_dir || '../refs/' + n.id; return n; });
+      try { if (!DET_BACKED.has(file)) { DET_BACKED.add(file); const bk = path.join(root, 'backup', detStamp(), 'config'); fs.mkdirSync(bk, { recursive: true }); fs.copyFileSync(file, path.join(bk, prof)); }   // the file as it was before this run's first change
+        writeAtomic(file, Buffer.from(JSON.stringify(pj, null, 2))); } catch (e) { return json(res, 500, { error: 'Could not write ' + file + ': ' + e.message }); }
+      return json(res, 200, { ok: true, path: file });
+    }
+  }
+  if (route === 'tm/detpic') {   // one picture of a Detection asset group: GET ?profile&group&f (shows it) · POST {name, data} adds one to the group's capture folder · DELETE ?f moves it to backup/
+    const root = detectRoot(); if (!root) return json(res, 404, { error: 'ROV Detect was not found.' });
+    const profiles = detProfiles(root), prof = profiles.includes(q.get('profile')) ? q.get('profile') : profiles[0];
+    let g; try { g = (JSON.parse(fs.readFileSync(detFile(root, prof), 'utf8')).asset_groups || []).find(x => x.id === q.get('group')); } catch {}
+    if (!g) return json(res, 404, { error: 'No such bundle. Save the bundle first.' });
+    const dirs = [...detDirs(root, g), path.resolve(path.join(root, 'config'), g.capture_dir || '../refs/' + g.id)];
+    if (req.method === 'POST') {
+      let o; try { o = JSON.parse((await body(req, 16 * 1024 * 1024)).toString('utf8')); } catch { return json(res, 400, { error: 'Not valid JSON.' }); }
+      const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/.exec(String(o.data || '')), name = String(o.name || '').trim().replace(/[\\/:*?"<>|]/g, '_');
+      if (!m || !name) return json(res, 400, { error: 'A name and a PNG, JPG or WebP picture are needed.' });
+      const to = path.join(dirs[dirs.length - 1], name + '.' + m[1].replace('jpeg', 'jpg'));
+      if (fs.existsSync(to)) return json(res, 409, { error: `${path.basename(to)} is already in the bundle.` });
+      try { writeAtomic(to, Buffer.from(m[2], 'base64')); } catch (e) { return json(res, 500, { error: 'Could not write ' + to + ': ' + e.message }); }
+      return json(res, 200, { ok: true, file: to });
+    }
+    const f = path.resolve(String(q.get('f') || '')); if (!IMG.test(f) || !underAny(f, dirs)) return json(res, 403, { error: 'Pictures of this bundle only.' });
+    if (req.method === 'GET') { try { return send(res, 200, fs.readFileSync(f), TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', { 'Cache-Control': 'max-age=60' }); } catch { return json(res, 404, { error: 'Picture not found.' }); } }
+    if (req.method === 'DELETE') {
+      try { const to = path.join(root, 'backup', detStamp(), 'deleted', inside(root, f) ? path.relative(root, f) : path.basename(f));
+        fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(f, to); return json(res, 200, { ok: true, backup: to }); }
+      catch (e) { return json(res, 500, { error: 'Could not delete: ' + e.message }); }
     }
   }
   if (route === 'tm/detect' && req.method === 'GET') {  // Detection Studio status (scenes, profile)
