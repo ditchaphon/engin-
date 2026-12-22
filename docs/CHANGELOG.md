@@ -5,6 +5,12 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: Scene transitions dock reordered (SYSTEM-DOC 4) (72)
+- For (full width) → Order → a framed box with the **In / Out** tabs (underlined, like page tabs), the style list with **Properties** beside it, and Duration → summary.
+
+### Match Controller: Quick removed (SYSTEM-DOC 4) (71)
+- **Quick** (Cut, Fade · 300 ms) is gone from the Controls dock; every take uses the scenes' In / Out. For a quick cut, set the scene's In to Cut.
+
 ### Match Controller: ⋮ menu removed from Scene transitions (SYSTEM-DOC 4) (70)
 - The **⋮** menu is gone: its items repeated **Properties** and the dialog's **Defaults**.
 

@@ -139,8 +139,6 @@ function TxDialog({ L, F, forSc, put }: { L: L; F: TxOpts; forSc: string | null;
     </div></div>;
 }
 
-/** OBS Quick transitions: take the preview with this, whatever the Transition is set to */
-const QUICK: [string, Partial<TxOpts>][] = [['Cut', { kind: 'cut' }], ['Fade · 300 ms', { kind: 'fade', ms: 300 }]];
 function DirRow({ C, set }: { C: TxOpts; set: (k: string, v: unknown) => void }) {
   return <div className="txr"><span className="txl">Direction</span><span className="dir4">{(TX_DIRS as string[][]).map(([d, a]) => <button key={d} data-dir={d} className={C.dir === d ? 'on' : ''} title={`Move ${d}`} aria-label={`Move ${d}`} onClick={() => set('dir', d)}>{a}</button>)}</span></div>;
 }
@@ -178,9 +176,9 @@ function CtlView({ L }: { L: L }) {
   const pick = (p: string) => { if (p === L.preview && !L.pvTx) return;
     L.pvTx = { ...txFor(L, p), out: L.preview ? txFor(L, L.preview).out : undefined, from: L.preview, to: p }; L.preview = p;
     render(); requestAnimationFrame(() => runTx(L, 'pv')); };
-  const out = (act: string, quick?: Partial<TxOpts>) => { if (act === 'clear') return clearAir(L); if (!L.preview) return;
+  const out = (act: string) => { if (act === 'clear') return clearAir(L); if (!L.preview) return;
     if (!coLive()) { S.cout.mode = 'full'; if (openCleanOutput()) toast(`Clean output opened full screen · Display ${S.cout.display + 1}`); }
-    L.stream = true; goAir(L, L.preview, quick); render(); };
+    L.stream = true; goAir(L, L.preview); render(); };
   return <div className="ctl">
     <div className="ctl-l"><div className="box detbar">
       <div className="dhead"><h3>Detection</h3></div>
@@ -207,15 +205,16 @@ function CtlView({ L }: { L: L }) {
             <button data-txfor="all" className={forSc ? '' : 'on'} title="The In and Out every scene uses, unless it has its own" onClick={() => { L.txFor = 'all'; render(); }}>All scenes</button>
             <button data-txfor="scene" className={forSc ? 'on' : ''} disabled={!pv} title={pv ? `${pv}'s own In and Out (OBS Transition override)` : 'Pick a scene first'} onClick={() => { L.txFor = 'scene'; render(); }}>{pv ? `${pv} only` : 'This scene only'}</button></div>
           {forSc && !ov ? <div className="dk-use"><span className="sub">{`Uses All scenes (${txLabel(txOf(L))}).`}</span><button className="btn line sm" id="txOwn" onClick={own}>{`Give ${forSc} its own`}</button></div> : <>
-          <div className="seg dk-side" role="tablist" aria-label="In or Out">{([['in', 'In', 'How the scene comes in'], ['out', 'Out', 'How the scene goes out when the next one is put on air']] as [string, string, string][]).map(([k, l, t]) => <button key={k} role="tab" aria-selected={side === k} data-side={k} className={side === k ? 'on' : ''} title={t} onClick={() => { L.txSide = k; L.txOpen = false; render(); }}>{`${l} · ${txName(k === 'in' ? F : sideFill(F.out))}`}</button>)}</div>
-          <div className="dk-row"><select className="field" id="txKind" value={C.kind === 'swipe' ? 'slide' : C.kind} aria-label={side === 'in' ? 'In transition' : 'Out transition'} onChange={e => set('kind', e.target.value)}>{SIDE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-          <div className="dk-row"><span className="txl">Duration</span>{txHasLength(C.kind)
-            ? <span className="spin"><SyncInput key={side} className="spin-in" id="ms" value={C.ms ?? 400} aria-label={`${side === 'in' ? 'In' : 'Out'} length in ms`} onCommit={e => set('ms', Math.max(50, Math.min(10000, +e.target.value || 0)))} /><span className="spin-u">ms</span>
-                <span className="spin-b"><button id="msUp" title="50 ms longer" aria-label="50 ms longer" onClick={() => set('ms', Math.min(10000, (C.ms ?? 400) + 50))}>▲</button><button id="msDn" title="50 ms shorter" aria-label="50 ms shorter" onClick={() => set('ms', Math.max(50, (C.ms ?? 400) - 50))}>▼</button></span></span>
-            : <span className="sub">{C.kind === 'stinger' ? `Video length · cut at ${C.cut} ms` : 'None'}</span>}</div>
-          <div className="dk-btns">
+          <div className="dk-row"><span className="txl">Order</span><div className="seg dk-ord" role="radiogroup" aria-label="Order">{([[true, 'Out, then In', 'The scene on air goes out completely (its Out and its "when scene ends" events), then this one comes in'], [false, 'Together', 'The scene on air goes out while this one comes in']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-order={v ? 'out' : 'together'} className={!!F.outFirst === v ? 'on' : ''} title={t} onClick={() => setTop('outFirst', v)}>{l}</button>)}</div></div>
+          <div className="dk-box">
+            <div className="dk-side" role="tablist" aria-label="In or Out">{([['in', 'In', 'How the scene comes in'], ['out', 'Out', 'How the scene goes out when the next one is put on air']] as [string, string, string][]).map(([k, l, t]) => <button key={k} role="tab" aria-selected={side === k} data-side={k} className={side === k ? 'on' : ''} title={t} onClick={() => { L.txSide = k; L.txOpen = false; render(); }}>{`${l} · ${txName(k === 'in' ? F : sideFill(F.out))}`}</button>)}</div>
+            <div className="dk-row"><select className="field" id="txKind" value={C.kind === 'swipe' ? 'slide' : C.kind} aria-label={side === 'in' ? 'In transition' : 'Out transition'} onChange={e => set('kind', e.target.value)}>{SIDE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <button className="btn ghost sm" id="txPropsBtn" title={`${side === 'in' ? 'In' : 'Out'} properties`} onClick={openProps}>Properties</button></div>
-          <div className="dk-row"><span className="txl">Order</span><div className="seg dk-ord">{([[true, 'Out, then In', 'The scene on air goes out completely (its Out and its "when scene ends" events), then this one comes in'], [false, 'Together', 'The scene on air goes out while this one comes in']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-order={v ? 'out' : 'together'} className={!!F.outFirst === v ? 'on' : ''} title={t} onClick={() => setTop('outFirst', v)}>{l}</button>)}</div></div>
+            <div className="dk-row"><span className="txl">Duration</span>{txHasLength(C.kind)
+              ? <span className="spin"><SyncInput key={side} className="spin-in" id="ms" value={C.ms ?? 400} aria-label={`${side === 'in' ? 'In' : 'Out'} length in ms`} onCommit={e => set('ms', Math.max(50, Math.min(10000, +e.target.value || 0)))} /><span className="spin-u">ms</span>
+                  <span className="spin-b"><button id="msUp" title="50 ms longer" aria-label="50 ms longer" onClick={() => set('ms', Math.min(10000, (C.ms ?? 400) + 50))}>▲</button><button id="msDn" title="50 ms shorter" aria-label="50 ms shorter" onClick={() => set('ms', Math.max(50, (C.ms ?? 400) - 50))}>▼</button></span></span>
+              : <span className="sub">{C.kind === 'stinger' ? `Video length · cut at ${C.cut} ms` : 'None'}</span>}</div>
+          </div>
           <div className="dk-sum sub">{txLabel(F)}</div>
           {forSc ? <button className="btn ghost sm" id="txDefault" title={`${forSc} goes back to the All scenes In and Out`} onClick={() => setTxScene(forSc, null)}>Use All scenes</button> : null}</>}
         </section>
@@ -223,7 +222,6 @@ function CtlView({ L }: { L: L }) {
           <button className={`outbtn dk-out ${live ? 'live' : ''}`} id="outBtn" data-act={live ? 'clear' : 'out'} disabled={!pv} title={live ? 'Take the scene off air' : 'Put the preview on air with the transition'} onClick={e => out(e.currentTarget.dataset.act!)}>{live
             ? <><span className="ob-k"><i />On air</span><span className="ob-clr">Clear <kbd>Esc</kbd></span></>
             : <><span className="ob-k">Output ▶</span><span className="ob-n">{txName(pv ? txFor(L, pv) : txOf(L))}</span><kbd>Space</kbd></>}</button>
-          <div className="dk-quick"><span className="obs-ql">Quick</span>{QUICK.map(([l, o]) => <button key={l} className="btn line sm obs-q" data-quick={o.kind} disabled={!pv || live} title={`Put the preview on air with ${l}, whatever the transition is set to`} onClick={() => out('out', o)}>{l}</button>)}</div>
           <button className="btn line" id="clrBtn" disabled={!pg} title="Take the scene off air" onClick={() => clearAir(L)}>Clear <kbd>Esc</kbd></button>
           <CleanOutputChip L={L} />
         </section>

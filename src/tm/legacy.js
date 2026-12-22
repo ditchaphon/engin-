@@ -980,10 +980,9 @@ async function runTx(L, w = 'pg'){
     newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); if (blk) blk.style.opacity = 0; bump(); };
   playTx(tx, { stage: scr, oldL, newL, blk, alive: () => L[key] === tx, done: finish });
 }
-/** quick = an OBS Quick transition (Cut, Fade · 300 ms) used for this take instead of the scene's transition */
-function goAir(L, p, quick){ if (!p || (p === L.program && !L.tx)) return;
-  // the new scene's In, the scene on air's Out (a Quick transition uses its style both ways, at the same time)
-  const tx = quick ? txFill({ ...TX_DEFAULTS, ...quick, out: quick, outFirst: false }) : { ...txFor(L, p), out: L.program ? txFor(L, L.program).out : OUT_DEFAULT };
+function goAir(L, p){ if (!p || (p === L.program && !L.tx)) return;
+  // the new scene's In, the scene on air's Out
+  const tx = { ...txFor(L, p), out: L.program ? txFor(L, L.program).out : OUT_DEFAULT };
   L.tx = { ...tx, from: L.program, to: p }; L.program = p;
   if (L.stream) { L.clockOn = true; coSend({ type:'take', page:p, src:coSrc(p), ...tx }); }
   render(); requestAnimationFrame(() => runTx(L)); }
