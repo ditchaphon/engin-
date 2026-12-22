@@ -171,7 +171,7 @@ function CtlView({ L }: { L: L }) {
     if (sd === 'out') { if (forSc) setTxScene(forSc, { ...ov, out: v }); else { L.txs = { ...(L.txs || {}), out: v }; render(); } return; }
     if (forSc) return setTxScene(forSc, { ...ov, ...v });
     L.trans = kind; L.ms = ms; L.dir = dir; L.stingCut = cut; L.txs = { ...(L.txs || {}), color, shape, soft, luma, invert }; render(); };
-  const openProps = () => { L.txOpen = false; L.coOpen = false; L.txDlg = { side, draft: { ...C } }; render(); };
+  const openProps = () => { L.coOpen = false; L.txDlg = { side, draft: { ...C } }; render(); };
   const own = () => { const { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst, out } = txOf(L); setTxScene(forSc!, { kind, ms, dir, cut, color, point, swipeIn, shape, soft, luma, invert, outFirst, out }); };
   const ds: string = detState(L), lost = ds === 'lost', live = L.stream && pv === pg;
   const stepNote = ds === 'wait' ? '' : lost ? 'Waiting for data' : 'Detecting now';
@@ -213,9 +213,7 @@ function CtlView({ L }: { L: L }) {
             ? <span className="spin"><SyncInput key={side} className="spin-in" id="ms" value={C.ms ?? 400} aria-label={`${side === 'in' ? 'In' : 'Out'} length in ms`} onCommit={e => set('ms', Math.max(50, Math.min(10000, +e.target.value || 0)))} /><span className="spin-u">ms</span>
                 <span className="spin-b"><button id="msUp" title="50 ms longer" aria-label="50 ms longer" onClick={() => set('ms', Math.min(10000, (C.ms ?? 400) + 50))}>▲</button><button id="msDn" title="50 ms shorter" aria-label="50 ms shorter" onClick={() => set('ms', Math.max(50, (C.ms ?? 400) - 50))}>▼</button></span></span>
             : <span className="sub">{C.kind === 'stinger' ? `Video length · cut at ${C.cut} ms` : 'None'}</span>}</div>
-          <div className="dk-btns"><span className="txwrap"><button className="btn ghost sm dk-ib" id="txOpen" aria-expanded={!!L.txOpen} aria-haspopup="menu" title="More" aria-label="More" onClick={() => { L.txOpen = !L.txOpen; L.coOpen = false; render(); }}>⋮</button>
-            {L.txOpen ? <div className="txmenu" role="menu"><button role="menuitem" id="txProps" onClick={openProps}>{`${side === 'in' ? 'In' : 'Out'} properties…`}</button>
-              <button role="menuitem" id="txReset" onClick={() => { L.txOpen = false; putSide(side, { ...sideFill({ kind: C.kind, ms: C.ms }) }); }}>{`Reset ${side === 'in' ? 'In' : 'Out'} to defaults`}</button></div> : null}</span>
+          <div className="dk-btns">
             <button className="btn ghost sm" id="txPropsBtn" title={`${side === 'in' ? 'In' : 'Out'} properties`} onClick={openProps}>Properties</button></div>
           <div className="dk-row"><span className="txl">Order</span><div className="seg dk-ord">{([[true, 'Out, then In', 'The scene on air goes out completely (its Out and its "when scene ends" events), then this one comes in'], [false, 'Together', 'The scene on air goes out while this one comes in']] as [boolean, string, string][]).map(([v, l, t]) => <button key={String(v)} data-order={v ? 'out' : 'together'} className={!!F.outFirst === v ? 'on' : ''} title={t} onClick={() => setTop('outFirst', v)}>{l}</button>)}</div></div>
           <div className="dk-sum sub">{txLabel(F)}</div>

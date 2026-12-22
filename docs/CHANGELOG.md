@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Match Controller: ⋮ menu removed from Scene transitions (SYSTEM-DOC 4) (70)
+- The **⋮** menu is gone: its items repeated **Properties** and the dialog's **Defaults**.
+
 ### Match Controller: Output ▶ and Quick in the Controls dock (SYSTEM-DOC 4) (69)
 - **Output ▶** and **Quick** (Cut, Fade · 300 ms) moved from between the monitors to the top of the Controls dock; an arrow → is left between Preview and Output. The key hint line is gone (the keys are on the buttons and the scene numbers).
 

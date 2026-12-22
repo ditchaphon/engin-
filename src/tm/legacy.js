@@ -939,9 +939,9 @@ addEventListener('keydown', e => { const L = S.live; if (S.page !== 'live' || !L
   const o = $('#outBtn');
   if (/^[1-9]$/.test(e.key)) { const b = $$('[data-pg]')[+e.key - 1]; if (b) { e.preventDefault(); b.click(); } }
   else if (e.key === ' ' || (e.key === 'Enter' && !e.target.closest('button'))) { e.preventDefault(); if (o && !o.disabled && o.dataset.act === 'out') o.click(); }
-  else if (e.key === 'Escape' && (L.txOpen || L.coOpen)) { L.txOpen = L.coOpen = false; render(); $('#txOpen, #coOpen')?.focus(); }
+  else if (e.key === 'Escape' && L.coOpen) { L.coOpen = false; render(); $('#coOpen')?.focus(); }
   else if (e.key === 'Escape' && !document.querySelector('.pop')) { if (L.program) clearAir(L); } });
-addEventListener('mousedown', e => { const L = S.live; if (L?.txOpen && !e.target.closest('.txwrap')) { L.txOpen = false; render(); } if (L?.coOpen && !e.target.closest('.cowrap')) { L.coOpen = false; render(); } });
+addEventListener('mousedown', e => { const L = S.live; if (L?.coOpen && !e.target.closest('.cowrap')) { L.coOpen = false; render(); } });
 /* Detection status comes from Detection Studio itself (it is started there, not here):
    live = its snapshot was written in the last 5 s and shows a game screen · lost = it was live in this game and stopped · wait = not seen yet */
 const DET_FRESH = 5;

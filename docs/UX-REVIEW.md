@@ -110,6 +110,7 @@
 | 67 | Match Controller › Transition | ผู้ใช้ไม่อยากให้ดูเหมือนเปลี่ยน scene (ผสมสองภาพทั้งจอ) แต่อยากให้กราฟิกออกแล้วกราฟิกใหม่เข้า จึงให้แต่ละ scene มี In และ Out ของตัวเองเล่นบน layer ตัวเอง ค่าเริ่มต้นเป็น Out, then In ตามที่ขอ แต่ยังเลือก Together ได้ แท็บ In / Out ใช้ dropdown และ ⚙ ชุดเดียวกัน dock จึงไม่ยาวขึ้นเป็นสองเท่า ส่วน Swipe ตัดออกเพราะบน layer เดียวเหมือน Slide |
 | 68 | Match Controller › Transition | ทำ dock และ Properties ตามหน้าตา OBS ที่ผู้ใช้ส่งมา: Duration มีปุ่ม ▲ ▼ ปรับได้โดยไม่ต้องพิมพ์ Properties เป็นหน้าต่างที่มี preview A → B ให้เห็นผลก่อนใช้จริง และแก้ใน draft บันทึกเมื่อกด OK เท่านั้น ถ้ายังไม่แน่ใจก็กด Cancel ได้โดยไม่กระทบจอที่ออกอากาศ ไม่ได้ทำปุ่ม + / ถังขยะ (ชุด transition ที่ตั้งชื่อเองแบบ OBS) เพราะเรามี In / Out ต่อ scene แทน |
 | 69 | Match Controller › Controls | ผู้ใช้ขอย้าย Output ▶ และ Quick ไปไว้ใน dock Controls ปุ่มควบคุมการออกอากาศจึงอยู่ที่เดียวกันหมด (Output, Quick, Clear, Clean output) และจอ Preview / Output ได้พื้นที่เพิ่ม ใส่ลูกศร → ระหว่างจอแทนให้ยังเห็นทิศ Preview ไป Output ตัดบรรทัดคำแนะนำปุ่มเพราะปุ่มแสดง Space / Esc และ scene มีตัวเลขอยู่แล้ว ทำให้ dock ไม่สูงขึ้น |
+| 70 | Match Controller › Transition | ผู้ใช้ขอลบปุ่มที่ซ้ำ เมนู ⋮ มีแค่ In / Out properties… (ซ้ำกับปุ่ม Properties) และ Reset to defaults (ซ้ำกับปุ่ม Defaults ในหน้าต่าง Properties) จึงลบออก ส่วน Quick และ Clear ไม่ได้ซ้ำ จึงยังเก็บไว้: Quick ส่งขึ้นจอด้วย Cut / Fade 300 ms โดยไม่สนค่าที่ตั้งไว้ และ Clear เอา scene ลงได้แม้ Preview เป็น scene อื่น (ตอนนั้นปุ่ม Output ▶ ไม่ได้เป็นปุ่ม Clear) |
 
 ## ข้อเสนอที่ยังเหลือ
 
