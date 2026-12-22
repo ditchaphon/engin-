@@ -17,8 +17,10 @@
  *      {type:'data', data:{'player.blue1.name':'...'}}   already-flat data from the main system (team names, score, player names…);
  *                                               kept on top of every new snapshot until the next 'data' message replaces it
  *      {type:'assets', heroes:{profiles:[…]}, items:{entries:[…]}}   hero and item picture library (Overlays Asset)
- *      {type:'show', page:'Bottom player cards', animate:true, delay?:ms}   delay = wait before the scene's own animation starts
- *      {type:'hide', stay?:true}                  stay = play the exit but leave the last frame on screen (the host removes this player itself)
+ *      {type:'show', page:'Bottom player cards', animate:true, delay?:ms, keep?:page, hold?:true}   delay = wait before the scene's own animation starts;
+ *                                               keep = the scene before it: top layers that look the same in both stay still; hold = wait in the first frame until 'play'
+ *      {type:'play'}                              start the animation of a scene shown with hold
+ *      {type:'hide', stay?:true, keep?:page}      stay = play the exit but leave the last frame on screen (the host removes this player itself); keep = the scene after it
  *    The player answers {type:'overlay-player', event:'ready'|'shown'|'out'|'error', ...} ('shown' has ms = how long the scene's own animation plays; 'out' has ms = how long its exit plays) to the parent;
  *    'out' (after hide) carries ms: how long the scene's exit plays (0 = none): its "when scene ends" events, or, without any, its intro backwards.
  */
@@ -32,8 +34,9 @@ type PlayerMsg =
   | { type: 'snapshot'; snapshot: unknown }
   | { type: 'data'; data: Record<string, unknown> }
   | { type: 'assets'; heroes?: unknown; items?: unknown }
-  | { type: 'show'; page: string; animate?: boolean; delay?: number }
-  | { type: 'hide'; stay?: boolean };
+  | { type: 'show'; page: string; animate?: boolean; delay?: number; keep?: string; hold?: boolean }
+  | { type: 'play' }
+  | { type: 'hide'; stay?: boolean; keep?: string };
 
 function Player() {
   const host = useRef<HTMLDivElement>(null);
@@ -67,8 +70,9 @@ function Player() {
         else if (m.type === 'snapshot') { snapD = OverlayRenderer.fromSnapshot(m.snapshot); apply(); }
         else if (m.type === 'data') { extra = m.data && typeof m.data === 'object' ? m.data : {}; apply(); }
         else if (m.type === 'assets') { assets = { heroes: m.heroes, items: m.items }; OverlayRenderer.setAssets(m.heroes, m.items); apply(); }
-        else if (m.type === 'show') { want = m.page; const ok = P.show(m.page, { animate: m.animate !== false, delay: m.delay }); tell({ event: ok ? 'shown' : 'error', page: m.page, ms: ok ? P.inMs || 0 : 0, error: ok ? undefined : 'No such page' }); }
-        else if (m.type === 'hide') { P.hide({ stay: !!m.stay }); tell({ event: 'out', ms: P.outMs || 0 }); }
+        else if (m.type === 'show') { want = m.page; const ok = P.show(m.page, { animate: m.animate !== false, delay: m.delay, keep: m.keep, hold: m.hold }); tell({ event: ok ? 'shown' : 'error', page: m.page, ms: ok ? P.inMs || 0 : 0, error: ok ? undefined : 'No such page' }); }
+        else if (m.type === 'play') P.play();
+        else if (m.type === 'hide') { P.hide({ stay: !!m.stay, keep: m.keep }); tell({ event: 'out', ms: P.outMs || 0 }); }
       } catch (e) { tell({ event: 'error', error: (e as Error).message }); }
     };
     addEventListener('message', onMsg);

@@ -51,11 +51,16 @@ f.postMessage({ type: 'snapshot', snapshot: detectJson }, '*'); // ข้อม�
 f.postMessage({ type: 'data', data: { 'team.blue.name': 'SSN' } }, '*'); // ข้อมูลที่แปลงเป็นคีย์แล้ว
 f.postMessage({ type: 'show', page: 'Bottom player cards', animate: true }, '*'); // ขึ้นจอพร้อม animation
 f.postMessage({ type: 'show', page: 'Bottom player cards', animate: true, delay: 150 }, '*'); // layer รอ 150 ms ในเฟรมแรกก่อนเริ่ม animation
+f.postMessage({ type: 'show', page: 'Side player cards', keep: 'Bottom player cards', hold: true }, '*'); // keep: scene ก่อนหน้า (layer ที่เหมือนกันอยู่นิ่ง) · hold: รอในเฟรมแรก
+f.postMessage({ type: 'play' }, '*');              // เริ่ม animation ของ scene ที่ show แบบ hold (ถ้าไม่ส่งมา เริ่มเองหลัง 1.5 วินาที)
 f.postMessage({ type: 'hide' }, '*');              // เล่นขาออกแล้วซ่อน
 f.postMessage({ type: 'hide', stay: true }, '*');  // เล่นขาออกแต่ไม่ซ่อนเอง (ผู้ส่งเอา layer ออกเอง เช่นระหว่าง scene transition)
+f.postMessage({ type: 'hide', stay: true, keep: 'Side player cards' }, '*'); // keep: scene ถัดไป layer ที่เหมือนกันไม่เล่นขาออก
 ```
 
 player จะส่งกลับ `{type:'overlay-player', event:'ready' | 'shown' | 'out' | 'error'}` · `shown` มี `ms` = เวลาที่ animation ขาเข้าของ scene เล่น (event "When scene starts" และ keyframe ไม่นับ `delay` 0 = ไม่มี) ใช้กับ Scene animation **Instead of it** · `out` ส่งทันทีหลัง `hide` พร้อม `ms` = เวลาที่ขาออกจะเล่น (0 = ไม่มี): event "When scene ends" หรือถ้าไม่มีก็คือ keyframe ขาเข้าเล่นย้อนกลับ (ไม่เกิน 1 วินาที) กับ event "When scene starts" แบบ Out ใช้กับ Order **Out first**, Scene animation **Before the transition** / **Instead of it** และ Cut · message `take` ของ output.html มี `anim` / `animMs` ต่อฝั่ง (In ที่ระดับบน, Out ใน `out`) ตาม SYSTEM-DOC 4.5 (Scene transitions dock) · Match Controller กับ output.html ส่ง `hide` แบบ `stay:true` เพราะ transition เป็นตัวพา scene เก่าออก
+
+`keep` ใช้กับ scene ที่อยู่ใน layout เดียวกัน: layer ชั้นบนสุดที่หน้าตาเหมือนกันทั้งสอง scene (ทุกค่ายกเว้น id, ชื่อ, event และ keyframe รวม layer ข้างใน) ไม่เล่น event และ keyframe ขาเข้า / ขาออก ใน renderer คือ `show(page, { keep, hold })`, `play()`, `hide({ stay, keep })` และ `OverlayRenderer.sharedLayers(pageA, pageB)` (คืน id ใน pageA)
 
 - `data` จะ **ค้างอยู่บน snapshot ทุกอัน** จนกว่าจะส่ง `data` ใหม่มาแทน (ถ้าคีย์ซ้ำกัน ค่าจาก `data` ชนะ) เดิม snapshot ใหม่ทุกครั้งจะลบข้อมูลที่ส่งมาด้วย `data` ทิ้ง
 - ส่งคลังรูปฮีโร่/ไอเทม: `f.postMessage({ type: 'assets', heroes: { profiles: [{ id: 'Default', name, entries: [{ key, label, src }] }] }, items: { entries: [...] } }, '*')`

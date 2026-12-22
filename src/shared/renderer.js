@@ -199,9 +199,9 @@ function animCSS(e, t) {
   const [dx, dy] = aval(e, 'pos', t), s = aval(e, 'sc', t), r = (+e.rot || 0) + aval(e, 'ro', t);
   return { tf: `translate(${r2(dx)}px,${r2(dy)}px) rotate(${r2(r)}deg) scale(${r2((e.sx ?? 1) * s)},${r2((e.sy ?? 1) * s)})`, op: aval(e, 'op', t) };
 }
-function applyAnim(root, p, t) {
+function applyAnim(root, p, t, still) {   // still: ids of layers that stay as they end (shared with the scene before or after)
   if (!root || !p) return;
-  for (const e of p.els) { if (!hasAnim(e)) continue; const n = root.querySelector(`[data-id="${e.id}"]`); if (!n) continue; const a = animCSS(e, t); n.style.transform = a.tf; n.style.opacity = Math.round(Math.max(0, (+n.dataset.op || 0) * a.op) * 1000) / 1000; }
+  for (const e of p.els) { if (!hasAnim(e)) continue; const n = root.querySelector(`[data-id="${e.id}"]`); if (!n) continue; const a = animCSS(e, still && still.has(e.id) ? pdur(p) : t); n.style.transform = a.tf; n.style.opacity = Math.round(Math.max(0, (+n.dataset.op || 0) * a.op) * 1000) / 1000; }
 }
 
 // ---------- render: nested HTML (a group holds its layers, so group animation moves them) ----------
@@ -254,6 +254,21 @@ const CSS = `.el{position:absolute;font-family:"Barlow Condensed","Kanit",sans-s
 @media (prefers-reduced-motion:reduce){.el.pulse{animation:none}}`;
 function injectCSS(doc) { doc = doc || document; if (doc.getElementById('overlay-renderer-css')) return; const s = doc.createElement('style'); s.id = 'overlay-renderer-css'; s.textContent = CSS; doc.head.appendChild(s); }
 
+// ---------- layers two scenes share ----------
+// a top layer that looks the same in both scenes (same place, size, look and data, layers inside included) stays still
+// in a scene transition instead of going out and coming back; returns the ids in scene a (top layers and the layers inside them)
+const SIG_SKIP = new Set(['id', 'parent', 'events', 'kf', 'lock', 'name']);
+function layerSig(p, e) { const kids = p.els.filter(k => k.parent === e.id);
+  return JSON.stringify(Object.keys(e).filter(k => !SIG_SKIP.has(k)).sort().map(k => [k, e[k]])) + '[' + kids.map(k => layerSig(p, k)).join(',') + ']'; }
+function sharedLayers(a, b) {
+  const out = new Set(); if (!a || !b || a === b) return out;
+  const top = p => { const ids = new Set(p.els.map(e => e.id)); return p.els.filter(e => !e.parent || !ids.has(e.parent)); };
+  const theirs = new Set(top(b).map(e => layerSig(b, e)));
+  const add = id => { out.add(id); a.els.forEach(k => { if (k.parent === id) add(k.id); }); };
+  top(a).forEach(e => { if (theirs.has(layerSig(a, e))) add(e.id); });
+  return out;
+}
+
 // ---------- player: everything a host page needs to show the graphics ----------
 const AUTO_OUT = 1;   // s: longest automatic exit (a scene's intro played backwards)
 function createPlayer(host, opts = {}) {
@@ -261,14 +276,14 @@ function createPlayer(host, opts = {}) {
   const stage = host.ownerDocument.createElement('div');
   stage.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden';
   host.appendChild(stage);
-  let layout = null, cur = null, t = 0, raf = 0, visible = true, hideT = 0;
+  let layout = null, cur = null, t = 0, raf = 0, visible = true, hideT = 0, still = null, held = null, holdT = 0;
   // data updates: compare each layer's value before and after, then play the events that fire
   const withEvents = fn => { const before = cur && visible ? eventVals(cur) : null; fn(); if (!before) { draw(); return; }
     const plan = eventPlan(cur, before, eventVals(cur)), ghosts = plan.length ? makeGhosts(stage, plan) : {}; draw(); if (plan.length) runPlan(stage, plan, ghosts); };
   const fit = () => { if (!layout) return; const W = layout.width || 1920, H = layout.height || 1080, w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight, s = opts.scale ?? Math.min(w / W, h / H); stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = `scale(${s})`; stage.style.left = Math.max(0, (w - W * s) / 2) + 'px'; stage.style.top = Math.max(0, (h - H * s) / 2) + 'px'; };
   let lastH = '';
   // same picture as last time: keep the nodes, so running transitions are not cut off
-  const draw = (force) => { if (!cur) { stage.innerHTML = ''; lastH = ''; return; } const h = pageHTML(cur, true); if (force || h !== lastH) { stage.querySelectorAll('[data-ghost]').forEach(g => { if (!force) g.dataset.keep = '1'; }); const keep = force ? [] : [...stage.querySelectorAll('[data-ghost]')]; stage.innerHTML = h; keep.forEach(g => stage.appendChild(g)); lastH = h; } applyAnim(stage, cur, t); stage.style.visibility = visible ? 'visible' : 'hidden'; };
+  const draw = (force) => { if (!cur) { stage.innerHTML = ''; lastH = ''; return; } const h = pageHTML(cur, true); if (force || h !== lastH) { stage.querySelectorAll('[data-ghost]').forEach(g => { if (!force) g.dataset.keep = '1'; }); const keep = force ? [] : [...stage.querySelectorAll('[data-ghost]')]; stage.innerHTML = h; keep.forEach(g => stage.appendChild(g)); lastH = h; } applyAnim(stage, cur, t, still); stage.style.visibility = visible ? 'visible' : 'hidden'; };
   const findPage = ref => layout && (layout.pages.find(p => p.id === ref) || layout.pages.find(p => p.name === ref)) || null;
   const api = {
     setLayout(o) { if (!o || !Array.isArray(o.pages)) throw new Error('Layout needs pages.'); layout = o; setAssets(o.heroes, o.items); if (cur) cur = findPage(cur.id) || null; fit(); draw(); return api; },
@@ -276,25 +291,39 @@ function createPlayer(host, opts = {}) {
     setData(flat) { withEvents(() => setData(flat)); return api; },
     pages() { return layout ? layout.pages.map(p => ({ id: p.id, name: p.name })) : []; },
     // delay: ms before the scene's own animation starts (its layers wait in their first frame); inMs = how long that animation plays
-    show(ref, { animate = true, delay = 0 } = {}) { delay = Math.max(0, +delay || 0); cancelAnimationFrame(raf); clearTimeout(hideT); const prev = cur, next = findPage(ref);
+    // keep: the scene before it (on another player): layers both share stay still; hold: wait in the first frame until play()
+    show(ref, { animate = true, delay = 0, keep = null, hold = false } = {}) { delay = Math.max(0, +delay || 0); cancelAnimationFrame(raf); clearTimeout(hideT); clearTimeout(holdT); held = null; const prev = cur, next = findPage(ref);
       // the scene that leaves plays its "when scene ends" events on copies of its layers
       const endPlan = animate && prev && visible && prev !== next ? eventPlan(prev, null, null, ['end']).map(x => ({ id: x.id, ev: { ...x.ev, play: 'out' } })) : [];
       const endGhosts = endPlan.length ? makeGhosts(stage, endPlan) : {};
-      cur = next; visible = true; if (!cur) { draw(); return false; } const d = pdur(cur); t = animate && anyAnim(cur) ? 0 : d; draw(true);
+      cur = next; visible = true; still = null; if (!cur) { draw(); return false; }
+      if (animate && keep != null) { const s = sharedLayers(cur, findPage(keep)); still = s.size ? s : null; }
+      const d = pdur(cur); t = animate && anyAnim(cur) ? 0 : d; draw(true);
       if (endPlan.length) endPlan.forEach(({ id, ev }) => { const gh = endGhosts[id]; if (!gh) return; stage.appendChild(gh); const a = playFx(gh, ev, 'out'); if (a) a.onfinish = () => gh.remove(); else gh.remove(); });
-      const inLen = animate ? runPlan(stage, eventPlan(cur, null, null, ['start']), {}, delay) : 0; api.inMs = Math.round(Math.max(inLen, t < d ? d : 0) * 1000);
-      if (t < d) { const start = performance.now() + delay; const tick = now => { t = Math.min(d, Math.max(0, now - start) / 1000); applyAnim(stage, cur, t); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } return true; },
+      const inLen = animate ? runPlan(stage, eventPlan(cur, null, null, ['start']).filter(x => !still || !still.has(x.id)), {}, delay) : 0;
+      const kfIn = t < d && (!still || cur.els.some(e => hasAnim(e) && !still.has(e.id)));
+      api.inMs = Math.round(Math.max(inLen, kfIn ? d : 0) * 1000);
+      const go = () => { held = null; clearTimeout(holdT); stage.getAnimations({ subtree: true }).forEach(a => a.play());
+        if (t < d) { const start = performance.now() + delay; const tick = now => { t = Math.min(d, Math.max(0, now - start) / 1000); applyAnim(stage, cur, t, still); if (t < d) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); } };
+      if (hold && api.inMs) { stage.getAnimations({ subtree: true }).forEach(a => a.pause()); held = go; holdT = setTimeout(go, 1500); }   // never stuck if play() does not come
+      else go();
+      return true; },
+    // a scene shown with hold starts its animation now
+    play() { if (held) held(); return api; },
     // the scene leaves with its "when scene ends" events; a scene without any leaves the way it came in:
     // its intro keyframes played backwards (at most AUTO_OUT s) and its "when scene starts" events played out
-    hide({ animate = true, stay = false } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT);
+    // keep: the scene coming in after it (on another player): layers both share stay still
+    hide({ animate = true, stay = false, keep = null } = {}) { cancelAnimationFrame(raf); clearTimeout(hideT); if (held) held();
       const on = animate && cur && visible, plan = on ? eventPlan(cur, null, null, ['end']) : [], outs = x => ({ id: x.id, ev: { ...x.ev, play: 'out' } });
+      still = null; if (on && keep != null) { const s = sharedLayers(cur, findPage(keep)); still = s.size ? s : null; if (still) applyAnim(stage, cur, t, still); }
+      const moving = x => !still || !still.has(x.id);
       let len = 0;
-      if (plan.length) len = runPlan(stage, plan.map(outs));
+      if (plan.length) len = runPlan(stage, plan.filter(moving).map(outs));
       else if (on) {
-        len = runPlan(stage, eventPlan(cur, null, null, ['start']).map(outs));
-        const back = anyAnim(cur) ? Math.min(t, AUTO_OUT) : 0;
+        len = runPlan(stage, eventPlan(cur, null, null, ['start']).filter(moving).map(outs));
+        const back = anyAnim(cur) && (!still || cur.els.some(e => hasAnim(e) && !still.has(e.id))) ? Math.min(t, AUTO_OUT) : 0;
         if (back > 0) { const t0 = t, start = performance.now(), page = cur;
-          const tick = now => { if (cur !== page) return; t = Math.max(0, t0 - (now - start) / 1000 * (t0 / back)); applyAnim(stage, cur, t); if (t > 0) raf = requestAnimationFrame(tick); };
+          const tick = now => { if (cur !== page) return; t = Math.max(0, t0 - (now - start) / 1000 * (t0 / back)); applyAnim(stage, cur, t, still); if (t > 0) raf = requestAnimationFrame(tick); };
           raf = requestAnimationFrame(tick); len = Math.max(len, back); }
       }
       api.outMs = Math.round(len * 1000);   // how long the scene takes to leave
@@ -307,4 +336,4 @@ function createPlayer(host, opts = {}) {
   return api;
 }
 
-export const OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, assetProfiles, assetUrl, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };
+export const OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, assetProfiles, assetUrl, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, sharedLayers, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };

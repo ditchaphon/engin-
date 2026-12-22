@@ -293,15 +293,17 @@ export function playSide(o: Partial<TxOpts>, side: 'in' | 'out', p: SideParts): 
 /** a take in In / Out mode: the old scene leaves with its Out (and its own exit, which the player times), the new one comes in with its In.
  *  Out, then In (outFirst) waits until the old scene has gone; Together starts both at once. Resolves when both have finished */
 export async function playInOut(tx: TxOpts, p: { stage: HTMLElement; oldL: HTMLElement | null; newL: HTMLElement; blk: HTMLElement | null; alive: () => boolean;
-  hideOld: () => Promise<number>; showNew: (delay: number) => Promise<number> | void }) {
+  hideOld: () => Promise<number>; showNew: (delay: number, hold?: boolean) => Promise<number> | void; playNew?: () => void }) {
   const { stage, oldL, newL, blk, alive } = p, wait = (ms: number) => new Promise<void>(r => setTimeout(r, alive() ? Math.max(0, ms) : 0));
   // Out: the old scene's own exit ("when scene ends" events) against its Out transition (Scene animation: before / with / instead, + offset)
+  const late: { cut: (() => Promise<void>) | null } = { cut: null };   // Out, then In with both Instead of it: the old layer goes when the new one is on screen
   const leave = async () => { if (!oldL) return;
     const o = sideFill(tx.out), mode = o.anim || 'with', off = Number(o.animMs) || 0, trans = (x: Partial<TxOpts>) => playSide(x, 'out', { stage, layer: oldL, blk, alive });
     if (mode === 'with') {   // + offset = the transition starts later than the exit; − = earlier
       await Promise.all([(async () => { await wait(-off); const ms = await p.hideOld(); await wait(ms); })(), (async () => { await wait(off); if (alive()) await trans(o); })()]); return; }
     const ms = await p.hideOld();
-    if (mode === 'instead' && ms > 0) { await wait(ms); if (alive()) await trans({ kind: 'cut' }); return; }
+    // Instead of it: + 50 ms, as the player starts its exit a frame or two after it answers
+    if (mode === 'instead' && ms > 0) { await wait(ms + 50); if (!alive()) return; if (tx.outFirst && (tx.anim || 'with') === 'instead') { late.cut = () => trans({ kind: 'cut' }); return; } await trans({ kind: 'cut' }); return; }
     if (mode === 'before') await wait(ms + off);
     if (alive()) await trans(o); };
   const leaving = leave();
@@ -309,9 +311,13 @@ export async function playInOut(tx: TxOpts, p: { stage: HTMLElement; oldL: HTMLE
   // In: the new scene's own animation against its In transition (with / after / instead, + offset)
   const mode = tx.anim || 'with', off = Number(tx.animMs) || 0, len = sideLen(tx);
   const comeIn = async () => {
-    if (mode === 'instead') { const ms = await Promise.resolve(p.showNew(0)) || 0; if (alive()) await playSide(ms > 0 ? { kind: 'cut' } : tx, 'in', { stage, layer: newL, blk, alive }); return; }
+    if (mode === 'instead') { const ms = await Promise.resolve(p.showNew(0, true)) || 0; if (!alive()) return;
+      // the new layer is on screen in its first frame, then its animation starts: nothing of it is missed
+      if (ms > 0) { const cut = playSide({ kind: 'cut' }, 'in', { stage, layer: newL, blk, alive }); p.playNew?.(); await cut; } else { p.playNew?.(); await playSide(tx, 'in', { stage, layer: newL, blk, alive }); }
+      if (late.cut) { const c = late.cut; late.cut = null; await c(); } return; }
     const start = (mode === 'after' ? len : 0) + off;   // when the scene's animation starts, from the start of the transition
     if (start >= 0) { p.showNew(start); await playSide(tx, 'in', { stage, layer: newL, blk, alive }); return; }
     p.showNew(0); await wait(-start); if (alive()) await playSide(tx, 'in', { stage, layer: newL, blk, alive }); };
   await Promise.all([leaving, comeIn()]);
+  if (late.cut && alive()) await late.cut();
 }
