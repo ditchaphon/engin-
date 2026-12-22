@@ -625,7 +625,7 @@ $('#ins').addEventListener('input',ev=>{const t=ev.target,ss=sels();
  if(!ss.length)return;
  if(k&&k.startsWith('m.')){if(t.value==='')return;begin();setMulti(k.slice(2),+t.value);renderStage();return;}
  const e=byId(S.sel);
- if(t.dataset.b!==undefined){begin();const bb=e.binds[+t.dataset.b];bb[t.dataset.bk]=t.value===OTHERV?'':t.value;if((t.dataset.bk==='field'||t.dataset.bk==='target')&&(bb.target==='Visible'||bb.rule!=='Value')&&!rulesFor(bb.field).includes(bb.rule))bb.rule=rulesFor(bb.field)[0];if(['field','rule'].includes(t.dataset.bk)&&bb.rule==='Equals'&&ENUMV[bb.field]&&(t.dataset.bk==='field'?!ENUMV[bb.field].some(([v])=>v===bb.cmp):!bb.cmp))bb.cmp=ENUMV[bb.field][0][0];const lv=document.querySelector(`[data-lv="${t.dataset.b}"]`);if(lv)lv.innerHTML=liveText(e,e.binds[+t.dataset.b]);renderStage();return;}
+ if(t.dataset.b!==undefined){begin();const bb=e.binds[+t.dataset.b];bb[t.dataset.bk]=t.value===OTHERV?'':t.value;if((t.dataset.bk==='field'||t.dataset.bk==='target')&&(bb.target==='Visible'||bb.rule!=='Value')&&!rulesFor(bb.field).includes(bb.rule))bb.rule=rulesFor(bb.field)[0];if(['field','rule'].includes(t.dataset.bk)&&bb.rule==='Equals'&&ENUMV[bb.field]&&(t.dataset.bk==='field'?!ENUMV[bb.field].some(([v])=>v===bb.cmp):!bb.cmp))bb.cmp=ENUMV[bb.field][0][0];redraw('lv');renderStage();return;}
  if(t.dataset.col){begin();e[t.dataset.col]=t.value.toUpperCase();const hx=$(`[data-hex="${t.dataset.col}"]`);if(hx)hx.value=e[t.dataset.col];t.parentElement.style.setProperty('--c',rgba(e[t.dataset.col],e[ALPHA[t.dataset.col]]??1));renderStage();return;}
  if(t.dataset.hex){const m=t.value.trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return;begin();const c=t.dataset.hex;e[c]='#'+m[1].toUpperCase();const ci=$(`[data-cpick="${c}"]`);if(ci)ci.style.setProperty('--c',rgba(e[c],e[ALPHA[c]]??1));renderStage();return;}
  if(t.dataset.alpha){if(t.value==='')return;begin();const a=t.dataset.alpha;e[a]=Math.max(0,Math.min(100,+t.value))/100;const c=Object.keys(ALPHA).find(x=>ALPHA[x]===a);const ci=$(`[data-cpick="${c}"]`);if(ci)ci.style.setProperty('--c',rgba(e[c]||'#FFFFFF',e[a]));renderStage();return;}
@@ -640,7 +640,7 @@ $('#ins').addEventListener('change',ev=>{const t=ev.target,e=S.sel&&byId(S.sel);
  if(t.dataset.pg==='name'){changed();return;}
  if(t.dataset.k&&t.dataset.k.startsWith('ap.')){changed();return;}
  S.dirty=JSON.stringify(S.pages)!==S.saved;renderTop();renderTree();renderOverlay();
- if(t.dataset.bk&&(['target','rule','field','player','team','custom'].includes(t.dataset.bk)||(t.dataset.bk==='cmp'&&t.tagName==='SELECT')))renderIns();
+ if(t.dataset.bk&&(['target','rule','field','player','team','custom','profile'].includes(t.dataset.bk)||(t.dataset.bk==='cmp'&&t.tagName==='SELECT')))renderIns();
  if(['pulse','loop','sh','up'].includes(t.dataset.k)||(e&&t.dataset.k==='sw'&&!!$('#ins [data-hex="scol"]')!==(e.sw>0)))renderIns();});
 $('#ins').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.ev===undefined)return;const e=S.sel&&byId(S.sel);if(!e||!e.events)return;const x=e.events[+t.dataset.ev];if(!x)return;
  const k=t.dataset.evk;let v=t.value;if(t.type==='number'){v=+v;if(!isFinite(v))return;if(k==='dur')v=Math.max(.05,v);else v=Math.max(0,v);}
@@ -781,13 +781,16 @@ addEventListener('unhandledrejection',e=>log('Unhandled: '+(e.reason&&e.reason.m
 // ---------- tournament data: teams, players and match of the tournament this studio was opened from ----------
 // The Tournament Manager (window.opener) sends {type:'tour-data', tour, name, games:[{key,label,data}], live} when asked and when it changes.
 // The picked game's values go on top of the sample / live / file data, as player.html does on air.
+// It also sends the Overlays Asset library (hero, card and item pictures by bundle), so Image layers show the real pictures.
 const TD={games:[],live:null,name:'',got:false},TGK='rovStudio.tourGame:'+TOUR;
 const tourPick=()=>{let k='';try{k=localStorage.getItem(TGK)||'';}catch(_){}if(k==='off')return null;
  return TD.games.find(g=>g.key===k)||TD.games.find(g=>g.key===TD.live)||TD.games[0]||null;};
 const tourGame=()=>{const g=tourPick();return g?g.data:{};};
 function setTourPick(k){try{localStorage.setItem(TGK,k);}catch(_){}applyData(true);renderPill();}
 addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||!m||m.type!=='tour-data'||m.tour!==TOUR)return;
- Object.assign(TD,{games:m.games||[],live:m.live||null,name:m.name||'',got:true});applyData();renderPill();});
+ Object.assign(TD,{games:m.games||[],live:m.live||null,name:m.name||'',got:true});
+ if(m.assets){const a=JSON.stringify(m.assets);if(a!==TD.asig){TD.asig=a;OR.setAssets(m.assets.heroes,m.assets.items);applyData(true);renderStage();renderIns();renderPill();return;}}
+ applyData();renderPill();});
 function askTour(){if(TOUR&&window.opener&&!window.opener.closed){try{window.opener.postMessage({type:'tour-data-req',tour:TOUR},location.origin);}catch(_){}}}
 function tourMenu(x,y){const cur=tourPick(),k=cur?cur.key:'off';
  popAt([...TD.games.map(g=>[g.label,'tg:'+g.key,g.key===k]),['-'],['Sample teams','tg:off',k==='off']],x,y);}

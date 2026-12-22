@@ -20,5 +20,7 @@ export const OverlayRenderer: {
   createPlayer(host: HTMLElement, opts?: { noResize?: boolean }): OverlayPlayer;
   fromSnapshot(snapshot: unknown): Record<string, string>;
   setAssets(heroes?: unknown, items?: unknown): void;
+  /** hero bundles (Overlays Asset) a layer can take its picture from */
+  assetProfiles(): { id: string; name: string }[];
   [k: string]: unknown;
 };

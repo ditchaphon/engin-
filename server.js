@@ -92,6 +92,9 @@ function heroFolders() {
       if (client) break; } } catch {}
     if (client) break;
   }
+  // no program pack here (a developer machine): use the pictures that ship with the repo in asset/, as the web version does
+  if (!fs.existsSync(path.join(asset, 'Detection asset', 'Pick 45x45')) && fs.existsSync(path.join(ROOT, 'asset', 'pick'))) {
+    const own = k => path.join(ROOT, 'asset', k); return { icon: own('icon'), card: own('card'), pick: own('pick'), ban: own('ban'), item: client ? path.join(client, 'rovdetect', 'Item') : own('item') }; }
   return { icon: path.join(asset, 'Overlay asset', 'ICON 300x300'), card: path.join(asset, 'Overlay asset', 'PICK 158.290'),
     pick: path.join(asset, 'Detection asset', 'Pick 45x45'), ban: path.join(asset, 'Detection asset', 'Ban 30x30'),
     item: client ? path.join(client, 'rovdetect', 'Item') : '' };

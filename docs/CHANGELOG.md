@@ -5,6 +5,12 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Overlay Studio: Overlays Asset pictures while designing (SYSTEM-DOC 12.1, 12.7, 8) (77)
+- Opened from a tournament, the studio gets the Overlays Asset library (hero, card and item pictures by bundle) with the tournament data, so Image layers bound to heroes, bans and items show the real pictures on the canvas instead of an empty frame.
+- New **Bundle** field on a data card (Use for = Image, hero data): which hero bundle the picture comes from (e.g. Default heroes / Hero cards). The renderer gains `assetProfiles()`.
+- `server.js`: `/api/tm/heroes` and `/api/tm/pic` fall back to the repo's `asset/` pictures when there is no program pack, as the web version (`sw.js`) already did.
+- Fixed: changing any field on a data card threw "liveText is not defined", so the canvas did not update until something else redrew it.
+
 ### Overlay Studio: tournament data while designing; more tournament keys (SYSTEM-DOC 12.1, 12.7) (76)
 - Opened from a tournament, the studio has a **Tournament** pill in the top bar: the canvas shows the chosen match's tournament, teams and players (on top of the sample / live / file game data, as on air). The menu lists the game in the controller, every match of the tournament and **Sample teams**; the choice is kept per tournament.
 - New keys, sent on air by the Match Controller and listed in the Data picker: `tournament.logo`, `tournament.dates`, `match.game`, `match.bo`, `match.date`, `team.coach`, `player.real_name`, `player.role`. Keys with no value in the tournament are not sent.

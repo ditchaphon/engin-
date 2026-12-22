@@ -1086,12 +1086,13 @@ function tourGames(t){ if (!t) return { games: [], live: null };
     const n = done && last ? last.n : gs.length + 1, blue = done && last ? last.blue : n % 2 ? s.a : s.b, red = blue === s.a ? s.b : s.a;
     out.push({ key: s.id, label: `${s.a} vs ${s.b} · Game ${n}${s.date ? ' · ' + niceDate(s.date, false) : ''}`, data: tourData(t, s, n, blue, red) }); });
   return { games: out, live: L ? 'live' : null }; }
-/* Overlay Studio (opened from here, studio.html?tour=<id>) asks for the tournament's games; it gets them again when they change */
+/* Overlay Studio (opened from here, studio.html?tour=<id>) asks for the tournament's games and the Overlays Asset library; it gets them again when they change */
 let studioSent = '';
-function studioPost(w, id){ const t = S.tours.find(x => x.id === id); const m = { type:'tour-data', tour: id, name: t?.name || '', ...tourGames(t) };
+const studioAssets = () => { const { heroes, items } = ovAssets(); return { heroes, items }; };   // the Overlays Asset library, as the scenes get it
+function studioPost(w, id){ const t = S.tours.find(x => x.id === id); const m = { type:'tour-data', tour: id, name: t?.name || '', ...tourGames(t), assets: studioAssets() };
   const j = JSON.stringify(m); if (w === ovWin) studioSent = j; try { w.postMessage(m, location.origin); } catch {} }
 addEventListener('message', e => { if (e.origin !== location.origin || e.data?.type !== 'tour-data-req' || !e.source) return; studioPost(e.source, String(e.data.tour || '')); });
-function studioSync(){ if (!ovWin || ovWin.closed || !S.tour) return; const t = S.tour, j = JSON.stringify({ type:'tour-data', tour: t.id, name: t.name || '', ...tourGames(t) });
+function studioSync(){ if (!ovWin || ovWin.closed || !S.tour) return; const t = S.tour, j = JSON.stringify({ type:'tour-data', tour: t.id, name: t.name || '', ...tourGames(t), assets: studioAssets() });
   if (j !== studioSent) { studioSent = j; try { ovWin.postMessage(JSON.parse(j), location.origin); } catch {} } }
 function ovAssets(){
   const src = (b, e) => { if (e.src) return ovAbs(e.src); if (b.kind === 'items') return ovAbs(picUrl('item', ITEM_PIC[normName(e.key)]?.file));

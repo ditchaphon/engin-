@@ -64,6 +64,8 @@ const fromSnapshot = j => withDisplayNames(flatten(j));
 // ---------- hero / item image catalogs ----------
 let HEROES = { profiles: [{ id: 'Default', name: 'Default', entries: [] }] }, ITEMS = { entries: [] }, AIX = null;
 function setAssets(heroes, items) { if (heroes && Array.isArray(heroes.profiles)) HEROES = heroes; if (items && Array.isArray(items.entries)) ITEMS = items; AIX = null; }
+/** hero bundles (Overlays Asset) a layer can take its picture from: [{id, name}] */
+function assetProfiles() { return HEROES.profiles.map(p => ({ id: p.id, name: p.name || p.id })); }
 function hasAssets(cat) { return cat === 'items' ? (ITEMS.entries || []).length > 0 : HEROES.profiles.some(p => (p.entries || []).length > 0); }
 function reindex() {
   AIX = { items: new Map(), prof: {} };
@@ -304,4 +306,4 @@ function createPlayer(host, opts = {}) {
   return api;
 }
 
-export const OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, assetUrl, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };
+export const OverlayRenderer = { VERSION, esc, rgba, nk, SLOTS, setData, getData: () => D, flatten, fromSnapshot, withDisplayNames, setAssets, findAsset, hasAssets, assetProfiles, assetUrl, NB, keyOf, evalB, fillMax, resolve, FPS, rt, AP, APD, EZ, EZN, kval, kfs, hasAnim, anyAnim, aval, pdur, animCSS, applyAnim, EV_ON, EV_PLAY, EV_FX, EV_DEF_PLAY, FX_DIRS, newEvent, evPlay, evLen, evValue, eventVals, eventPlan, fxFrames, playFx, makeGhosts, runPlan, chMap, media, elHTML, pageHTML, CSS, injectCSS, createPlayer };

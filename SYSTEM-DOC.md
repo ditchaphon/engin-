@@ -526,7 +526,7 @@ Clip names have their suffix removed via `CLIP_SUFFIX`: `_pick`, `_intro`, `_idl
 | `/api/tm/tours` | GET | Tournaments from the tournament folder, with teams, series, games |
 | `/api/tm/addtour` | POST `{path}` | Add a tournament folder that contains `tournament.json` |
 | `/api/tm/file?t=&p=` | GET | Image inside a tournament folder (logos, player photos) |
-| `/api/tm/heroes` | GET | Hero and item names and picture folders |
+| `/api/tm/heroes` | GET | Hero and item names and picture folders. Without a program pack (`<pack>/ASSET/…` missing), the pictures that ship in the repo's `asset/` (icon, card, pick, ban, item), as the web version does |
 | `/api/tm/pic?kind=&f=` | GET | Hero/item picture by kind (icon, pick, ban, card, item) |
 | `/api/tm/ls?path=&ext=` | GET | Folder and file listing (used by import and the in-app folder picker) |
 | `/api/tm/media?p=` | GET | Video or picture file the user chose (only .webm .mp4 .mov .png .jpg .webp) |
@@ -636,7 +636,7 @@ Dates on screen are always written `18 Dec 2026` (day, short month, year). Expor
 
 - Left and right columns can be resized by dragging (divider "Drag to resize"); sizes are remembered (`localStorage` key `rovStudio.ui3`)
 - **Top bar**
-  - Tournament pill (only when the studio was opened from a tournament, `?tour=<id>`): `TOURNAMENT <match>` (e.g. `FS vs KS · Game 3 · 18 Dec`). The canvas shows that match's tournament data (tournament, match, teams, players; the keys in 12.7) on top of the game data, as on air. Click: a menu of the game in the controller (`… (in controller)`, first, picked by default), every match of the tournament (its next game, or its last game when finished; sides as the controller sets them, team A blue in odd games) and **Sample teams** (the built-in sample). The choice is kept per tournament in this browser; it follows the Tournament Manager when its data changes
+  - Tournament pill (only when the studio was opened from a tournament, `?tour=<id>`): `TOURNAMENT <match>` (e.g. `FS vs KS · Game 3 · 18 Dec`). The canvas shows that match's tournament data (tournament, match, teams, players; the keys in 12.7) on top of the game data, as on air, and the hero, card and item pictures of Overlays Asset. Click: a menu of the game in the controller (`… (in controller)`, first, picked by default), every match of the tournament (its next game, or its last game when finished; sides as the controller sets them, team A blue in odd games) and **Sample teams** (the built-in sample). The choice is kept per tournament in this browser; it follows the Tournament Manager when its data changes
   - Data source pill: `Sample data` (grey dot, no game, shows sample data), `Live data` (green dot, receiving from Detect), `File · <file name>` (previewing a snapshot file; click for "Stop using file")
   - **Preview** (Tab): shows the scene as it will look on air with all tools hidden; a bottom bar picks the scene, shows the data source, and has Play animation (Space); Esc returns
   - **Save** (Ctrl+S): shows `Saved` (disabled) when there is nothing to save
@@ -720,6 +720,7 @@ Each layer can have several binding cards. One card = "data → what it's used f
 | Data | Groups Player / Team / Draft / Bans / Match / Custom (table below) |
 | Player | Blue 1–5, Red 1–5 (when player data is chosen) |
 | Team | Blue / Red (when team data is chosen) |
+| Bundle | When Use for = Image with hero data (hero, ban): the Overlays Asset hero bundle the picture comes from, e.g. Default heroes / Hero cards. Shown when the library has more than one hero bundle |
 | JSON key | When Custom is chosen: type a key, e.g. `tournament.name` |
 | Use for | Text · Show / hide · Bar fill · Image · Opacity |
 | Show when | Has a value · Is empty · Yes · No · Is… · Is not… · Contains… (hidden when Use for = Opacity) |
@@ -733,7 +734,7 @@ Each layer can have several binding cards. One card = "data → what it's used f
 | Match | match.time, match.duration_seconds, scene, phase, match_id, tournament.name, tournament.logo, tournament.dates, match.title, match.game, match.bo, match.date |
 
 - Bound text supports a format: `{0}` = the value, e.g. `Game {0}`
-- Use for: Image with hero/item data → pulls the picture from TM's Overlays Asset library (bundle per profile)
+- Use for: Image with hero/item data → pulls the picture from TM's Overlays Asset library (the layer's **Bundle**). In the studio, the library comes from the Tournament Manager with the tournament data (opened from a tournament), so the canvas shows the same pictures as on air; without it the data card shows "image library not loaded"
 - Use for: Image with a value that is a picture address (`team.logo`, `player.photo`) → shows that picture
 - **Where the values come from on air**: the Match Controller sends the tournament's own data to every scene: `tournament.name`, `tournament.logo`, `tournament.dates` (`1 Dec 2026 – 15 Jan 2027`), `match.title` (`Game 3 · BO3`), `match.game` (`3`), `match.bo` (`3`), `match.date` (`18 Dec 2026`), `team.name`, `team.tag`, `team.logo`, `team.score` (series score), `team.coach` (the coach's IGN), and `player.name` (IGN), `player.photo`, `player.real_name`, `player.role` (`Mid`) for slots 1–5 (team members in roster order, as in Live data). A key with no value in the tournament (no logo, no coach…) is not sent. The other keys come from ROV Detect. When both send the same key, the tournament's value wins. Overlay Studio previews the same values with the Tournament pill (12.1). Details: docs/INTEGRATION.md
 - Show / hide hides a layer when there's no data, e.g. hide a player frame until the hero is picked

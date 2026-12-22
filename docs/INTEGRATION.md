@@ -95,7 +95,7 @@ Match Controller ส่งข้อมูลของทัวร์เข้า
 
 คีย์ที่ทัวร์ไม่มีค่า (ไม่มีโลโก้ ไม่มีโค้ช ฯลฯ) จะไม่ส่ง โค้ดสร้างค่าอยู่ที่ `function tourData(`
 
-**Overlay Studio ใช้ค่าชุดเดียวกันตอนออกแบบ**: Studio ที่เปิดจาก Tournament Manager (`studio.html?tour=<id>`, `window.opener`) ส่ง `{type:'tour-data-req', tour}` ไปหา Tournament Manager และได้ `{type:'tour-data', tour, name, games:[{key, label, data}], live}` กลับมา (`data` = ค่าตามตารางนี้ของแต่ละแมตช์, `live` = `'live'` ถ้ามีเกมเปิดใน controller) Tournament Manager ส่งใหม่เองเมื่อข้อมูลเปลี่ยน (`function tourGames(`, `function studioSync(`) ทั้งสองฝั่งเช็ก `origin` ว่าเป็นที่เดียวกัน
+**Overlay Studio ใช้ค่าชุดเดียวกันตอนออกแบบ**: Studio ที่เปิดจาก Tournament Manager (`studio.html?tour=<id>`, `window.opener`) ส่ง `{type:'tour-data-req', tour}` ไปหา Tournament Manager และได้ `{type:'tour-data', tour, name, games:[{key, label, data}], live, assets:{heroes, items}}` กลับมา (`assets` = คลัง Overlays Asset รูปแบบเดียวกับ message `assets` ที่ส่งให้ player Studio เรียก `OverlayRenderer.setAssets(heroes, items)`) (`data` = ค่าตามตารางนี้ของแต่ละแมตช์, `live` = `'live'` ถ้ามีเกมเปิดใน controller) Tournament Manager ส่งใหม่เองเมื่อข้อมูลเปลี่ยน (`function tourGames(`, `function studioSync(`, `studioAssets`) `OverlayRenderer.assetProfiles()` คืนรายการ bundle ฮีโร่ `[{id, name}]` ให้ช่อง Bundle ทั้งสองฝั่งเช็ก `origin` ว่าเป็นที่เดียวกัน
 
 คลังรูป: bundle "Default heroes" ของ Overlays Asset เป็น profile `Default`, bundle ฮีโร่อื่นใช้ชื่อ bundle เป็น id, bundle "Items" เป็น `items`
 Layer แบบ Image ที่ผูกกับค่าที่เป็นที่อยู่รูป (`http…`, `data:image/…`, `/…`, `asset/…`, `api/…`) จะแสดงรูปนั้นตรงๆ (ใช้กับ `team.logo`, `player.photo`)

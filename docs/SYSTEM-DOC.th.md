@@ -527,7 +527,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | `/api/tm/tours` | GET | รายการทัวร์จากโฟลเดอร์ทัวร์ พร้อม teams, series, games |
 | `/api/tm/addtour` | POST `{path}` | เพิ่มโฟลเดอร์ทัวร์ที่มี `tournament.json` |
 | `/api/tm/file?t=&p=` | GET | รูปในโฟลเดอร์ทัวร์ (โลโก้ รูปผู้เล่น) |
-| `/api/tm/heroes` | GET | รายชื่อฮีโร่ ไอเท็ม และโฟลเดอร์รูป |
+| `/api/tm/heroes` | GET | รายชื่อฮีโร่ ไอเท็ม และโฟลเดอร์รูป ถ้าไม่มี program pack (`<pack>/ASSET/…`) ใช้รูปที่มากับ repo ใน `asset/` (icon, card, pick, ban, item) แบบเดียวกับเว็บเวอร์ชัน |
 | `/api/tm/pic?kind=&f=` | GET | รูปฮีโร่/ไอเท็มตามชนิด (icon, pick, ban, card, item) |
 | `/api/tm/ls?path=&ext=` | GET | รายการโฟลเดอร์และไฟล์ (ใช้ใน import และตัวเลือกโฟลเดอร์ในแอป) |
 | `/api/tm/media?p=` | GET | ไฟล์วิดีโอหรือรูปที่ผู้ใช้เลือก (เฉพาะ .webm .mp4 .mov .png .jpg .webp) |
@@ -637,7 +637,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 
 - คอลัมน์ซ้ายและขวาลากปรับความกว้างได้ (เส้นคั่น "Drag to resize") ขนาดถูกจำไว้ (`localStorage` คีย์ `rovStudio.ui3`)
 - **Top bar**
-  - ป้าย Tournament (เฉพาะตอนเปิด Studio จากทัวร์ `?tour=<id>`): `TOURNAMENT <แมตช์>` (เช่น `FS vs KS · Game 3 · 18 Dec`) จอออกแบบแสดงข้อมูลทัวร์ของแมตช์นั้น (ทัวร์ แมตช์ ทีม ผู้เล่น ตามคีย์ใน 12.7) ทับข้อมูลเกม เหมือนตอนออกอากาศ คลิก: เมนูเลือกเกมที่เปิดใน controller (`… (in controller)` อยู่บนสุด เป็นค่าเริ่มต้น), ทุกแมตช์ของทัวร์ (เกมถัดไป หรือเกมสุดท้ายถ้าจบแล้ว ฝั่งตามที่ controller ตั้ง ทีม A อยู่ฝั่ง blue ในเกมคี่) และ **Sample teams** (ข้อมูลตัวอย่างในแอป) จำตัวเลือกไว้ต่อทัวร์ใน browser นี้ และอัปเดตตาม Tournament Manager เมื่อข้อมูลเปลี่ยน
+  - ป้าย Tournament (เฉพาะตอนเปิด Studio จากทัวร์ `?tour=<id>`): `TOURNAMENT <แมตช์>` (เช่น `FS vs KS · Game 3 · 18 Dec`) จอออกแบบแสดงข้อมูลทัวร์ของแมตช์นั้น (ทัวร์ แมตช์ ทีม ผู้เล่น ตามคีย์ใน 12.7) ทับข้อมูลเกม เหมือนตอนออกอากาศ และรูปฮีโร่ การ์ด ไอเทมจาก Overlays Asset คลิก: เมนูเลือกเกมที่เปิดใน controller (`… (in controller)` อยู่บนสุด เป็นค่าเริ่มต้น), ทุกแมตช์ของทัวร์ (เกมถัดไป หรือเกมสุดท้ายถ้าจบแล้ว ฝั่งตามที่ controller ตั้ง ทีม A อยู่ฝั่ง blue ในเกมคี่) และ **Sample teams** (ข้อมูลตัวอย่างในแอป) จำตัวเลือกไว้ต่อทัวร์ใน browser นี้ และอัปเดตตาม Tournament Manager เมื่อข้อมูลเปลี่ยน
   - ป้ายแหล่งข้อมูล: `Sample data` (จุดเทา, ไม่มีเกม แสดงข้อมูลตัวอย่าง), `Live data` (จุดเขียว, รับข้อมูลจาก Detect), `File · <ชื่อไฟล์>` (พรีวิวจากไฟล์ snapshot, คลิกเพื่อ "Stop using file")
   - **Preview** (Tab): ดู scene แบบขึ้นจอจริง ซ่อนเครื่องมือทั้งหมด มีแถบล่างเลือก scene, แหล่งข้อมูล และปุ่ม Play animation (Space), Esc กลับ
   - **Save** (Ctrl+S): ไม่มีอะไรเปลี่ยนแสดงเป็น `Saved` (ปิด)
@@ -721,6 +721,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | Data | กลุ่ม Player / Team / Draft / Bans / Match / Custom (ตารางด้านล่าง) |
 | Player | Blue 1–5, Red 1–5 (เมื่อเลือกข้อมูลของผู้เล่น) |
 | Team | Blue / Red (เมื่อเลือกข้อมูลของทีม) |
+| Bundle | เมื่อ Use for = Image กับข้อมูลฮีโร่ (hero, ban): bundle ฮีโร่ใน Overlays Asset ที่ใช้รูป เช่น Default heroes / Hero cards แสดงเมื่อคลังมี bundle ฮีโร่มากกว่า 1 ชุด |
 | JSON key | เมื่อเลือก Custom: พิมพ์คีย์เอง เช่น `tournament.name` |
 | Use for | Text · Show / hide · Bar fill · Image · Opacity |
 | Show when | Has a value · Is empty · Yes · No · Is… · Is not… · Contains… (ไม่แสดงเมื่อ Use for = Opacity) |
@@ -734,7 +735,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | Match | match.time, match.duration_seconds, scene, phase, match_id, tournament.name, tournament.logo, tournament.dates, match.title, match.game, match.bo, match.date |
 
 - ข้อความผูกข้อมูลใช้รูปแบบได้: `{0}` = ค่า เช่น `Game {0}`
-- Use for: Image กับข้อมูลฮีโร่/ไอเท็ม → ดึงรูปจากคลัง Overlays Asset ของ TM (bundle ตาม profile)
+- Use for: Image กับข้อมูลฮีโร่/ไอเท็ม → ดึงรูปจากคลัง Overlays Asset ของ TM (ตาม **Bundle** ของ layer) ใน Studio คลังรูปมาจาก Tournament Manager พร้อมข้อมูลทัวร์ (เมื่อเปิดจากทัวร์) จอออกแบบจึงเห็นรูปเดียวกับตอนออกอากาศ ถ้าไม่มี การ์ดข้อมูลจะขึ้น "image library not loaded"
 - Use for: Image กับค่าที่เป็นที่อยู่รูป (`team.logo`, `player.photo`) → แสดงรูปนั้น
 - **ค่าตอนขึ้นจอมาจากไหน**: Match Controller ส่งข้อมูลของทัวร์เข้าทุก scene: `tournament.name`, `tournament.logo`, `tournament.dates` (`1 Dec 2026 – 15 Jan 2027`), `match.title` (`Game 3 · BO3`), `match.game` (`3`), `match.bo` (`3`), `match.date` (`18 Dec 2026`), `team.name`, `team.tag`, `team.logo`, `team.score` (คะแนนในซีรีส์), `team.coach` (IGN ของโค้ช) และ `player.name` (IGN), `player.photo`, `player.real_name`, `player.role` (`Mid`) ของช่อง 1–5 (สมาชิกทีมตามลำดับ roster เหมือนแท็บ Live data) คีย์ที่ทัวร์ไม่มีค่า (ไม่มีโลโก้ ไม่มีโค้ช ฯลฯ) จะไม่ส่ง คีย์อื่นมาจาก ROV Detect ถ้าส่งคีย์เดียวกันมาทั้งคู่ ใช้ค่าของทัวร์ Overlay Studio แสดงค่าชุดเดียวกันได้ด้วยป้าย Tournament (12.1) รายละเอียด: docs/INTEGRATION.md
 - Show / hide ใช้ซ่อน layer เมื่อไม่มีข้อมูล เช่น ซ่อนกรอบผู้เล่นที่ยังไม่ pick
