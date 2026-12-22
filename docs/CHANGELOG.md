@@ -5,6 +5,10 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-22
 
+### Overlay Studio: Fade out when scene ends (SYSTEM-DOC 12) (83)
+- Animation gains **+ Fade out when scene ends** for a layer with no exit event, and **+ Fade out when scene ends (all selected)** for several layers (layers that already have one are skipped).
+- Fixed: **+ Fade in when scene starts (all selected)** did nothing (an error in the console).
+
 ### Transitions: smoothest by default (SYSTEM-DOC 4.5) (82)
 - New defaults: Scene animation **Instead of it** for In and Out, and Order **Together**. Scenes with their own Overlay Studio animation cross over (the old scene's layers go out while the new scene's come in) without a whole-screen fade; scenes without one cross-fade with the transition. Scenes that already have their own transition keep their settings.
 

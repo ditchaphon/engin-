@@ -225,12 +225,14 @@ function AnimSec({ n, more }: { n: number; more?: ReactNode }) {
   if (n > 1) {
     const R = lib.rootsOf(lib.sels()), cnt = R.reduce((a: number, e: El) => a + (e.events || []).length, 0);
     return <Sec id="an" title="Animation"><p className="evnone">{`Events belong to one layer. Select a single layer to edit its events.${cnt ? ` The selection has ${cnt} event${cnt > 1 ? 's' : ''}.` : ''}`}</p>
-      <button className="btn evadd" data-cmd="evaddall">+ Fade in when scene starts (all selected)</button>{!!cnt && <button className="btn evadd" data-cmd="unanim">Remove all events</button>}</Sec>;
+      <button className="btn evadd" data-cmd="evaddall">+ Fade in when scene starts (all selected)</button>
+      <button className="btn evadd" data-cmd="evaddallend">+ Fade out when scene ends (all selected)</button>{!!cnt && <button className="btn evadd" data-cmd="unanim">Remove all events</button>}</Sec>;
   }
   const e = lib.byId(lib.S.sel), L: El[] = e.events || [];
   return <Sec id="an" title="Animation" meta={L.length ? String(L.length) : ''} act={<button className="sadd" data-cmd="evadd" title="Add event" aria-label="Add event">+</button>}>
     {L.length ? L.map((ev, i) => <EvCard key={i} e={e} ev={ev} i={i} />) : <p className="evnone">No events yet. Add one to play a transition when the scene starts or ends, or when this layer&apos;s data changes.</p>}
-    <button className="btn evadd" data-cmd="evadd">+ Add event</button>{more && <div className="loopx">{more}</div>}</Sec>;
+    <button className="btn evadd" data-cmd="evadd">+ Add event</button>
+    {L.some(ev => ev.on === 'end') ? null : <button className="btn evadd" data-cmd="evaddend">+ Fade out when scene ends</button>}{more && <div className="loopx">{more}</div>}</Sec>;
 }
 function InsBody() {
   const { S, IC } = lib, ss: string[] = lib.sels(), t = lib.tnow();
