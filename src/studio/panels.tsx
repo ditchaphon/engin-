@@ -92,7 +92,7 @@ export function SceneTabs() {
   return <div className="dtabbar">
     <div className="dtabs" id="pages" role="tablist">{!!g && <Fragment key={g}>{S.pages.map((p: El) =>
       <button key={p.id} className={'pg' + (p.id === S.cur ? ' on' : '')} role="tab" aria-selected={p.id === S.cur} data-page={p.id} draggable title={p.name}>{ui.ren?.kind === 'page' && ui.ren.id === p.id ? <RenameBox value={p.name} done={v => lib.renPage(p, v)} /> : <b>{p.name}</b>}<i>{p.els.length}</i>
-        {S.pages.length > 1 && <span className="pgx" role="button" data-close={p.id} title="Close scene" aria-label={'Close ' + p.name} {...ic('x', 12)} />}</button>)}</Fragment>}</div>
+        {S.pages.length > 1 && <span className="pgx" role="button" data-close={p.id} title="Delete scene" aria-label={'Delete ' + p.name} {...ic('x', 12)} />}</button>)}</Fragment>}</div>
     {g ? <button className="ib" id="addPage" title="New scene" {...ic('plus', 15)} /> : <button className="ib" id="addPage" title="New scene" />}
     {g ? <button id="copyPage" hidden {...ic('copy', 15)} /> : <button id="copyPage" hidden />}
     {g ? <button id="delPage" hidden disabled={S.pages.length < 2} {...ic('trash', 15)} /> : <button id="delPage" hidden />}

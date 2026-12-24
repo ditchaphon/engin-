@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-24
 
+### Overlay Studio: deleting a scene asks first (SYSTEM-DOC 12) (90)
+- The × on a scene tab was titled "Close scene" but deleted the scene. It is now titled **Delete scene** and, like right-click › Delete scene, asks to confirm (UX-REVIEW 88). Toast "Deleted scene “…”" with Undo.
+
 ### Match Controller: scene transitions play by default (SYSTEM-DOC 4.5) (89)
 - **Scene animation** now defaults to **After the transition** on the In side and **With the transition** on the Out side (both were Instead of it, UX-REVIEW 87): the transitions set for the scene play, the scene going out plays its own exit with its Out, and the scene coming in plays its own animation once its In has finished. Until then its layers wait in the first frame of their animation. A scene override saved earlier keeps its own setting.
 - A take between scenes that share a layer (e.g. a Scoreboard) plays no In or Out transition, so the shared layer stays still: both sides play as Instead of it. The player's `out` reply now carries `shared` (docs/INTEGRATION.md).

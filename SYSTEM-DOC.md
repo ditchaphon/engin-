@@ -664,7 +664,8 @@ Dates on screen are always written `18 Dec 2026` (day, short month, year). Expor
 ### 12.3 Scenes (tabs above the canvas)
 
 - Each tab is one scene, matching the scenes Match Controller puts on air (defaults for a new tournament: Draft pick, In-game, Summary, Player stat, Player Key)
-- Double-click a name to rename, drag tabs to reorder, × closes a scene, `+` = New scene (opens the template window)
+- Double-click a name to rename, drag tabs to reorder, `+` = New scene (opens the template window; it adds scenes and keeps the others). × (title "Delete scene") and right-click › **Delete scene** delete the scene from the project, after a confirm: "Delete scene “Draft pick”? Its 185 layers go with it. Undo (Ctrl+Z) brings it back until you close Overlay Studio." **Cancel** · **Delete scene** (red). Toast "Deleted scene “Draft pick”" with Undo. The last scene cannot be deleted ("A project needs at least one scene.")
+- **Overlay Studio ↗** opens the tournament's saved project where it was left; the template window opens by itself only when the tournament has no project yet. To add scenes later: `+`, **File › New scene…** or right-click a tab › **New scene**
 - **Template** (New scene window): category tabs All / Draft pick / In-game / Summary / …, search box, preview cards
   | Template | Category |
   | --- | --- |

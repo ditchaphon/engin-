@@ -23,7 +23,7 @@ export const useGen = (k: string) => useSyncExternalStore(subscribe, () => gens[
 
 /** What the menus, toast, dialogs, colour pop-up and rename boxes show (changed by legacy.js, drawn by overlays.tsx). */
 export interface MenuItem { hr?: boolean; c?: string; label?: string; kbd?: string; dis?: boolean }
-export interface Dlg { id: number; kind: 'keys' | 'quick' | 'canvas' | 'tpl'; start?: boolean }
+export interface Dlg { id: number; kind: 'keys' | 'quick' | 'canvas' | 'tpl' | 'confirm'; start?: boolean; title?: string; text?: string; ok?: string; act?: () => void }
 export interface CpOpt { anchor: HTMLElement; hex: string; alpha: number; change: (hex: string, a: number) => void; done?: () => void }
 export const ui = {
   menu: { open: false, k: undefined as string | undefined, items: [] as MenuItem[], x: undefined as number | undefined, y: undefined as number | undefined, tm: '' as string, tmTouched: false },

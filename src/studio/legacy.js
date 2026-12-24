@@ -559,7 +559,7 @@ $('#opts').addEventListener('focusin',ev=>{if(ev.target.matches('.zm'))setTimeou
 $('#opts').addEventListener('focusout',ev=>{if(ev.target.matches('.zm'))setTimeout(renderOpts,0);});
 $('#opts').addEventListener('change',ev=>{const t=ev.target;if(t.matches('.zm')){const v=parseFloat(t.value);if(v>0)zoomTo(Math.max(2,Math.min(800,v))/100);t.blur();return;}if(t.dataset.o==='snap'){UI.snap=t.checked;keepUI();}else if(t.dataset.o==='grid'||t.dataset.o==='safe'){UI[t.dataset.o]=t.checked;keepUI();renderOverlay();}else if(t.dataset.o==='bg'){UI.bg=t.value;keepUI();layoutStage();}});
 // pages
-$('#pages').onclick=e=>{const x=e.target.closest('[data-close]');if(x){e.stopPropagation();closePage(x.dataset.close);return;}const pg=e.target.closest('[data-page]');if(pg)openPage(pg.dataset.page);};
+$('#pages').onclick=e=>{const x=e.target.closest('[data-close]');if(x){e.stopPropagation();askDelPage(x.dataset.close);return;}const pg=e.target.closest('[data-page]');if(pg)openPage(pg.dataset.page);};
 // drag a scene tab to change the scene order
 {let dragPg=null;const clr=()=>document.querySelectorAll('#pages .pg').forEach(t=>t.classList.remove('dropL','dropR','drag'));
  const side=(t,ev)=>{const r=t.getBoundingClientRect();return ev.clientX<r.left+r.width/2?'L':'R';};
@@ -568,12 +568,15 @@ $('#pages').onclick=e=>{const x=e.target.closest('[data-close]');if(x){e.stopPro
  $('#pages').addEventListener('drop',ev=>{const t=ev.target.closest('[data-page]');if(!dragPg||!t)return;ev.preventDefault();const from=S.pages.findIndex(p=>p.id===dragPg);const [p]=S.pages.splice(from,1);let to=S.pages.findIndex(x=>x.id===t.dataset.page);if(to<0){S.pages.splice(from,0,p);return;}if(side(t,ev)==='R')to++;S.pages.splice(to,0,p);dragPg=null;clr();markDirty();renderPages();});
  $('#pages').addEventListener('dragend',()=>{dragPg=null;clr();});}
 $('#pages').addEventListener('auxclick',e=>{const pg=e.target.closest('[data-page]');if(pg&&e.button===1){e.preventDefault();closePage(pg.dataset.page);}});
-function closePage(id){const p=S.pages.find(x=>x.id===id);if(!p)return;if(S.pages.length<2){toast('A project needs at least one scene.');return;}mutate(()=>{const i=S.pages.indexOf(p);S.pages.splice(i,1);if(S.cur===id){S.cur=S.pages[Math.max(0,i-1)].id;S.sel=null;S.extra=[];T.t=null;}if(S.program===id)S.program=S.cur;},`Closed “${p.name}”`);}
+/** the × on a scene tab, Delete scene (right-click) and the hidden #delPage: ask first, then delete */
+function askDelPage(id){const p=S.pages.find(x=>x.id===id);if(!p)return;if(S.pages.length<2){toast('A project needs at least one scene.');return;}
+  openDlg('confirm',{title:`Delete scene “${p.name}”?`,text:`Its ${p.els.length} layer${p.els.length===1?'':'s'} go with it. Undo (Ctrl+Z) brings it back until you close Overlay Studio.`,ok:'Delete scene',act:()=>closePage(id)});}
+function closePage(id){const p=S.pages.find(x=>x.id===id);if(!p)return;if(S.pages.length<2){toast('A project needs at least one scene.');return;}mutate(()=>{const i=S.pages.indexOf(p);S.pages.splice(i,1);if(S.cur===id){S.cur=S.pages[Math.max(0,i-1)].id;S.sel=null;S.extra=[];T.t=null;}if(S.program===id)S.program=S.cur;},`Deleted scene “${p.name}”`);}
 $('#pages').ondblclick=e=>{const pg=e.target.closest('[data-page]');if(!pg)return;ui.ren={kind:'page',id:pg.dataset.page,fresh:true};renderPages();};
 function renPage(p,v){if(v!=null&&v.trim()&&v.trim()!==p.name)mutate(()=>p.name=v.trim());else renderPages();}
 $('#addPage').onclick=()=>browseTemplates();
 $('#copyPage').onclick=()=>{const p=page();mutate(()=>{const c=JSON.parse(JSON.stringify(p));c.id='p'+Date.now();c.name=p.name+' copy';const map={};c.els.forEach(x=>{const n='e'+(++uid);map[x.id]=n;x.id=n;});c.els.forEach(x=>{if(x.parent)x.parent=map[x.parent];});S.pages.splice(S.pages.indexOf(p)+1,0,c);S.cur=c.id;S.sel=null;S.extra=[];},`Duplicated “${p.name}”`);};
-$('#delPage').onclick=()=>{if(S.pages.length<2){toast('A project needs at least one scene.');return;}const p=page();mutate(()=>{const i=S.pages.indexOf(p);S.pages.splice(i,1);S.cur=S.pages[Math.max(0,i-1)].id;if(S.program===p.id)S.program=S.cur;S.sel=null;S.extra=[];T.t=null;},`Deleted scene “${p.name}”`);};
+$('#delPage').onclick=()=>askDelPage(S.cur);
 // layers
 $('#lGroup').onclick=groupSel;$('#lDup').onclick=()=>dupSel();$('#lDel').onclick=delSel;
 $('#laySearch').oninput=ev=>{layQ=ev.target.value;renderTree();};

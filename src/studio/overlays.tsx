@@ -56,6 +56,16 @@ function Modal({ className = 'modal', close, children, onClick, onKeyDown, onDou
 }
 const useFocus = <T extends HTMLElement>() => { const r = useRef<T>(null); useEffect(() => { r.current?.focus(); }, []); return r; };
 
+/** asks before something that cannot be undone from the page, e.g. deleting a scene */
+function ConfirmDlg({ d, close }: { d: Dlg; close: () => void }) {
+  const c = useFocus<HTMLButtonElement>();
+  return <Modal close={close}><div role="alertdialog" aria-modal="true" aria-label={d.title}>
+    <h2>{d.title}</h2><p className="sub" style={{ margin: '8px 0 0', maxWidth: '420px' }}>{d.text}</p>
+    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px', marginTop: '16px' }}><button className="btn" data-x="" ref={c}>Cancel</button>
+      <button className="btn dng" id="cfOk" onClick={() => { close(); d.act?.(); }}>{d.ok || 'OK'}</button></div>
+  </div></Modal>;
+}
+
 function KeysDlg({ quick, close }: { quick: boolean; close: () => void }) {
   const x = useFocus<HTMLButtonElement>(), title = quick ? 'Quick start' : 'Keyboard shortcuts';
   return <Modal close={close}><div role="dialog" aria-modal="true" aria-label={title}>
@@ -154,6 +164,7 @@ export function Dialogs() {
   const close = (d: Dlg) => () => { ui.dlgs = ui.dlgs.filter(x => x !== d); redraw('dlg'); };
   return createPortal(<>{ui.dlgs.map(d => d.kind === 'canvas' ? <CanvasDlg key={d.id} close={close(d)} />
     : d.kind === 'tpl' ? <TplDlg key={d.id} start={!!d.start} close={close(d)} />
+    : d.kind === 'confirm' ? <ConfirmDlg key={d.id} d={d} close={close(d)} />
       : <KeysDlg key={d.id} quick={d.kind === 'quick'} close={close(d)} />)}</>, document.body);
 }
 

@@ -665,7 +665,8 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 ### 12.3 Scene (แท็บเหนือ canvas)
 
 - แต่ละแท็บคือ 1 scene ตรงกับ scene ที่ Match Controller เลือกขึ้นจอ (ค่าเริ่มต้นของทัวร์ใหม่: Draft pick, In-game, Summary, Player stat, Player Key)
-- ดับเบิลคลิกชื่อเพื่อเปลี่ยนชื่อ, ลากแท็บเพื่อเรียงลำดับ, × ปิด scene, `+` = New scene (เปิดหน้าต่าง template)
+- ดับเบิลคลิกชื่อเพื่อเปลี่ยนชื่อ, ลากแท็บเพื่อเรียงลำดับ, `+` = New scene (เปิดหน้าต่าง template เพิ่ม scene โดยไม่ทับของเดิม) × (title "Delete scene") และคลิกขวา › **Delete scene** ลบ scene ออกจาก project หลังถามยืนยัน: "Delete scene “Draft pick”? Its 185 layers go with it. Undo (Ctrl+Z) brings it back until you close Overlay Studio." **Cancel** · **Delete scene** (สีแดง) toast "Deleted scene “Draft pick”" พร้อม Undo ลบ scene สุดท้ายไม่ได้ ("A project needs at least one scene.")
+- **Overlay Studio ↗** เปิด project ที่บันทึกไว้ของทัวร์นาเมนต์ต่อจากที่ทำค้างไว้ หน้าต่าง template ขึ้นเองเฉพาะตอนที่ทัวร์ยังไม่มี project เพิ่ม scene ภายหลังได้ด้วย `+`, **File › New scene…** หรือคลิกขวาที่แท็บ › **New scene**
 - **Template** (หน้าต่าง New scene): แท็บหมวด All / Draft pick / In-game / Summary / …, ช่องค้นหา, การ์ดพรีวิว
   | Template | หมวด |
   | --- | --- |
