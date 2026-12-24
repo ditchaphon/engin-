@@ -718,7 +718,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
 | Character | Text, Font (Barlow Condensed ค่าเริ่มต้น), Weight, Size, Tracking, Left/Center/Right, All caps, Installed font, Load font file… | Text |
 | Image / Video | Choose/Replace…, File, Scaling Fit/Fill, Loop (muted) สำหรับวิดีโอ | Image, Video, Rectangle ที่มีรูป |
 | Bar | Fill when no data (%) | Progress bar |
-| Data | การ์ดผูกข้อมูล (ข้อ 12.7), ปุ่ม + Add data | ทุก layer |
+| Data | การ์ดผูกข้อมูล (ข้อ 12.7), ปุ่ม + Add data คลิกตรงไหนของหัว Data ก็เพิ่มข้อมูลได้เช่นกัน (title "Add data") หมวดนี้จึงพับไม่ได้ | ทุก layer |
 | Animation | การ์ด event (ข้อ 12.8), Pulse + Cycle (s) | layer เดียว |
 
 - เลือกหลาย layer: แสดง "N layers selected" + Transform รวม (ค่าไม่เท่ากันแสดง "Mixed") + Animation

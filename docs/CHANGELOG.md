@@ -5,6 +5,9 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-24
 
+### Overlay Studio: the Data header adds data (SYSTEM-DOC 12) (91)
+- A click anywhere on the **Data** header in Properties adds data, like its + button (UX-REVIEW 89). The Data section no longer folds; other sections still do.
+
 ### Overlay Studio: deleting a scene asks first (SYSTEM-DOC 12) (90)
 - The × on a scene tab was titled "Close scene" but deleted the scene. It is now titled **Delete scene** and, like right-click › Delete scene, asks to confirm (UX-REVIEW 88). Toast "Deleted scene “…”" with Undo.
 

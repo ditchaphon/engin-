@@ -145,8 +145,9 @@ function ColorRow({ e, k, lab }: { e: El; k: string; lab: string }) {
   const a = lib.ALPHA[k], h = e[k] || '#FFFFFF', al = e[a] ?? 1, n = lab || 'Shadow', c = lib.cpInline(), on = c.open && c.k === k;
   return <div className="cr">{lab && <span className="crl">{lab}</span>}<button type="button" className={'swb' + (on ? ' on' : '')} data-cpick={k} style={css({ '--c': lib.rgba(h, al) })} aria-label={n + ' color'} aria-expanded={on} /><input className="in" data-hex={k} defaultValue={h} spellCheck={false} aria-label={n + ' hex'} /><label className="fi fa" title="Opacity of this color"><input className="in" type="number" min="0" max="100" data-alpha={a} defaultValue={Math.round(al * 100)} aria-label={n + ' opacity'} /><i>%</i></label></div>;
 }
-function Sec({ id, title, children, meta, act }: { id: string; title: string; children?: ReactNode; meta?: string; act?: ReactNode }) {
-  return <details className="sec" data-sec={id} open={!lib.S.secOff[id]}><summary>{title}{meta && <em>{meta}</em>}{act}</summary>{children && <div className="sb">{children}</div>}</details>;
+// cmd: a click anywhere on the header runs it (e.g. Data adds data) instead of folding the section
+function Sec({ id, title, children, meta, act, cmd, tip }: { id: string; title: string; children?: ReactNode; meta?: string; act?: ReactNode; cmd?: string; tip?: string }) {
+  return <details className="sec" data-sec={id} open={!lib.S.secOff[id]}><summary data-cmd={cmd} title={tip}>{title}{meta && <em>{meta}</em>}{act}</summary>{children && <div className="sb">{children}</div>}</details>;
 }
 const Seg = ({ cmd, list, cur }: { cmd: string; list: string[][]; cur: string }) =>
   <div className="seg">{list.map(([k, l]) => <button key={k} data-cmd={cmd} data-v={k} aria-pressed={cur === k}>{l}</button>)}</div>;
@@ -281,7 +282,7 @@ function InsBody() {
       <div className="f">Scaling<Seg cmd="fit" list={[['contain', 'Fit'], ['cover', 'Fill']]} cur={fit} /></div>
       {e.media === 'video' && <label className="ck"><input type="checkbox" data-k="loop" defaultChecked={!!e.loop} />Loop (muted)</label>}</Sec>}
     {e.kind === 'progress' && <Sec id="pb" title="Bar"><label className="f">{`Fill when no data: ${Math.round(e.ufill * 100)}%`}<input type="range" min="0" max="100" data-k="ufill" data-pct="" defaultValue={Math.round(e.ufill * 100)} /></label></Sec>}
-    <Sec id="db" title="Data" act={<button className="sadd" data-cmd="addb" title="Add data" aria-label="Add data">+</button>}>{e.binds.length ? e.binds.map((b: Bind, i: number) => <BindCard key={i} e={e} b={b} i={i} />) : null}</Sec>
+    <Sec id="db" title="Data" cmd="addb" tip="Add data" act={<button className="sadd" data-cmd="addb" title="Add data" aria-label="Add data">+</button>}>{e.binds.length ? e.binds.map((b: Bind, i: number) => <BindCard key={i} e={e} b={b} i={i} />) : null}</Sec>
     <AnimSec n={1} more={<div className="f2"><label className="ck"><input type="checkbox" data-k="pulse" defaultChecked={!!e.pulse} />Pulse</label>{e.pulse ? <Num k="pc" l="Cycle (s)" v={e.pc} o={{ step: .05, min: .05 }} /> : <span />}</div>} />
   </>;
 }

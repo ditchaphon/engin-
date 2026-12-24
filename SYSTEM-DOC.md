@@ -717,7 +717,7 @@ Header: type icon, layer name, eye, lock, followed by collapsible sections (coll
 | Character | Text, Font (Barlow Condensed by default), Weight, Size, Tracking, Left/Center/Right, All caps, Installed font, Load font file… | Text |
 | Image / Video | Choose/Replace…, File, Scaling Fit/Fill, Loop (muted) for video | Image, Video, Rectangle with a picture |
 | Bar | Fill when no data (%) | Progress bar |
-| Data | Data binding cards (12.7), + Add data button | All layers |
+| Data | Data binding cards (12.7), + Add data button. A click anywhere on the Data header adds data too (title "Add data"); this section does not fold | All layers |
 | Animation | Event cards (12.8), Pulse + Cycle (s) | Single layer |
 
 - Multiple layers selected: shows "N layers selected" + combined Transform (differing values show "Mixed") + Animation

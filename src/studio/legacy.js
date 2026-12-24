@@ -650,7 +650,7 @@ $('#ins').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.ev===und
  const k=t.dataset.evk;let v=t.value;if(t.type==='number'){v=+v;if(!isFinite(v))return;if(k==='dur')v=Math.max(.05,v);else v=Math.max(0,v);}
  mutate(()=>{x[k]=v;if(k==='on'){x.play=OR.EV_DEF_PLAY[v];if(!evOther(x))x.other='';}});});
 $('#ins').addEventListener('contextmenu',ev=>{const fv=ev.target.closest('[data-fav]');if(!fv)return;ev.preventDefault();favRemove(+fv.dataset.fav);if(!favs().length)FAVE=false;renderIns();});
-$('#ins').addEventListener('click',ev=>{if(ev.target.closest('summary button')){ev.preventDefault();const d=ev.target.closest('details');if(d&&d.dataset.sec)S.secOff[d.dataset.sec]=false;}},true);
+$('#ins').addEventListener('click',ev=>{if(ev.target.closest('summary button, summary[data-cmd]')){ev.preventDefault();const d=ev.target.closest('details');if(d&&d.dataset.sec)S.secOff[d.dataset.sec]=false;}},true);
 $('#ins').addEventListener('click',ev=>{const pr=ev.target.closest('[data-preset]');if(pr){applyPreset(pr.dataset.preset);return;}
  const al=ev.target.closest('[data-align]');if(al&&!al.disabled){align(al.dataset.align);return;}
  if(ev.target.closest('.favsw')&&S.sel){const e=byId(S.sel);if(favEvent(ev,e.color,c=>mutate(()=>e.color=c)))renderIns();return;}
