@@ -3,7 +3,7 @@
 // Not type-checked yet. Every page is a React component in pages/; this file keeps what they call: data, modals,
 // import flows, the Match Controller's transitions and clean output window, and the once-a-second clock.
 import { S, bump, lib } from './store';
-import { TX_KINDS as SCENE_TX, TX_DEFAULTS, OUT_DEFAULT, playTx, playOut, playInOut, outLen, inLen, txFill, sideFill } from '../shared/transitions';
+import { TX_KINDS as SCENE_TX, TX_DEFAULTS, OUT_DEFAULT, playTx, playOut, playInOut, outLen, outInfo, inLen, txFill, sideFill } from '../shared/transitions';
 import { PARENT, hue, todayISO, niceDate, plural, daysBetween, tourStatus, initials, tourInitials } from './util';
 
 /* =================================================================== data */
@@ -1046,7 +1046,7 @@ async function runTx(L, w = 'pg'){
   if (tx.out) {   // In / Out mode: each scene comes in and goes out on its own layer
     newL.style.visibility = 'hidden';   // stays hidden while the old scene leaves (React drops its opacity:0 on the next redraw); playSide shows it
     await playInOut(tx, { stage: scr, oldL, newL, blk, alive: () => L[key] === tx,
-      hideOld: () => w === 'pg' ? outLen(oldL.querySelector('iframe')?.contentWindow, () => post(oldL, { type:'hide', stay:true, keep: tx.to })) : Promise.resolve(0),
+      hideOld: () => w === 'pg' ? outInfo(oldL.querySelector('iframe')?.contentWindow, () => post(oldL, { type:'hide', stay:true, keep: tx.to })) : Promise.resolve(0),
       showNew: (delay, hold) => inLen(newL.querySelector('iframe')?.contentWindow, () => post(newL, { type:'show', page: tx.to, animate: w !== 'pv', delay, hold, keep: oldL ? tx.from : undefined })),
       playNew: () => post(newL, { type:'play' }) });
     if (L[key] !== tx) return; L[key] = null; newL.style.opacity = ''; newL.getAnimations().forEach(a => a.cancel()); bump(); return; }

@@ -72,7 +72,7 @@ function Player() {
         else if (m.type === 'assets') { assets = { heroes: m.heroes, items: m.items }; OverlayRenderer.setAssets(m.heroes, m.items); apply(); }
         else if (m.type === 'show') { want = m.page; const ok = P.show(m.page, { animate: m.animate !== false, delay: m.delay, keep: m.keep, hold: m.hold }); tell({ event: ok ? 'shown' : 'error', page: m.page, ms: ok ? P.inMs || 0 : 0, error: ok ? undefined : 'No such page' }); }
         else if (m.type === 'play') P.play();
-        else if (m.type === 'hide') { P.hide({ stay: !!m.stay, keep: m.keep }); tell({ event: 'out', ms: P.outMs || 0 }); }
+        else if (m.type === 'hide') { P.hide({ stay: !!m.stay, keep: m.keep }); tell({ event: 'out', ms: P.outMs || 0, shared: P.kept || 0 }); }
       } catch (e) { tell({ event: 'error', error: (e as Error).message }); }
     };
     addEventListener('message', onMsg);

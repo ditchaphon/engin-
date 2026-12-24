@@ -5,6 +5,10 @@ Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are
 
 ## 2026-12-24
 
+### Match Controller: scene transitions play by default (SYSTEM-DOC 4.5) (89)
+- **Scene animation** now defaults to **After the transition** on the In side and **With the transition** on the Out side (both were Instead of it, UX-REVIEW 87): the transitions set for the scene play, the scene going out plays its own exit with its Out, and the scene coming in plays its own animation once its In has finished. Until then its layers wait in the first frame of their animation. A scene override saved earlier keeps its own setting.
+- A take between scenes that share a layer (e.g. a Scoreboard) plays no In or Out transition, so the shared layer stays still: both sides play as Instead of it. The player's `out` reply now carries `shared` (docs/INTEGRATION.md).
+
 ### Overlay Studio: Fade out when scene ends buttons removed (SYSTEM-DOC 12) (88)
 - Removed **+ Fade out when scene ends** and **+ Fade out when scene ends (all selected)** from Animation (UX-REVIEW 86). An exit is added with **+ Add event**, When: When scene ends. Existing events stay as they are.
 

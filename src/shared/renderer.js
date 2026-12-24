@@ -330,11 +330,12 @@ function createPlayer(host, opts = {}) {
           raf = requestAnimationFrame(tick); len = Math.max(len, back); }
       }
       api.outMs = Math.round(len * 1000);   // how long the scene takes to leave
+      api.kept = still ? still.size : 0;   // layers it shares with the scene after it (keep): they stay on screen
       busyUntil = stay && on ? Infinity : performance.now() + api.outMs;   // stay: the host takes this layer away; never redraw the scene back in
       if (stay) return api;   // the host takes the layer away (scene transitions mix the old scene out)
       if (!len) { visible = false; stage.style.visibility = 'hidden'; return api; }
       hideT = setTimeout(() => { visible = false; stage.style.visibility = 'hidden'; }, len * 1000); return api; },
-    fit, element: stage, outMs: 0,
+    fit, element: stage, outMs: 0, kept: 0,
   };
   if (!opts.noResize) addEventListener('resize', fit);
   return api;

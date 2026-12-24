@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './styles.css';
-import { playTx, playOut, playInOut, outLen, inLen, type TxOpts } from '../shared/transitions';
+import { playTx, playOut, playInOut, outLen, outInfo, inLen, type TxOpts } from '../shared/transitions';
 
 type Layer = HTMLDivElement & { ready: Promise<void>; page: string };
 type TakeMsg = TxOpts & { type: 'take'; src: string; page: string };
@@ -49,7 +49,7 @@ function Output() {
       const post = (l: Layer, msg: unknown) => { try { l.querySelector('iframe')!.contentWindow!.postMessage(msg, '*'); } catch { /* frame gone */ } };
       if (m.out) {   // In / Out mode: the old scene goes out with its Out, the new one comes in with its In (each on its own layer)
         await playInOut(m, { stage, oldL: old, newL: nl, blk, alive: () => busy === my,
-          hideOld: () => old ? outLen(old.querySelector('iframe')?.contentWindow, () => post(old, { type: 'hide', stay: true, keep: m.page })) : Promise.resolve(0),
+          hideOld: () => old ? outInfo(old.querySelector('iframe')?.contentWindow, () => post(old, { type: 'hide', stay: true, keep: m.page })) : Promise.resolve(0),
           showNew: (delay, hold) => inLen(nl.querySelector('iframe')?.contentWindow, () => post(nl, { type: 'show', page: m.page, animate: true, delay, hold, keep: old?.page })),
           playNew: () => post(nl, { type: 'play' }) });
         if (busy !== my) return; shown = nl; nl.style.opacity = '1'; nl.getAnimations().forEach(a => a.cancel());

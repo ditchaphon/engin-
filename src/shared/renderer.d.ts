@@ -16,6 +16,8 @@ export interface OverlayPlayer {
   play(): OverlayPlayer;
   /** after hide(): how long the exit plays, in ms (0 = none) */
   outMs: number;
+  /** after hide() with keep: how many top layers the next scene shares, which stay still (0 = none) */
+  kept: number;
   /** after show(): how long the scene's own animation plays, in ms (0 = none) */
   inMs: number;
   fit(): void;
