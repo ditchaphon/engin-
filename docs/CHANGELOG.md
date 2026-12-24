@@ -3,6 +3,11 @@
 What changed in the prototype, newest first. Each entry says what to build differently in the real app.
 Details of each screen are in [SYSTEM-DOC.md](../SYSTEM-DOC.md); the reasons are in [UX-REVIEW.md](UX-REVIEW.md) (item numbers in brackets).
 
+## 2026-12-24
+
+### Overlay Studio: Fade out when scene ends buttons removed (SYSTEM-DOC 12) (88)
+- Removed **+ Fade out when scene ends** and **+ Fade out when scene ends (all selected)** from Animation (UX-REVIEW 86). An exit is added with **+ Add event**, When: When scene ends. Existing events stay as they are.
+
 ## 2026-12-22
 
 ### Match Controller: Test data (SYSTEM-DOC 1, 4.5, 8) (87)

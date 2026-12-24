@@ -761,7 +761,7 @@ Each layer can have several binding cards. One card = "data → what it's used f
   | Play | In · Out · Out → In |
   | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe have a direction). **Slide only moves the layer, with no fade**; add a separate Fade event if both are wanted. Scale and Blur still fade |
 - A scene with no "When scene ends" event leaves the way it came in: its intro keyframes play backwards (at most 1 s) and its "When scene starts" events play Out
-- **+ Fade out when scene ends** (under + Add event, shown while the layer has no "When scene ends" event) adds a Fade Out event for that. With several layers selected: **+ Fade in when scene starts (all selected)** and **+ Fade out when scene ends (all selected)** (skips layers that already have a "When scene ends" event)
+- With several layers selected: **+ Fade in when scene starts (all selected)**. An exit is added with **+ Add event** (When: When scene ends)
 - Example: hero name changes (When value changes) → Out → In with Slide
 - Space plays the scene's animation; Play button in the Preview bar
 

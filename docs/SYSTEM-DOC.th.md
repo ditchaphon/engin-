@@ -762,7 +762,7 @@ Entry  { key, label, image, video }    // key = ชื่อที่ Detect ใ
   | Play | In · Out · Out → In |
   | Transition | Fade · Slide · Pop · Scale · Wipe · Blur (Slide/Wipe มีทิศทาง) **Slide เลื่อนอย่างเดียว ไม่มี Fade** ถ้าอยากได้ทั้งสองอย่างให้เพิ่ม event Fade แยก ส่วน Scale และ Blur ยังมี Fade |
 - scene ที่ไม่มี event "When scene ends" จะออกแบบเดียวกับตอนเข้า: keyframe ขาเข้าเล่นย้อนกลับ (ไม่เกิน 1 วินาที) และ event "When scene starts" เล่นแบบ Out
-- ปุ่ม **+ Fade out when scene ends** (ใต้ + Add event แสดงเมื่อ layer ยังไม่มี event "When scene ends") เพิ่ม event Fade แบบ Out ให้ ถ้าเลือกหลาย layer: **+ Fade in when scene starts (all selected)** และ **+ Fade out when scene ends (all selected)** (ข้าม layer ที่มี event "When scene ends" อยู่แล้ว)
+- ถ้าเลือกหลาย layer: **+ Fade in when scene starts (all selected)** ส่วนขาออกเพิ่มด้วย **+ Add event** (When: When scene ends)
 - ตัวอย่าง: ชื่อฮีโร่เปลี่ยน (When value changes) → Out → In แบบ Slide
 - Space = เล่น animation ของ scene, ปุ่ม Play ในแถบ Preview
 

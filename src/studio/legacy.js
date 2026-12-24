@@ -524,9 +524,6 @@ function run(c,el){if(c&&c.startsWith('tpl:')){useTemplate(c.slice(4));return;}i
   case 'evadd':if(e)mutate(()=>{e.events=[...(e.events||[]),OR.newEvent((e.events||[]).length?'change':'start')];},'Event added');break;
   case 'evaddall':mutate(()=>rootsOf(sels()).forEach(x=>{x.events=[...(x.events||[]),OR.newEvent('start')];}),'Fade in added to the selection');break;
   // a fade out when the scene ends, for layers that have no exit of their own yet
-  case 'evaddend':if(e&&!(e.events||[]).some(v=>v.on==='end'))mutate(()=>{e.events=[...(e.events||[]),OR.newEvent('end')];},'Fade out added');break;
-  case 'evaddallend':{const xs=rootsOf(sels()).filter(x=>!(x.events||[]).some(v=>v.on==='end'));if(!xs.length){toast('Every selected layer already has a "when scene ends" event.');break;}
-    mutate(()=>xs.forEach(x=>{x.events=[...(x.events||[]),OR.newEvent('end')];}),xs.length===rootsOf(sels()).length?'Fade out added to the selection':`Fade out added to ${xs.length} layer${xs.length>1?'s':''} (the others already have one)`);break;}
   case 'evdel':if(e)mutate(()=>{e.events.splice(+el.dataset.i,1);},'Event removed');break;
   case 'evtest':if(e)evTest(e,+el.dataset.i);break;
   case 'evset':if(e){const ev=e.events[+el.dataset.i];if(ev){mutate(()=>{ev[el.dataset.evk]=el.dataset.v;if(el.dataset.evk==='fx'&&ev.fx==='wipe'&&String(ev.dir).includes('-'))ev.dir='right';});if(el.dataset.evk!=='play')evTest(byId(S.sel),+el.dataset.i);}}break;case 'export':exportLayout();break;case 'canvas':canvasDialog();break;case 'snapfile':loadSnapFile();break;case 'dfile':stopFile();break;
